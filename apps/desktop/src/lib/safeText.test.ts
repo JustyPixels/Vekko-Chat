@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSafeMessageSegments } from "./safeText";
+import {
+  extractSafeUrls,
+  highlightCode,
+  parseInlineRichNodes,
+  parseRichMessage,
+  parseSafeMessageSegments,
+} from "./safeText";
 
 describe("parseSafeMessageSegments (T-05 XSS/URL hardening)", () => {
   it("parses https/http/mailto links and strips trailing punctuation", () => {
@@ -29,6 +35,40 @@ describe("parseSafeMessageSegments (T-05 XSS/URL hardening)", () => {
       { type: "text", text: "Run " },
       { type: "code", text: "https://localhost:8080/health" },
       { type: "text", text: " now" },
+    ]);
+  });
+});
+
+describe("Phase 15 rich Markdown, spoilers, code highlight, and custom emojis", () => {
+  it("parses bold, italic, strike, spoilers, mentions, and custom emojis", () => {
+    const nodes = parseInlineRichNodes(
+      "Hello **world** *italics* ~~old~~ ||secret|| @alice :party_parrot:",
+    );
+    expect(nodes.some((n) => n.type === "bold")).toBe(true);
+    expect(nodes.some((n) => n.type === "italic")).toBe(true);
+    expect(nodes.some((n) => n.type === "strike")).toBe(true);
+    expect(nodes.some((n) => n.type === "spoiler")).toBe(true);
+    expect(nodes.some((n) => n.type === "mention" && n.text === "@alice")).toBe(true);
+    expect(nodes.some((n) => n.type === "custom_emoji" && n.name === "party_parrot")).toBe(true);
+  });
+
+  it("parses fenced code blocks, headings, blockquotes, and lists", () => {
+    const blocks = parseRichMessage(
+      "## Notes\n> Quote line\n- Item A\n- Item B\n```rust\nlet x = 42;\n```",
+    );
+    expect(blocks.map((b) => b.type)).toEqual(["heading", "blockquote", "list", "code_block"]);
+    const tokens = highlightCode('let x = 42; // hi\n"ok"', "rust");
+    expect(tokens.some((t) => t.kind === "keyword" && t.text === "let")).toBe(true);
+    expect(tokens.some((t) => t.kind === "number" && t.text === "42")).toBe(true);
+    expect(tokens.some((t) => t.kind === "comment")).toBe(true);
+    expect(tokens.some((t) => t.kind === "string")).toBe(true);
+  });
+
+  it("rejects javascript: markdown links and extracts safe HTTP URLs", () => {
+    const nodes = parseInlineRichNodes("[click](javascript:alert(1))");
+    expect(nodes.some((n) => n.type === "link")).toBe(false);
+    expect(extractSafeUrls("See https://example.com/a and https://example.com/a.")).toEqual([
+      "https://example.com/a",
     ]);
   });
 });

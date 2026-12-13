@@ -1,8 +1,8 @@
 use uuid::Uuid;
 use vox_protocol::{
-    ApiErrorEnvelope, AttachmentDto, CreateMessageRequest, DmThreadDto, EditMessageRequest,
-    MarkReadRequest, MessageDto, MessagePageResponse, NotificationPreferencesDto, OpenDmRequest,
-    ReadStateDto,
+    ApiErrorEnvelope, AttachmentDto, CommunityEmojiDto, CreateMessageRequest, DmThreadDto,
+    EditMessageRequest, LinkEmbedDto, MarkReadRequest, MessageDto, MessagePageResponse,
+    MessageSearchResponse, NotificationPreferencesDto, OpenDmRequest, ReadStateDto, ThreadResponse,
 };
 
 use crate::auth_client::AuthHttpClient;
@@ -332,5 +332,311 @@ impl AuthHttpClient {
         } else {
             Err(format!("Request failed with HTTP {status}"))
         }
+    }
+
+    pub async fn list_pinned_messages(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        channel_id: Uuid,
+    ) -> Result<Vec<MessageDto>, String> {
+        self.authed_get(
+            base_url,
+            &format!("/api/v1/channels/{channel_id}/pins"),
+            access_token,
+        )
+        .await
+    }
+
+    pub async fn pin_message(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        channel_id: Uuid,
+        message_id: Uuid,
+    ) -> Result<MessageDto, String> {
+        let resp = self
+            .http
+            .put(format!(
+                "{base_url}/api/v1/channels/{channel_id}/pins/{message_id}"
+            ))
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+        let status = resp.status();
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading server response: {e}"))?;
+        if status.is_success() {
+            serde_json::from_slice(&body).map_err(|e| format!("Invalid pin response: {e}"))
+        } else if let Ok(err) = serde_json::from_slice::<ApiErrorEnvelope>(&body) {
+            Err(err.error.message)
+        } else {
+            Err(format!("Pin request failed with HTTP {status}"))
+        }
+    }
+
+    pub async fn unpin_message(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        channel_id: Uuid,
+        message_id: Uuid,
+    ) -> Result<(), String> {
+        self.authed_delete(
+            base_url,
+            &format!("/api/v1/channels/{channel_id}/pins/{message_id}"),
+            access_token,
+        )
+        .await
+    }
+
+    pub async fn get_thread(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        channel_id: Uuid,
+        message_id: Uuid,
+        before: Option<Uuid>,
+        limit: Option<i64>,
+    ) -> Result<ThreadResponse, String> {
+        let mut params = Vec::new();
+        if let Some(b) = before {
+            params.push(format!("before={b}"));
+        }
+        if let Some(l) = limit {
+            params.push(format!("limit={l}"));
+        }
+        let query = if params.is_empty() {
+            String::new()
+        } else {
+            format!("?{}", params.join("&"))
+        };
+        self.authed_get(
+            base_url,
+            &format!("/api/v1/channels/{channel_id}/messages/{message_id}/thread{query}"),
+            access_token,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn search_messages(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        channel_id: Option<Uuid>,
+        community_id: Option<Uuid>,
+        query: &str,
+        author_id: Option<Uuid>,
+        has_attachments: Option<bool>,
+        limit: Option<i64>,
+    ) -> Result<MessageSearchResponse, String> {
+        let endpoint = if let Some(cid) = channel_id {
+            format!("{base_url}/api/v1/channels/{cid}/messages/search")
+        } else if let Some(comm_id) = community_id {
+            format!("{base_url}/api/v1/communities/{comm_id}/messages/search")
+        } else {
+            return Err(String::from(
+                "Either channel_id or community_id is required for search.",
+            ));
+        };
+        let mut url =
+            reqwest::Url::parse(&endpoint).map_err(|e| format!("Invalid search URL: {e}"))?;
+        {
+            let mut pairs = url.query_pairs_mut();
+            pairs.append_pair("q", query);
+            if let Some(aid) = author_id {
+                pairs.append_pair("author_id", &aid.to_string());
+            }
+            if let Some(has_att) = has_attachments {
+                pairs.append_pair("has_attachments", if has_att { "true" } else { "false" });
+            }
+            if let Some(l) = limit {
+                pairs.append_pair("limit", &l.to_string());
+            }
+        }
+        let resp = self
+            .http
+            .get(url)
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+        let status = resp.status();
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading search response: {e}"))?;
+        if status.is_success() {
+            serde_json::from_slice(&body).map_err(|e| format!("Invalid search response: {e}"))
+        } else if let Ok(err) = serde_json::from_slice::<ApiErrorEnvelope>(&body) {
+            Err(err.error.message)
+        } else {
+            Err(format!("Search failed with HTTP {status}"))
+        }
+    }
+
+    pub async fn list_community_emojis(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        community_id: Uuid,
+    ) -> Result<Vec<CommunityEmojiDto>, String> {
+        self.authed_get(
+            base_url,
+            &format!("/api/v1/communities/{community_id}/emojis"),
+            access_token,
+        )
+        .await
+    }
+
+    pub async fn upload_community_emoji(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        community_id: Uuid,
+        name: &str,
+        file_name: String,
+        bytes: Vec<u8>,
+    ) -> Result<CommunityEmojiDto, String> {
+        let part = reqwest::multipart::Part::bytes(bytes).file_name(file_name);
+        let form = reqwest::multipart::Form::new()
+            .text("name", name.to_string())
+            .part("file", part);
+        let resp = self
+            .http
+            .post(format!(
+                "{base_url}/api/v1/communities/{community_id}/emojis"
+            ))
+            .bearer_auth(access_token)
+            .multipart(form)
+            .send()
+            .await
+            .map_err(|e| format!("Failed uploading emoji: {e}"))?;
+        let status = resp.status();
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading emoji upload response: {e}"))?;
+        if status.is_success() {
+            serde_json::from_slice(&body).map_err(|e| format!("Invalid emoji response: {e}"))
+        } else if let Ok(err) = serde_json::from_slice::<ApiErrorEnvelope>(&body) {
+            Err(err.error.message)
+        } else {
+            Err(format!("Emoji upload failed with HTTP {status}"))
+        }
+    }
+
+    pub async fn delete_community_emoji(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        community_id: Uuid,
+        emoji_id: Uuid,
+    ) -> Result<(), String> {
+        self.authed_delete(
+            base_url,
+            &format!("/api/v1/communities/{community_id}/emojis/{emoji_id}"),
+            access_token,
+        )
+        .await
+    }
+
+    pub async fn fetch_emoji_image(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        emoji_id: Uuid,
+    ) -> Result<(String, Vec<u8>), String> {
+        let resp = self
+            .http
+            .get(format!("{base_url}/api/v1/emojis/{emoji_id}/image"))
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Failed fetching emoji image: {e}"))?;
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(format!("Emoji image failed with HTTP {status}"));
+        }
+        let mime_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("image/png")
+            .to_string();
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading emoji bytes: {e}"))?
+            .to_vec();
+        Ok((mime_type, bytes))
+    }
+
+    pub async fn fetch_link_preview(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        target_url: &str,
+    ) -> Result<LinkEmbedDto, String> {
+        let mut url = reqwest::Url::parse(&format!("{base_url}/api/v1/embeds/preview"))
+            .map_err(|e| format!("Invalid preview URL: {e}"))?;
+        url.query_pairs_mut().append_pair("url", target_url);
+        let resp = self
+            .http
+            .get(url)
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Failed fetching link preview: {e}"))?;
+        let status = resp.status();
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading link preview: {e}"))?;
+        if status.is_success() {
+            serde_json::from_slice(&body).map_err(|e| format!("Invalid embed response: {e}"))
+        } else if let Ok(err) = serde_json::from_slice::<ApiErrorEnvelope>(&body) {
+            Err(err.error.message)
+        } else {
+            Err(format!("Preview failed with HTTP {status}"))
+        }
+    }
+
+    pub async fn fetch_embed_image(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        image_url: &str,
+    ) -> Result<(String, Vec<u8>), String> {
+        let mut url = reqwest::Url::parse(&format!("{base_url}/api/v1/embeds/image"))
+            .map_err(|e| format!("Invalid embed image URL: {e}"))?;
+        url.query_pairs_mut().append_pair("url", image_url);
+        let resp = self
+            .http
+            .get(url)
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Failed fetching embed image: {e}"))?;
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(format!("Embed image failed with HTTP {status}"));
+        }
+        let mime_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("image/png")
+            .to_string();
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading embed image bytes: {e}"))?
+            .to_vec();
+        Ok((mime_type, bytes))
     }
 }

@@ -1,15 +1,16 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { Copy, Hash, Plus, Shield, Trash2, UserMinus, Users, Volume2 } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Copy, Hash, Plus, Shield, Smile, Trash2, UserMinus, Users, Volume2 } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import { type CommunityDetails, formatError, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle } from "../../lib/profileMedia";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
+import { useEmojiStore } from "../../stores/emojiStore";
 import { useUiStore } from "../../stores/uiStore";
 import { Button, ConfirmDialog, Input, Modal, Switch } from "../ui";
 
-type CommunityTab = "overview" | "channels" | "roles" | "members" | "invites";
+type CommunityTab = "overview" | "channels" | "roles" | "members" | "emojis" | "invites";
 
 const PERMISSION_FLAGS: { bit: number; label: string }[] = [
   { bit: VOX_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
@@ -51,8 +52,12 @@ export function CommunitySettingsModal({
     createInvite,
   } = useCommunityStore();
   const { selectHome } = useUiStore();
+  const { emojisByCommunity, imageDataUrlById, loadCommunityEmojis, uploadEmoji, deleteEmoji } =
+    useEmojiStore();
 
   const [tab, setTab] = useState<CommunityTab>("overview");
+  const [newEmojiName, setNewEmojiName] = useState("");
+  const emojiFileRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState(details.community.name);
   const [desc, setDesc] = useState(details.community.description ?? "");
   const [newChannelName, setNewChannelName] = useState("");
@@ -84,7 +89,10 @@ export function CommunitySettingsModal({
     if (open && tab === "invites") {
       void fetchInvites(details.community.id).catch(() => {});
     }
-  }, [open, tab, details.community.id, fetchInvites]);
+    if (open && tab === "emojis") {
+      void loadCommunityEmojis(details.community.id);
+    }
+  }, [open, tab, details.community.id, fetchInvites, loadCommunityEmojis]);
 
   const handleUpdateOverview = async (e: FormEvent) => {
     e.preventDefault();
@@ -143,6 +151,7 @@ export function CommunitySettingsModal({
               { id: "channels", label: "Channels" },
               { id: "roles", label: "Roles & RBAC" },
               { id: "members", label: "Members" },
+              { id: "emojis", label: "Emojis" },
               { id: "invites", label: "Invites" },
             ] satisfies { id: CommunityTab; label: string }[]
           ).map((item) => (
@@ -459,6 +468,92 @@ export function CommunitySettingsModal({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {tab === "emojis" && (
+            <div className="space-y-3">
+              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+                <div className="flex items-end gap-2">
+                  <Input
+                    label="Emoji Name (letters, digits, _)"
+                    placeholder="party_parrot"
+                    value={newEmojiName}
+                    onChange={(e) => setNewEmojiName(e.target.value)}
+                  />
+                  <input
+                    ref={emojiFileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setError(null);
+                      void file
+                        .arrayBuffer()
+                        .then((buf) =>
+                          uploadEmoji(
+                            details.community.id,
+                            newEmojiName.trim() || file.name.replace(/\.[^.]+$/, ""),
+                            file.name,
+                            new Uint8Array(buf),
+                          ),
+                        )
+                        .then(() => setNewEmojiName(""))
+                        .catch((err) => setError(formatError(err)));
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => emojiFileRef.current?.click()}
+                  >
+                    <Smile className="h-3.5 w-3.5" />
+                    <span>Upload</span>
+                  </Button>
+                </div>
+              )}
+              <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                {(emojisByCommunity[details.community.id] ?? []).length === 0 ? (
+                  <p className="py-4 text-center text-xs text-[var(--vox-text-muted)]">
+                    No custom emojis uploaded yet.
+                  </p>
+                ) : (
+                  (emojisByCommunity[details.community.id] ?? []).map((em) => (
+                    <div
+                      key={em.id}
+                      className="flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-1.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        {imageDataUrlById[em.id] && (
+                          <img
+                            src={imageDataUrlById[em.id]}
+                            alt={`:${em.name}:`}
+                            className="h-6 w-6 object-contain"
+                          />
+                        )}
+                        <span className="font-mono font-medium">:{em.name}:</span>
+                      </div>
+                      {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+                        <Button
+                          variant="icon"
+                          aria-label={`Delete :${em.name}:`}
+                          onClick={() =>
+                            void deleteEmoji(details.community.id, em.id).catch((err) =>
+                              setError(formatError(err)),
+                            )
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-status-dnd)]" />
+                        </Button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           )}
 

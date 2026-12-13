@@ -12,6 +12,7 @@ import {
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
+import { useEmojiStore } from "../../stores/emojiStore";
 import { useFriendsStore } from "../../stores/friendsStore";
 import { useMessageStore } from "../../stores/messageStore";
 import { useNotificationStore } from "../../stores/notificationStore";
@@ -32,6 +33,7 @@ import { VoiceStageView } from "./VoiceStageView";
 export function AppShell() {
   const { user } = useAuthStore();
   const { detailsById, fetchCommunities, loadCommunityDetails } = useCommunityStore();
+  const { loadCommunityEmojis, reset: resetEmojis } = useEmojiStore();
   const {
     dms,
     fetchDms,
@@ -80,6 +82,7 @@ export function AppShell() {
       resetFriends();
       resetVoice();
       resetNotifications();
+      resetEmojis();
       void gatewayDisconnect();
       return;
     }
@@ -200,7 +203,14 @@ export function AppShell() {
     loadNotificationPreferences,
     handleNotificationGatewayEvent,
     resetNotifications,
+    resetEmojis,
   ]);
+
+  useEffect(() => {
+    if (user && activeScope !== "home") {
+      void loadCommunityEmojis(activeScope);
+    }
+  }, [user, activeScope, loadCommunityEmojis]);
 
   const serverChannel = user
     ? detailsById[activeScope]?.channels.find((c) => c.id === activeChannelId)

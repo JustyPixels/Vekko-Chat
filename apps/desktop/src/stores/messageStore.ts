@@ -7,10 +7,15 @@ import {
   messagesAddReaction,
   messagesDelete,
   messagesEdit,
+  messagesGetThread,
   messagesList,
+  messagesListPins,
+  messagesPin,
   messagesRemoveReaction,
+  messagesSearch,
   messagesSend,
   messagesSendTyping,
+  messagesUnpin,
   outboxList,
   outboxRemove,
   readStatesList,
@@ -21,6 +26,7 @@ import {
   type OutboxMessageDto,
   type ReadStateDto,
 } from "../lib/ipc";
+import { useEmojiStore } from "./emojiStore";
 
 export interface TypingUser {
   user_id: string;
@@ -35,6 +41,16 @@ interface MessageState {
   dms: DmThreadDto[];
   readStatesByChannel: Record<string, ReadStateDto>;
   typingByChannel: Record<string, TypingUser[]>;
+  pinsByChannel: Record<string, MessageDto[]>;
+  activeThreadChannelId: string | null;
+  activeThreadRootId: string | null;
+  threadRootById: Record<string, MessageDto>;
+  threadMessagesByRootId: Record<string, MessageDto[]>;
+  threadLoading: boolean;
+  searchResults: MessageDto[];
+  searchQueryActive: string;
+  searchLoading: boolean;
+  highlightedMessageId: string | null;
   gatewayStatus: GatewayStatusPayload["status"];
   resyncRequired: boolean;
   loadingChannelId: string | null;
@@ -47,7 +63,27 @@ interface MessageState {
     content: string,
     replyToId?: string | null,
     attachmentIds?: string[],
+    threadRootId?: string | null,
   ) => Promise<MessageDto | null>;
+  loadPins: (channelId: string) => Promise<void>;
+  pinMessage: (channelId: string, messageId: string) => Promise<void>;
+  unpinMessage: (channelId: string, messageId: string) => Promise<void>;
+  openThread: (channelId: string, rootMessageId: string) => Promise<void>;
+  closeThread: () => void;
+  sendThreadReply: (
+    channelId: string,
+    rootMessageId: string,
+    content: string,
+    attachmentIds?: string[],
+  ) => Promise<MessageDto | null>;
+  searchMessages: (params: {
+    channelId?: string | null;
+    communityId?: string | null;
+    query: string;
+    hasAttachments?: boolean;
+  }) => Promise<void>;
+  clearSearch: () => void;
+  setHighlightedMessageId: (id: string | null) => void;
   retryOutbox: (item: OutboxMessageDto) => Promise<void>;
   flushOutbox: () => Promise<void>;
   discardOutbox: (channelId: string, clientNonce: string) => Promise<void>;
@@ -94,6 +130,16 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   dms: [],
   readStatesByChannel: {},
   typingByChannel: {},
+  pinsByChannel: {},
+  activeThreadChannelId: null,
+  activeThreadRootId: null,
+  threadRootById: {},
+  threadMessagesByRootId: {},
+  threadLoading: false,
+  searchResults: [],
+  searchQueryActive: "",
+  searchLoading: false,
+  highlightedMessageId: null,
   gatewayStatus: "disconnected",
   resyncRequired: false,
   loadingChannelId: null,
@@ -141,7 +187,13 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     }
   },
 
-  sendMessage: async (channelId, content, replyToId = null, attachmentIds = []) => {
+  sendMessage: async (
+    channelId,
+    content,
+    replyToId = null,
+    attachmentIds = [],
+    threadRootId = null,
+  ) => {
     const trimmed = content.trim();
     if (!trimmed && attachmentIds.length === 0) return null;
     const clientNonce = crypto.randomUUID();
@@ -151,20 +203,43 @@ export const useMessageStore = create<MessageState>((set, get) => ({
         reply_to_id: replyToId,
         client_nonce: clientNonce,
         attachment_ids: attachmentIds,
+        thread_root_id: threadRootId,
       });
-      set((s) => ({
-        error: null,
-        messagesByChannel: {
-          ...s.messagesByChannel,
-          [channelId]: upsertMessage(s.messagesByChannel[channelId] ?? [], created),
-        },
-        outboxByChannel: {
-          ...s.outboxByChannel,
-          [channelId]: (s.outboxByChannel[channelId] ?? []).filter(
-            (o) => o.client_nonce !== clientNonce,
-          ),
-        },
-      }));
+      set((s) => {
+        if (threadRootId) {
+          const existingThread = s.threadMessagesByRootId[threadRootId] ?? [];
+          const nextChannelMsgs = (s.messagesByChannel[channelId] ?? []).map((m) =>
+            m.id === threadRootId
+              ? {
+                  ...m,
+                  thread_reply_count: (m.thread_reply_count ?? 0) + 1,
+                  thread_last_reply_at: created.created_at,
+                }
+              : m,
+          );
+          return {
+            error: null,
+            messagesByChannel: { ...s.messagesByChannel, [channelId]: nextChannelMsgs },
+            threadMessagesByRootId: {
+              ...s.threadMessagesByRootId,
+              [threadRootId]: upsertMessage(existingThread, created),
+            },
+          };
+        }
+        return {
+          error: null,
+          messagesByChannel: {
+            ...s.messagesByChannel,
+            [channelId]: upsertMessage(s.messagesByChannel[channelId] ?? [], created),
+          },
+          outboxByChannel: {
+            ...s.outboxByChannel,
+            [channelId]: (s.outboxByChannel[channelId] ?? []).filter(
+              (o) => o.client_nonce !== clientNonce,
+            ),
+          },
+        };
+      });
       return created;
     } catch (e) {
       const outbox = await outboxList(channelId).catch(() => [] as OutboxMessageDto[]);
@@ -175,6 +250,95 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       return null;
     }
   },
+
+  loadPins: async (channelId) => {
+    const pins = await messagesListPins(channelId);
+    set((s) => ({
+      pinsByChannel: { ...s.pinsByChannel, [channelId]: pins },
+    }));
+  },
+
+  pinMessage: async (channelId, messageId) => {
+    const updated = await messagesPin(channelId, messageId);
+    set((s) => ({
+      messagesByChannel: {
+        ...s.messagesByChannel,
+        [channelId]: upsertMessage(s.messagesByChannel[channelId] ?? [], updated),
+      },
+      pinsByChannel: {
+        ...s.pinsByChannel,
+        [channelId]: [
+          updated,
+          ...(s.pinsByChannel[channelId] ?? []).filter((m) => m.id !== updated.id),
+        ],
+      },
+    }));
+  },
+
+  unpinMessage: async (channelId, messageId) => {
+    await messagesUnpin(channelId, messageId);
+    set((s) => ({
+      messagesByChannel: {
+        ...s.messagesByChannel,
+        [channelId]: (s.messagesByChannel[channelId] ?? []).map((m) =>
+          m.id === messageId ? { ...m, pinned_at: null, pinned_by: null } : m,
+        ),
+      },
+      pinsByChannel: {
+        ...s.pinsByChannel,
+        [channelId]: (s.pinsByChannel[channelId] ?? []).filter((m) => m.id !== messageId),
+      },
+    }));
+  },
+
+  openThread: async (channelId, rootMessageId) => {
+    set({
+      activeThreadChannelId: channelId,
+      activeThreadRootId: rootMessageId,
+      threadLoading: true,
+    });
+    try {
+      const res = await messagesGetThread(channelId, rootMessageId, { limit: 100 });
+      set((s) => ({
+        threadLoading: false,
+        threadRootById: { ...s.threadRootById, [rootMessageId]: res.root },
+        threadMessagesByRootId: { ...s.threadMessagesByRootId, [rootMessageId]: res.replies },
+      }));
+    } catch (e) {
+      set({ threadLoading: false, error: String(e) });
+    }
+  },
+
+  closeThread: () => set({ activeThreadChannelId: null, activeThreadRootId: null }),
+
+  sendThreadReply: async (channelId, rootMessageId, content, attachmentIds = []) => {
+    return get().sendMessage(channelId, content, null, attachmentIds, rootMessageId);
+  },
+
+  searchMessages: async ({ channelId, communityId, query, hasAttachments }) => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      set({ searchResults: [], searchQueryActive: "" });
+      return;
+    }
+    set({ searchLoading: true, searchQueryActive: trimmed });
+    try {
+      const res = await messagesSearch({
+        channelId,
+        communityId,
+        query: trimmed,
+        hasAttachments,
+        limit: 25,
+      });
+      set({ searchResults: res.items, searchLoading: false });
+    } catch (e) {
+      set({ searchLoading: false, error: String(e) });
+    }
+  },
+
+  clearSearch: () => set({ searchResults: [], searchQueryActive: "", searchLoading: false }),
+
+  setHighlightedMessageId: (id) => set({ highlightedMessageId: id }),
 
   retryOutbox: async (item) => {
     try {
@@ -295,10 +459,36 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       case "MESSAGE_CREATE": {
         const msg = event.d;
         set((s) => {
-          const existingList = s.messagesByChannel[msg.channel_id] ?? [];
           const nextTyping = (s.typingByChannel[msg.channel_id] ?? []).filter(
             (t) => t.user_id !== msg.author_id,
           );
+          if (msg.thread_root_id) {
+            const rootId = msg.thread_root_id;
+            const existingThread = s.threadMessagesByRootId[rootId] ?? [];
+            const alreadyInThread = existingThread.some(
+              (m) =>
+                m.id === msg.id ||
+                (msg.client_nonce != null && m.client_nonce === msg.client_nonce),
+            );
+            const nextChannelMsgs = (s.messagesByChannel[msg.channel_id] ?? []).map((m) =>
+              m.id === rootId && !alreadyInThread
+                ? {
+                    ...m,
+                    thread_reply_count: (m.thread_reply_count ?? 0) + 1,
+                    thread_last_reply_at: msg.created_at,
+                  }
+                : m,
+            );
+            return {
+              messagesByChannel: { ...s.messagesByChannel, [msg.channel_id]: nextChannelMsgs },
+              threadMessagesByRootId: {
+                ...s.threadMessagesByRootId,
+                [rootId]: upsertMessage(existingThread, msg),
+              },
+              typingByChannel: { ...s.typingByChannel, [msg.channel_id]: nextTyping },
+            };
+          }
+          const existingList = s.messagesByChannel[msg.channel_id] ?? [];
           const nextDms = s.dms.map((dm) =>
             dm.channel_id === msg.channel_id
               ? {
@@ -321,6 +511,30 @@ export const useMessageStore = create<MessageState>((set, get) => ({
             dms: nextDms,
           };
         });
+        break;
+      }
+      case "MESSAGE_PIN_UPDATE": {
+        const { channel_id, message_id, pinned_at, pinned_by } = event.d;
+        set((s) => ({
+          messagesByChannel: {
+            ...s.messagesByChannel,
+            [channel_id]: (s.messagesByChannel[channel_id] ?? []).map((m) =>
+              m.id === message_id ? { ...m, pinned_at, pinned_by } : m,
+            ),
+          },
+          pinsByChannel: pinned_at
+            ? s.pinsByChannel
+            : {
+                ...s.pinsByChannel,
+                [channel_id]: (s.pinsByChannel[channel_id] ?? []).filter(
+                  (m) => m.id !== message_id,
+                ),
+              },
+        }));
+        break;
+      }
+      case "COMMUNITY_EMOJIS_UPDATE": {
+        void useEmojiStore.getState().loadCommunityEmojis(event.d.community_id);
         break;
       }
       case "MESSAGE_UPDATE": {
@@ -474,6 +688,16 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       dms: [],
       readStatesByChannel: {},
       typingByChannel: {},
+      pinsByChannel: {},
+      activeThreadChannelId: null,
+      activeThreadRootId: null,
+      threadRootById: {},
+      threadMessagesByRootId: {},
+      threadLoading: false,
+      searchResults: [],
+      searchQueryActive: "",
+      searchLoading: false,
+      highlightedMessageId: null,
       gatewayStatus: "disconnected",
       resyncRequired: false,
       loadingChannelId: null,

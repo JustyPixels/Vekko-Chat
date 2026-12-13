@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { Copy, Download, FileText, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Download,
+  FileText,
+  MessageSquare,
+  Pencil,
+  Pin,
+  PinOff,
+  Reply,
+  SmilePlus,
+  Trash2,
+} from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import {
@@ -8,10 +19,13 @@ import {
   type AttachmentDto,
   isTauriRuntime,
 } from "../../lib/ipc";
-import { parseSafeMessageSegments } from "../../lib/safeText";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "./ContextMenu";
+import { EmojiGifPicker } from "./EmojiGifPicker";
+import { ImageLightbox } from "./ImageLightbox";
+import { LinkEmbedList } from "./LinkEmbedCard";
+import { RichMessageContent } from "./RichMessageContent";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -21,6 +35,7 @@ function formatFileSize(bytes: number): string {
 
 function AttachmentItem({ att }: { att: AttachmentDto }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const [dlError, setDlError] = useState<string | null>(null);
@@ -53,11 +68,26 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
   return (
     <div className="mt-2 max-w-md rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5">
       {att.is_inline_image && previewUrl && (
-        <img
-          src={previewUrl}
-          alt={att.original_name}
-          className="mb-2 max-h-64 w-auto rounded-[var(--vox-radius-sm)] object-contain"
-        />
+        <>
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="mb-2 block overflow-hidden rounded-[var(--vox-radius-sm)] cursor-zoom-in"
+          >
+            <img
+              src={previewUrl}
+              alt={att.original_name}
+              className="max-h-64 w-auto rounded-[var(--vox-radius-sm)] object-contain"
+            />
+          </button>
+          <ImageLightbox
+            open={lightboxOpen}
+            src={previewUrl}
+            alt={att.original_name}
+            onClose={() => setLightboxOpen(false)}
+            onDownload={handleDownload}
+          />
+        </>
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -98,6 +128,7 @@ export interface MessageReaction {
 
 export interface MessageCardProps {
   id: string;
+  communityId?: string | null;
   authorId?: string;
   authorAvatarKey?: string;
   authorName: string;
@@ -106,14 +137,20 @@ export interface MessageCardProps {
   timestamp: string;
   content: string;
   edited?: boolean;
+  pinned?: boolean;
+  highlighted?: boolean;
+  threadReplyCount?: number;
   replyTo?: { authorName: string; snippet: string };
   reactions?: MessageReaction[];
   attachments?: AttachmentDto[];
   compact?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  canPin?: boolean;
   onToggleReaction?: (messageId: string, emoji: string) => void;
   onReply?: (messageId: string) => void;
+  onOpenThread?: (messageId: string) => void;
+  onTogglePin?: (messageId: string, pinned: boolean) => void;
   onEdit?: (messageId: string, content: string) => void;
   onDelete?: (messageId: string) => void;
   onCopy?: (content: string) => void;
@@ -121,6 +158,7 @@ export interface MessageCardProps {
 
 export function MessageCard({
   id,
+  communityId,
   authorId,
   authorAvatarKey,
   authorName,
@@ -129,20 +167,27 @@ export function MessageCard({
   timestamp,
   content,
   edited = false,
+  pinned = false,
+  highlighted = false,
+  threadReplyCount = 0,
   replyTo,
   reactions = [],
   attachments = [],
   compact = false,
   canEdit = false,
   canDelete = false,
+  canPin = false,
   onToggleReaction,
   onReply,
+  onOpenThread,
+  onTogglePin,
   onEdit,
   onDelete,
   onCopy,
 }: MessageCardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(content);
+  const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
 
   const commitEdit = () => {
     const trimmed = draft.trim();
@@ -154,9 +199,11 @@ export function MessageCard({
 
   const card = (
     <article
+      data-message-id={id}
       className={cn(
         "group relative flex gap-3 rounded-[var(--vox-radius-sm)] px-3 hover:bg-[var(--vox-bg-hover)] transition-colors",
         compact ? "py-1.5" : "py-2.5",
+        highlighted && "bg-[var(--vox-accent-subtle)]/40 ring-1 ring-[var(--vox-accent)]/50",
       )}
     >
       <div className="pt-0.5">
@@ -193,6 +240,12 @@ export function MessageCard({
             </span>
           )}
           <time className="text-[11px] text-[var(--vox-text-muted)]">{timestamp}</time>
+          {pinned && (
+            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+              <Pin className="h-2.5 w-2.5" />
+              Pinned
+            </span>
+          )}
         </div>
 
         {editing ? (
@@ -218,37 +271,10 @@ export function MessageCard({
             </p>
           </div>
         ) : (
-          <p className="mt-0.5 text-sm leading-relaxed text-[var(--vox-text-primary)] whitespace-pre-wrap break-words">
-            {parseSafeMessageSegments(content).map((seg, idx) => {
-              if (seg.type === "code") {
-                return (
-                  <code
-                    key={idx}
-                    className="rounded bg-[var(--vox-bg-canvas)] px-1 py-0.5 font-mono text-xs text-[var(--vox-accent)]"
-                  >
-                    {seg.text}
-                  </code>
-                );
-              }
-              if (seg.type === "link") {
-                return (
-                  <a
-                    key={idx}
-                    href={seg.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[var(--vox-accent)] underline underline-offset-2 hover:opacity-85"
-                  >
-                    {seg.label}
-                  </a>
-                );
-              }
-              return <span key={idx}>{seg.text}</span>;
-            })}
-            {edited && (
-              <span className="ml-1.5 text-[10px] text-[var(--vox-text-muted)]">(edited)</span>
-            )}
-          </p>
+          <>
+            <RichMessageContent content={content} edited={edited} communityId={communityId} />
+            <LinkEmbedList content={content} />
+          </>
         )}
 
         {attachments.length > 0 && (
@@ -279,19 +305,54 @@ export function MessageCard({
             ))}
           </div>
         )}
+        {threadReplyCount > 0 && onOpenThread && (
+          <div className="mt-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenThread(id)}
+              className="inline-flex items-center gap-1.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vox-accent)] hover:border-[var(--vox-accent)] transition-colors cursor-pointer"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>
+                {threadReplyCount} {threadReplyCount === 1 ? "reply" : "replies"}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-start rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-0.5 shadow-sm">
+      <div className="relative opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-start rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-0.5 shadow-sm">
         <Button
           variant="icon"
           aria-label="Add thumbs up reaction"
           onClick={() => onToggleReaction?.(id, "👍")}
+        >
+          <span className="text-xs leading-none">👍</span>
+        </Button>
+        <Button
+          variant="icon"
+          aria-label="Add emoji reaction"
+          onClick={() => setReactionPickerOpen((open) => !open)}
         >
           <SmilePlus className="h-3.5 w-3.5" />
         </Button>
         <Button variant="icon" aria-label="Reply to message" onClick={() => onReply?.(id)}>
           <Reply className="h-3.5 w-3.5" />
         </Button>
+        {onOpenThread && (
+          <Button variant="icon" aria-label="Open thread" onClick={() => onOpenThread(id)}>
+            <MessageSquare className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {canPin && onTogglePin && (
+          <Button
+            variant="icon"
+            aria-label={pinned ? "Unpin message" : "Pin message"}
+            onClick={() => onTogglePin(id, pinned)}
+          >
+            {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          </Button>
+        )}
         {canEdit && onEdit && (
           <Button
             variant="icon"
@@ -312,6 +373,16 @@ export function MessageCard({
         <Button variant="icon" aria-label="Copy message" onClick={() => onCopy?.(content)}>
           <Copy className="h-3.5 w-3.5" />
         </Button>
+        {reactionPickerOpen && (
+          <div className="absolute right-0 top-8 z-40">
+            <EmojiGifPicker
+              mode="reaction"
+              communityId={communityId}
+              onSelectEmoji={(emoji) => onToggleReaction?.(id, emoji)}
+              onClose={() => setReactionPickerOpen(false)}
+            />
+          </div>
+        )}
       </div>
     </article>
   );
@@ -329,6 +400,22 @@ export function MessageCard({
           <ContextMenuItem icon={<Reply className="h-3.5 w-3.5" />} onSelect={() => onReply?.(id)}>
             Reply
           </ContextMenuItem>
+          {onOpenThread && (
+            <ContextMenuItem
+              icon={<MessageSquare className="h-3.5 w-3.5" />}
+              onSelect={() => onOpenThread(id)}
+            >
+              View Thread
+            </ContextMenuItem>
+          )}
+          {canPin && onTogglePin && (
+            <ContextMenuItem
+              icon={pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+              onSelect={() => onTogglePin(id, pinned)}
+            >
+              {pinned ? "Unpin Message" : "Pin Message"}
+            </ContextMenuItem>
+          )}
           {canEdit && onEdit && (
             <ContextMenuItem
               icon={<Pencil className="h-3.5 w-3.5" />}

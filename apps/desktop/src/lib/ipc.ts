@@ -521,6 +521,11 @@ export interface MessageDto {
   mentioned_user_ids: string[];
   reactions: MessageReactionDto[];
   attachments?: AttachmentDto[];
+  pinned_at?: string | null;
+  pinned_by?: string | null;
+  thread_root_id?: string | null;
+  thread_reply_count?: number;
+  thread_last_reply_at?: string | null;
   edited_at: string | null;
   deleted_at: string | null;
   created_at: string;
@@ -529,6 +534,36 @@ export interface MessageDto {
 export interface MessagePageResponse {
   items: MessageDto[];
   has_more: boolean;
+}
+
+export interface MessageSearchResponse {
+  items: MessageDto[];
+  total_estimate: number;
+}
+
+export interface ThreadResponse {
+  root: MessageDto;
+  replies: MessageDto[];
+  has_more: boolean;
+}
+
+export interface CommunityEmojiDto {
+  id: string;
+  community_id: string;
+  name: string;
+  uploader_id: string;
+  mime_type: string;
+  animated: boolean;
+  created_at: string;
+}
+
+export interface LinkEmbedDto {
+  url: string;
+  site_name: string | null;
+  title: string | null;
+  description: string | null;
+  image_url: string | null;
+  content_type: string;
 }
 
 export interface ReadStateDto {
@@ -574,6 +609,16 @@ export type GatewayServerEvent =
   | { t: "MESSAGE_CREATE"; d: MessageDto }
   | { t: "MESSAGE_UPDATE"; d: MessageDto }
   | { t: "MESSAGE_DELETE"; d: { id: string; channel_id: string; deleted_at: string } }
+  | {
+      t: "MESSAGE_PIN_UPDATE";
+      d: {
+        channel_id: string;
+        message_id: string;
+        pinned_at: string | null;
+        pinned_by: string | null;
+      };
+    }
+  | { t: "COMMUNITY_EMOJIS_UPDATE"; d: { community_id: string } }
   | {
       t: "REACTION_ADD";
       d: { channel_id: string; message_id: string; user_id: string; emoji: string };
@@ -676,6 +721,7 @@ export async function messagesSend(
     reply_to_id?: string | null;
     client_nonce?: string | null;
     attachment_ids?: string[];
+    thread_root_id?: string | null;
   },
 ): Promise<MessageDto> {
   requireTauri();
@@ -717,6 +763,94 @@ export async function messagesRemoveReaction(
 export async function messagesSendTyping(channelId: string): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke("messages_send_typing", { channelId });
+}
+
+export async function messagesListPins(channelId: string): Promise<MessageDto[]> {
+  requireTauri();
+  return invoke<MessageDto[]>("messages_list_pins", { channelId });
+}
+
+export async function messagesPin(channelId: string, messageId: string): Promise<MessageDto> {
+  requireTauri();
+  return invoke<MessageDto>("messages_pin", { channelId, messageId });
+}
+
+export async function messagesUnpin(channelId: string, messageId: string): Promise<void> {
+  requireTauri();
+  return invoke("messages_unpin", { channelId, messageId });
+}
+
+export async function messagesGetThread(
+  channelId: string,
+  messageId: string,
+  opts?: { before?: string; limit?: number },
+): Promise<ThreadResponse> {
+  requireTauri();
+  return invoke<ThreadResponse>("messages_get_thread", {
+    channelId,
+    messageId,
+    before: opts?.before ?? null,
+    limit: opts?.limit ?? 50,
+  });
+}
+
+export async function messagesSearch(params: {
+  channelId?: string | null;
+  communityId?: string | null;
+  query: string;
+  authorId?: string | null;
+  hasAttachments?: boolean | null;
+  limit?: number;
+}): Promise<MessageSearchResponse> {
+  requireTauri();
+  return invoke<MessageSearchResponse>("messages_search", {
+    channelId: params.channelId ?? null,
+    communityId: params.communityId ?? null,
+    query: params.query,
+    authorId: params.authorId ?? null,
+    hasAttachments: params.hasAttachments ?? null,
+    limit: params.limit ?? 25,
+  });
+}
+
+export async function emojisList(communityId: string): Promise<CommunityEmojiDto[]> {
+  requireTauri();
+  return invoke<CommunityEmojiDto[]>("emojis_list", { communityId });
+}
+
+export async function emojisUpload(
+  communityId: string,
+  name: string,
+  fileName: string,
+  bytes: Uint8Array,
+): Promise<CommunityEmojiDto> {
+  requireTauri();
+  return invoke<CommunityEmojiDto>("emojis_upload", {
+    communityId,
+    name,
+    fileName,
+    bytes: Array.from(bytes),
+  });
+}
+
+export async function emojisDelete(communityId: string, emojiId: string): Promise<void> {
+  requireTauri();
+  return invoke("emojis_delete", { communityId, emojiId });
+}
+
+export async function emojisFetchImage(emojiId: string): Promise<AttachmentDataDto> {
+  requireTauri();
+  return invoke<AttachmentDataDto>("emojis_fetch_image", { emojiId });
+}
+
+export async function embedsFetchPreview(url: string): Promise<LinkEmbedDto> {
+  requireTauri();
+  return invoke<LinkEmbedDto>("embeds_fetch_preview", { url });
+}
+
+export async function embedsFetchImage(url: string): Promise<AttachmentDataDto> {
+  requireTauri();
+  return invoke<AttachmentDataDto>("embeds_fetch_image", { url });
 }
 
 export async function channelsMarkRead(

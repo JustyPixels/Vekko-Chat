@@ -8,10 +8,14 @@ export {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "./DropdownMenu";
+export { EmojiGifPicker, type EmojiGifPickerProps } from "./EmojiGifPicker";
+export { ImageLightbox, type ImageLightboxProps } from "./ImageLightbox";
 export { Input, type InputProps } from "./Input";
+export { LinkEmbedList } from "./LinkEmbedCard";
 export { MessageCard, type MessageCardProps, type MessageReaction } from "./MessageCard";
 export { ConfirmDialog, Modal, type ConfirmDialogProps, type ModalProps } from "./Modal";
 export { NotificationBadge } from "./NotificationBadge";
+export { RichMessageContent } from "./RichMessageContent";
 export { ServerIcon, type ServerIconProps } from "./ServerIcon";
 export { EmptyState, ErrorState, LoadingState } from "./StateViews";
 export { Switch, type SwitchProps } from "./Switch";

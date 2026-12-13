@@ -6,17 +6,18 @@ use uuid::Uuid;
 use vox_protocol::{
     AppRuntimeInfo, AttachmentDataDto, AttachmentDto, AudioDeviceListDto, AuthTokensResponse,
     BlockedUserDto, CallIceCandidateData, CallIdData, CallInviteData, CallMediaStateData,
-    CallSdpData, ChannelDto, CommunityDetails, CommunitySummary, CreateChannelRequest,
-    CreateCommunityRequest, CreateInviteRequest, CreateMessageRequest, CreateRoleRequest,
-    DmThreadDto, EditMessageRequest, ForgotPasswordRequest, FriendUserDto, FriendsOverviewResponse,
-    GatewayClientFrame, GenericMessageResponse, IceServersResponse, InviteDto, LoginRequest,
-    MarkReadRequest, MessageDto, MessagePageResponse, NotificationPreferencesDto, OpenDmRequest,
-    OutboxMessageDto, PROTOCOL_VERSION, ReadStateDto, RegisterRequest, RegisterResponse,
-    ResendVerificationRequest, ResetPasswordRequest, RoleDto, SendFriendRequestResponse,
-    ServerInfoResponse, SessionSummary, SfuTokenResponse, UpdateCommunityRequest,
-    UpdateProfileRequest, UpdateRoleRequest, UserProfile, VerifyEmailRequest,
-    VoiceChannelActionData, VoiceChannelMediaStateData, VoiceChannelStateDto, VoiceDiagnosticsDto,
-    VoiceSettingsDto, WizardStepState,
+    CallSdpData, ChannelDto, CommunityDetails, CommunityEmojiDto, CommunitySummary,
+    CreateChannelRequest, CreateCommunityRequest, CreateInviteRequest, CreateMessageRequest,
+    CreateRoleRequest, DmThreadDto, EditMessageRequest, ForgotPasswordRequest, FriendUserDto,
+    FriendsOverviewResponse, GatewayClientFrame, GenericMessageResponse, IceServersResponse,
+    InviteDto, LinkEmbedDto, LoginRequest, MarkReadRequest, MessageDto, MessagePageResponse,
+    MessageSearchResponse, NotificationPreferencesDto, OpenDmRequest, OutboxMessageDto,
+    PROTOCOL_VERSION, ReadStateDto, RegisterRequest, RegisterResponse, ResendVerificationRequest,
+    ResetPasswordRequest, RoleDto, SendFriendRequestResponse, ServerInfoResponse, SessionSummary,
+    SfuTokenResponse, ThreadResponse, UpdateCommunityRequest, UpdateProfileRequest,
+    UpdateRoleRequest, UserProfile, VerifyEmailRequest, VoiceChannelActionData,
+    VoiceChannelMediaStateData, VoiceChannelStateDto, VoiceDiagnosticsDto, VoiceSettingsDto,
+    WizardStepState,
 };
 
 use crate::{
@@ -888,6 +889,213 @@ pub async fn messages_send_typing(
         .http
         .send_typing(&session.server_url, &session.access_token, channel_id)
         .await
+}
+
+#[tauri::command]
+pub async fn messages_list_pins(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+) -> Result<Vec<MessageDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .list_pinned_messages(&session.server_url, &session.access_token, channel_id)
+        .await
+}
+
+#[tauri::command]
+pub async fn messages_pin(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+    message_id: Uuid,
+) -> Result<MessageDto, String> {
+    let session = require_active_session(&state).await?;
+    let msg = state
+        .http
+        .pin_message(
+            &session.server_url,
+            &session.access_token,
+            channel_id,
+            message_id,
+        )
+        .await?;
+    let _ = state
+        .storage
+        .cache_messages(std::slice::from_ref(&msg))
+        .await;
+    Ok(msg)
+}
+
+#[tauri::command]
+pub async fn messages_unpin(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+    message_id: Uuid,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .unpin_message(
+            &session.server_url,
+            &session.access_token,
+            channel_id,
+            message_id,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn messages_get_thread(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+    message_id: Uuid,
+    before: Option<Uuid>,
+    limit: Option<i64>,
+) -> Result<ThreadResponse, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .get_thread(
+            &session.server_url,
+            &session.access_token,
+            channel_id,
+            message_id,
+            before,
+            limit,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn messages_search(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Option<Uuid>,
+    community_id: Option<Uuid>,
+    query: String,
+    author_id: Option<Uuid>,
+    has_attachments: Option<bool>,
+    limit: Option<i64>,
+) -> Result<MessageSearchResponse, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .search_messages(
+            &session.server_url,
+            &session.access_token,
+            channel_id,
+            community_id,
+            &query,
+            author_id,
+            has_attachments,
+            limit,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn emojis_list(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+) -> Result<Vec<CommunityEmojiDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .list_community_emojis(&session.server_url, &session.access_token, community_id)
+        .await
+}
+
+#[tauri::command]
+pub async fn emojis_upload(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    name: String,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<CommunityEmojiDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .upload_community_emoji(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &name,
+            file_name,
+            bytes,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn emojis_delete(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    emoji_id: Uuid,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .delete_community_emoji(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            emoji_id,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn emojis_fetch_image(
+    state: tauri::State<'_, DesktopState>,
+    emoji_id: Uuid,
+) -> Result<AttachmentDataDto, String> {
+    let session = require_active_session(&state).await?;
+    let (mime_type, bytes) = state
+        .http
+        .fetch_emoji_image(&session.server_url, &session.access_token, emoji_id)
+        .await?;
+    let size_bytes = i64::try_from(bytes.len()).unwrap_or(i64::MAX);
+    let base64_data = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(AttachmentDataDto {
+        id: emoji_id,
+        original_name: String::from("emoji"),
+        mime_type,
+        size_bytes,
+        base64_data,
+    })
+}
+
+#[tauri::command]
+pub async fn embeds_fetch_preview(
+    state: tauri::State<'_, DesktopState>,
+    url: String,
+) -> Result<LinkEmbedDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .fetch_link_preview(&session.server_url, &session.access_token, &url)
+        .await
+}
+
+#[tauri::command]
+pub async fn embeds_fetch_image(
+    state: tauri::State<'_, DesktopState>,
+    url: String,
+) -> Result<AttachmentDataDto, String> {
+    let session = require_active_session(&state).await?;
+    let (mime_type, bytes) = state
+        .http
+        .fetch_embed_image(&session.server_url, &session.access_token, &url)
+        .await?;
+    let size_bytes = i64::try_from(bytes.len()).unwrap_or(i64::MAX);
+    let base64_data = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(AttachmentDataDto {
+        id: vox_protocol::new_id(),
+        original_name: String::from("embed"),
+        mime_type,
+        size_bytes,
+        base64_data,
+    })
 }
 
 #[tauri::command]
