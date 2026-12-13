@@ -13,8 +13,8 @@ export function LoadingState({ label = "Loading..." }: { label?: string }) {
       <Loader2 className="h-7 w-7 animate-spin text-[var(--vox-accent)]" />
       <p className="text-sm font-medium text-[var(--vox-text-secondary)]">{label}</p>
       <div className="mt-2 w-full max-w-md space-y-2.5">
-        <div className="h-10 rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)] animate-pulse" />
-        <div className="h-10 w-5/6 rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)] animate-pulse" />
+        <div className="h-10 rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)]" />
+        <div className="h-10 w-5/6 rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)]" />
       </div>
     </div>
   );

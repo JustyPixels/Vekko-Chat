@@ -158,7 +158,7 @@ export function ChannelHeader() {
         <div className="hidden sm:block w-48">
           <Input
             aria-label="Search messages"
-            placeholder="Search (Enter)..."
+            placeholder="Search"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);

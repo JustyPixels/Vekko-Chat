@@ -30,7 +30,7 @@ export function ServerIcon({
       <span
         aria-hidden="true"
         className={cn(
-          "absolute left-0 w-1 rounded-r-full bg-[var(--vox-accent)] transition-all",
+          "absolute left-0 w-1 rounded-r-full bg-[var(--vox-accent)] transition-[height,opacity]",
           active ? "h-8 opacity-100" : hasUnread ? "h-2.5 opacity-80" : "h-0 opacity-0",
         )}
       />
@@ -41,7 +41,7 @@ export function ServerIcon({
           aria-label={name}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "relative flex h-11 w-11 items-center justify-center font-semibold text-sm transition-all cursor-pointer select-none border",
+            "relative flex h-11 w-11 items-center justify-center font-semibold text-sm transition-[background-color,border-color,color,border-radius] cursor-pointer select-none border",
             active
               ? "rounded-[14px] bg-[var(--vox-accent)] text-[var(--vox-accent-fg)] border-[var(--vox-accent-hover)] shadow-sm"
               : "rounded-[22px] hover:rounded-[14px] bg-[var(--vox-bg-elevated)] text-[var(--vox-text-primary)] border-[var(--vox-border-subtle)] hover:border-[var(--vox-accent)]",

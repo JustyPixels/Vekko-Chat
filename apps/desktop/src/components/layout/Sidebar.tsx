@@ -269,7 +269,7 @@ export function Sidebar() {
             </div>
 
             <div>
-              <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
+              <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
                 Direct Messages
               </p>
               {authUser && (
@@ -397,7 +397,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={() => setTextOpen((v) => !v)}
-                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
                 >
                   {textOpen ? (
                     <ChevronDown className="h-3 w-3" />
@@ -452,7 +452,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={() => setVoiceOpen((v) => !v)}
-                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
                 >
                   {voiceOpen ? (
                     <ChevronDown className="h-3 w-3" />
@@ -581,7 +581,7 @@ export function Sidebar() {
             aria-label="User profile card"
             className="vox-animate-view absolute bottom-full left-2 mb-2 w-72 z-40 overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] shadow-[var(--vox-shadow-lg)]"
           >
-            <div className="relative h-20 w-full bg-gradient-to-r from-teal-600/40 via-cyan-600/30 to-indigo-600/40">
+            <div className="relative h-20 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
               {myBannerUrl && (
                 <img
                   src={myBannerUrl}
@@ -630,9 +630,7 @@ export function Sidebar() {
 
               {authUser?.bio?.trim() && (
                 <div className="border-t border-[var(--vox-border-subtle)] pt-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-                    About Me
-                  </p>
+                  <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">About Me</p>
                   <p className="mt-0.5 text-xs text-[var(--vox-text-secondary)] whitespace-pre-wrap">
                     {authUser.bio}
                   </p>
@@ -646,9 +644,7 @@ export function Sidebar() {
               )}
 
               <div className="border-t border-[var(--vox-border-subtle)] pt-2 space-y-1.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-                  Status
-                </p>
+                <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">Status</p>
                 <div className="grid grid-cols-2 gap-1">
                   {STATUS_OPTIONS.map((opt) => (
                     <button

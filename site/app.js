@@ -3,20 +3,20 @@ const CHANNELS = {
     title: "# general",
     badge: "P2P · Native Rust",
     messages: [
-      { author: "Alice", time: "22:14", text: "Server is up on PostgreSQL 17 + Caddy TLS!" },
+      { author: "Alice", time: "22:14", text: "Server is up on PostgreSQL 17 and Caddy TLS." },
       { author: "JustyPixels", time: "22:15", text: "Voice latency is ~18ms on the native Rust P2P engine." },
     ],
   },
   releases: {
     title: "# releases",
-    badge: "v0.3.0 · Signed Checksums",
+    badge: "v0.3.1 · Signed Checksums",
     messages: [
-      { author: "Vox Bot", time: "22:00", text: "Vox v0.3.0 (Phase 15) is live: Rich Markdown & Code Highlighting, Spoilers, Emoji/GIF Picker & Custom Server Emojis, Proxied Link Embeds, Full-Text Search, Pins, Threads & Image Lightbox." },
+      { author: "Vox Bot", time: "22:00", text: "Vox v0.3.1 is live: UI polish pass, Rich Markdown, Code Highlighting, Spoilers, Emoji/GIF Picker, Proxied Link Embeds, Full-Text Search, Pins, Threads & Image Lightbox." },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
   },
   lounge: {
-    title: "🔊 Lounge SFU",
+    title: "Lounge SFU",
     badge: "LiveKit SFU · Simulcast",
     messages: [
       { author: "Carol", time: "22:18", text: "Sharing 1080p60 screen with system audio." },
@@ -29,13 +29,13 @@ const ROUTING_SCENARIOS = {
   p2p: {
     mid: "Direct DTLS-SRTP<br /><span>Coturn ICE / TURN</span>",
     title: "Direct P2P via Native Rust Media Engine",
-    desc: "1:1 and 2–3 person voice calls negotiate ICE/DTLS/SRTP directly through webrtc-rs and cpal with ephemeral HMAC-SHA1 Coturn fallback—minimizing latency without touching an SFU.",
+    desc: "1:1 and 2-3 person voice calls negotiate ICE/DTLS/SRTP directly through webrtc-rs and cpal with ephemeral HMAC-SHA1 Coturn fallback, keeping latency low without touching an SFU.",
     tags: ["cpal WASAPI / ALSA / CoreAudio", "Coturn Relay-Only Optional", "Zero SFU Hop"],
   },
   screenshare: {
     mid: "LiveKit SFU<br /><span>Auto-Upgraded Session</span>",
-    title: "Seamless 3-Party Screen Share Auto-Upgrade",
-    desc: "When a 3-participant P2P call starts screen sharing, Vox Server issues scoped LiveKit room tokens so every peer transitions cleanly to adaptive simulcast video.",
+    title: "3-party screen share upgrade",
+    desc: "When a 3-participant P2P call starts screen sharing, Vox Server issues scoped LiveKit room tokens so every peer transitions to adaptive simulcast video.",
     tags: ["CallUpgradeToSfu Gateway Event", "1080p60 + System Audio", "Adaptive Simulcast"],
   },
   sfu: {
@@ -65,9 +65,9 @@ setup.cmd`,
 3478/tcp+udp       # Coturn STUN / TURN
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
-  verify: `# PowerShell (Windows) — Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.3.0_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.3.0_x64-portable.zip -Algorithm SHA256`,
+  verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
+Get-FileHash .\\Vox_0.3.1_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.3.1_x64-portable.zip -Algorithm SHA256`,
 };
 
 // Interactive Mini-Vox Preview
@@ -186,7 +186,7 @@ if (copyBtn) {
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(TERMINAL_SNIPPETS[activeTerm]);
-      copyBtn.textContent = "Copied!";
+      copyBtn.textContent = "Copied";
       setTimeout(() => {
         copyBtn.textContent = "Copy";
       }, 1500);
@@ -198,16 +198,7 @@ if (copyBtn) {
 
 renderTerminal("linux");
 
-// Mouse-reactive backdrop + Scroll reveal
-window.addEventListener(
-  "pointermove",
-  (e) => {
-    document.documentElement.style.setProperty("--mx", `${(e.clientX / window.innerWidth) * 100}%`);
-    document.documentElement.style.setProperty("--my", `${(e.clientY / window.innerHeight) * 100}%`);
-  },
-  { passive: true },
-);
-
+// Scroll reveal
 const observer = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {

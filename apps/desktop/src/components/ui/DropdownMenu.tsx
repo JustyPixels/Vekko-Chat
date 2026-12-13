@@ -61,7 +61,7 @@ export function DropdownMenuSeparator() {
 
 export function DropdownMenuLabel({ children }: { children: ReactNode }) {
   return (
-    <RadixDropdown.Label className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
+    <RadixDropdown.Label className="px-2.5 py-1 text-xs font-medium text-[var(--vox-text-muted)]">
       {children}
     </RadixDropdown.Label>
   );

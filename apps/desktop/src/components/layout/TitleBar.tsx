@@ -56,7 +56,7 @@ export function TitleBar() {
   };
 
   return (
-    <div className="flex h-8 shrink-0 select-none items-center justify-between border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-rail)] pl-3">
+    <div className="flex h-8 shrink-0 select-none items-center justify-between border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] pl-3">
       <div
         data-tauri-drag-region
         onDoubleClick={handleToggleMaximize}
@@ -72,7 +72,7 @@ export function TitleBar() {
           Vox
         </span>
         <span className="rounded bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--vox-text-muted)] pointer-events-none">
-          v0.3.0
+          v0.3.1
         </span>
       </div>
 

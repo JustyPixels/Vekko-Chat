@@ -66,9 +66,7 @@ function SingleEmbedCard({ url }: { url: string }) {
     <>
       <div className="mt-2 max-w-md rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] border-l-4 border-l-[var(--vox-accent)] bg-[var(--vox-bg-elevated)] p-2.5 text-xs">
         {embed.site_name && (
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
-            {embed.site_name}
-          </p>
+          <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">{embed.site_name}</p>
         )}
         {embed.title && (
           <a

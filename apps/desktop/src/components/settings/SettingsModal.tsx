@@ -382,7 +382,7 @@ export function SettingsModal() {
 
                     {/* Live Profile Card Preview */}
                     <div className="overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
-                      <div className="relative h-24 w-full bg-gradient-to-r from-teal-600/40 via-cyan-600/30 to-indigo-600/40">
+                      <div className="relative h-24 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
                         {myBannerUrl && (
                           <img
                             src={myBannerUrl}
@@ -554,7 +554,7 @@ export function SettingsModal() {
 
                   <div className="space-y-2 border-t border-[var(--vox-border-subtle)] pt-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
+                      <h4 className="text-xs font-medium text-[var(--vox-text-muted)]">
                         Active Sessions ({sessions.length})
                       </h4>
                       <div className="flex gap-2">
@@ -766,7 +766,7 @@ export function SettingsModal() {
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--vox-bg-canvas)]">
                       <div
-                        className="h-full bg-[var(--vox-accent)] transition-all"
+                        className="h-full bg-[var(--vox-accent)] transition-[width]"
                         style={{
                           width: `${Math.max(0, Math.min(100, ((audioLevel.level_db + 90) / 90) * 100))}%`,
                         }}

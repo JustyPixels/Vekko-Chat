@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 
-import { cn } from "../../lib/cn";
 import {
   type AttachmentDto,
   attachmentUpload,
@@ -240,43 +239,75 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     );
   }
 
+  const renderLiveMessage = (msg: (typeof liveMessages)[number]) => (
+    <MessageCard
+      id={msg.id}
+      communityId={msg.community_id}
+      authorId={msg.author_id}
+      authorAvatarKey={msg.author_avatar_key}
+      authorName={msg.author_display_name}
+      timestamp={formatMessageTime(msg.created_at)}
+      content={msg.content}
+      edited={msg.edited_at != null}
+      pinned={msg.pinned_at != null}
+      highlighted={highlightedMessageId === msg.id}
+      threadReplyCount={msg.thread_reply_count ?? 0}
+      compact={compactMode}
+      canEdit={user != null && msg.author_id === user.id}
+      canDelete={user != null && msg.author_id === user.id}
+      canPin={canPinMessages}
+      replyTo={
+        msg.reply_preview
+          ? {
+              authorName: msg.reply_preview.author_display_name,
+              snippet: msg.reply_preview.content_preview,
+            }
+          : undefined
+      }
+      reactions={msg.reactions.map((r) => ({
+        emoji: r.emoji,
+        count: r.count,
+        reactedByMe: r.reacted_by_me,
+      }))}
+      attachments={msg.attachments ?? []}
+      onToggleReaction={(id, emoji) => {
+        const existing = msg.reactions.find((r) => r.emoji === emoji);
+        void toggleLiveReaction(channelId, id, emoji, Boolean(existing?.reacted_by_me)).catch(
+          (err) => setActionError(String(err)),
+        );
+      }}
+      onReply={(id) => setReplyToId(id)}
+      onOpenThread={(id) => void openThread(channelId, id)}
+      onTogglePin={(id, isPinned) => {
+        const action = isPinned ? unpinMessage(channelId, id) : pinMessage(channelId, id);
+        void action.catch((err) => setActionError(String(err)));
+      }}
+      onEdit={(id, newContent) => {
+        void editMessage(channelId, id, newContent).catch((err) => setActionError(String(err)));
+      }}
+      onDelete={(id) => {
+        void deleteMessage(channelId, id).catch((err) => setActionError(String(err)));
+      }}
+      onCopy={handleCopy}
+    />
+  );
+
   return (
     <div key={channelId} className="vox-animate-view flex flex-1 min-h-0 min-w-0">
       <div className="flex flex-1 flex-col min-w-0">
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="mb-4 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--vox-text-secondary)] flex items-center justify-between gap-2">
-            <div>
-              {isLive ? (
-                <>
-                  <span className="font-semibold text-[var(--vox-text-primary)]">
-                    Live Channel Sync
-                  </span>{" "}
-                  — Messages are persisted on your Vox server and cached locally in SQLite.
-                </>
-              ) : (
-                <>
-                  <span className="font-semibold text-[var(--vox-text-primary)]">
-                    UI Preview Mode
-                  </span>{" "}
-                  — Sign in to a Vox server to send and receive real-time messages.
-                </>
-              )}
+          {!isLive ? (
+            <div className="mb-4 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--vox-text-secondary)]">
+              <span className="font-semibold text-[var(--vox-text-primary)]">UI Preview Mode</span>{" "}
+              · Sign in to a Vox server to send and receive messages.
             </div>
-            {isLive && (
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                  gatewayStatus === "connected"
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : gatewayStatus === "reconnecting" || gatewayStatus === "connecting"
-                      ? "bg-amber-500/15 text-amber-400"
-                      : "bg-rose-500/15 text-rose-400",
-                )}
-              >
-                {gatewayStatus}
-              </span>
-            )}
-          </div>
+          ) : (
+            gatewayStatus !== "connected" && (
+              <div className="mb-4 flex items-center justify-between gap-2 rounded-[var(--vox-radius-md)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-300">
+                <span>Gateway {gatewayStatus}. Messages will queue until reconnected.</span>
+              </div>
+            )
+          )}
 
           {isLive && hasMore && (
             <div className="mb-3 flex justify-center">
@@ -326,65 +357,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                             transform: `translateY(${virtualItem.start}px)`,
                           }}
                         >
-                          <MessageCard
-                            id={msg.id}
-                            communityId={msg.community_id}
-                            authorId={msg.author_id}
-                            authorAvatarKey={msg.author_avatar_key}
-                            authorName={msg.author_display_name}
-                            timestamp={formatMessageTime(msg.created_at)}
-                            content={msg.content}
-                            edited={msg.edited_at != null}
-                            pinned={msg.pinned_at != null}
-                            highlighted={highlightedMessageId === msg.id}
-                            threadReplyCount={msg.thread_reply_count ?? 0}
-                            compact={compactMode}
-                            canEdit={msg.author_id === user.id}
-                            canDelete={msg.author_id === user.id}
-                            canPin={canPinMessages}
-                            replyTo={
-                              msg.reply_preview
-                                ? {
-                                    authorName: msg.reply_preview.author_display_name,
-                                    snippet: msg.reply_preview.content_preview,
-                                  }
-                                : undefined
-                            }
-                            reactions={msg.reactions.map((r) => ({
-                              emoji: r.emoji,
-                              count: r.count,
-                              reactedByMe: r.reacted_by_me,
-                            }))}
-                            attachments={msg.attachments ?? []}
-                            onToggleReaction={(id, emoji) => {
-                              const existing = msg.reactions.find((r) => r.emoji === emoji);
-                              void toggleLiveReaction(
-                                channelId,
-                                id,
-                                emoji,
-                                Boolean(existing?.reacted_by_me),
-                              ).catch((err) => setActionError(String(err)));
-                            }}
-                            onReply={(id) => setReplyToId(id)}
-                            onOpenThread={(id) => void openThread(channelId, id)}
-                            onTogglePin={(id, isPinned) => {
-                              const action = isPinned
-                                ? unpinMessage(channelId, id)
-                                : pinMessage(channelId, id);
-                              void action.catch((err) => setActionError(String(err)));
-                            }}
-                            onEdit={(id, newContent) => {
-                              void editMessage(channelId, id, newContent).catch((err) =>
-                                setActionError(String(err)),
-                              );
-                            }}
-                            onDelete={(id) => {
-                              void deleteMessage(channelId, id).catch((err) =>
-                                setActionError(String(err)),
-                              );
-                            }}
-                            onCopy={handleCopy}
-                          />
+                          {renderLiveMessage(msg)}
                         </div>
                       );
                     })}
@@ -392,65 +365,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                 ) : (
                   liveMessages.map((msg) => (
                     <div key={msg.id} className="vox-animate-msg">
-                      <MessageCard
-                        id={msg.id}
-                        communityId={msg.community_id}
-                        authorId={msg.author_id}
-                        authorAvatarKey={msg.author_avatar_key}
-                        authorName={msg.author_display_name}
-                        timestamp={formatMessageTime(msg.created_at)}
-                        content={msg.content}
-                        edited={msg.edited_at != null}
-                        pinned={msg.pinned_at != null}
-                        highlighted={highlightedMessageId === msg.id}
-                        threadReplyCount={msg.thread_reply_count ?? 0}
-                        compact={compactMode}
-                        canEdit={msg.author_id === user.id}
-                        canDelete={msg.author_id === user.id}
-                        canPin={canPinMessages}
-                        replyTo={
-                          msg.reply_preview
-                            ? {
-                                authorName: msg.reply_preview.author_display_name,
-                                snippet: msg.reply_preview.content_preview,
-                              }
-                            : undefined
-                        }
-                        reactions={msg.reactions.map((r) => ({
-                          emoji: r.emoji,
-                          count: r.count,
-                          reactedByMe: r.reacted_by_me,
-                        }))}
-                        attachments={msg.attachments ?? []}
-                        onToggleReaction={(id, emoji) => {
-                          const existing = msg.reactions.find((r) => r.emoji === emoji);
-                          void toggleLiveReaction(
-                            channelId,
-                            id,
-                            emoji,
-                            Boolean(existing?.reacted_by_me),
-                          ).catch((err) => setActionError(String(err)));
-                        }}
-                        onReply={(id) => setReplyToId(id)}
-                        onOpenThread={(id) => void openThread(channelId, id)}
-                        onTogglePin={(id, isPinned) => {
-                          const action = isPinned
-                            ? unpinMessage(channelId, id)
-                            : pinMessage(channelId, id);
-                          void action.catch((err) => setActionError(String(err)));
-                        }}
-                        onEdit={(id, newContent) => {
-                          void editMessage(channelId, id, newContent).catch((err) =>
-                            setActionError(String(err)),
-                          );
-                        }}
-                        onDelete={(id) => {
-                          void deleteMessage(channelId, id).catch((err) =>
-                            setActionError(String(err)),
-                          );
-                        }}
-                        onCopy={handleCopy}
-                      />
+                      {renderLiveMessage(msg)}
                     </div>
                   ))
                 )}

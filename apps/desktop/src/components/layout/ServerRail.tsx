@@ -72,7 +72,7 @@ export function ServerRail() {
             type="button"
             aria-label="Add or Join Community"
             onClick={() => setAddCommunityModalOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-dashed border-[var(--vox-border-strong)] bg-[var(--vox-bg-elevated)] text-[var(--vox-accent)] hover:border-[var(--vox-accent)] hover:bg-[var(--vox-accent-subtle)] transition-all cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-dashed border-[var(--vox-border-strong)] bg-[var(--vox-bg-elevated)] text-[var(--vox-accent)] hover:border-[var(--vox-accent)] hover:bg-[var(--vox-accent-subtle)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
           >
             <Plus className="h-5 w-5" />
           </button>

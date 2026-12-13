@@ -300,7 +300,7 @@ export function MessageCard({
                 )}
               >
                 <span>{reaction.emoji}</span>
-                <span className="font-mono text-[11px]">{reaction.count}</span>
+                <span className="font-mono text-[11px] tabular-nums">{reaction.count}</span>
               </button>
             ))}
           </div>
@@ -367,7 +367,7 @@ export function MessageCard({
         )}
         {canDelete && onDelete && (
           <Button variant="icon" aria-label="Delete message" onClick={() => onDelete(id)}>
-            <Trash2 className="h-3.5 w-3.5 text-[var(--vox-status-dnd)]" />
+            <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
           </Button>
         )}
         <Button variant="icon" aria-label="Copy message" onClick={() => onCopy?.(content)}>

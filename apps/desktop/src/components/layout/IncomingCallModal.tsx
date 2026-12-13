@@ -63,9 +63,7 @@ export function IncomingCallModal() {
         </div>
 
         <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-emerald-400">
-            Incoming Voice Call
-          </p>
+          <p className="text-xs font-medium text-emerald-400">Incoming Voice Call</p>
           <h2 className="text-lg font-semibold text-[var(--vox-text-primary)]">
             {incomingInvite.from_display_name}
           </h2>

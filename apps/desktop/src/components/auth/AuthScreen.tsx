@@ -220,7 +220,7 @@ export function AuthScreen() {
             <KeyRound className="h-4 w-4 text-[var(--vox-accent)]" />
             <span>
               {mode === "login"
-                ? "Welcome back"
+                ? "Sign in"
                 : mode === "register"
                   ? "Create Account"
                   : mode === "verify"

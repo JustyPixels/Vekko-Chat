@@ -130,7 +130,7 @@ export function CommunitySettingsModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={`${details.community.name} — Settings`}
+      title={`${details.community.name} settings`}
       description="Server-authoritative community, channel, role, and invite management"
       className="max-w-3xl"
     >
@@ -547,7 +547,7 @@ export function CommunitySettingsModal({
                             )
                           }
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-status-dnd)]" />
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
                         </Button>
                       )}
                     </div>

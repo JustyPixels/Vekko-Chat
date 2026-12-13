@@ -37,11 +37,7 @@ body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(640px circle at var(--mx, 72%) var(--my, 18%), rgba(20, 184, 166, 0.12), transparent 60%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 44px 44px, 44px 44px;
+  background: var(--bg);
 }
 
 .container {
@@ -85,7 +81,7 @@ code {
   align-items: center;
   gap: 0.65rem;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.15rem;
 }
 
@@ -128,11 +124,11 @@ code {
   font-weight: 600;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.btn:hover {
-  transform: translateY(-1px);
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn-lg {
@@ -180,8 +176,7 @@ code {
   margin: 0 0 0.65rem;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--teal-bright);
 }
 
@@ -227,6 +222,8 @@ code {
   display: block;
   font-family: var(--font-display);
   font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -333,13 +330,15 @@ code {
 .channel-group {
   margin: 0.85rem 0 0.3rem;
   padding-inline: 0.35rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 .ch-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   text-align: left;
   background: transparent;
   border: 0;
@@ -690,10 +689,10 @@ code {
   font-family: var(--font-mono);
   font-size: 0.76rem;
   padding: 0.34rem 0.7rem;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  color: var(--teal-bright);
+  color: var(--text-muted);
 }
 
 /* Terminal */
@@ -780,7 +779,6 @@ code {
 
 .dl-card.featured {
   border-color: var(--border-strong);
-  box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.14);
 }
 
 .sec-tag,
@@ -838,7 +836,7 @@ code {
   gap: 1.5rem;
   padding: 1.75rem;
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(20, 184, 166, 0.12), rgba(255, 94, 91, 0.1));
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
 }
 

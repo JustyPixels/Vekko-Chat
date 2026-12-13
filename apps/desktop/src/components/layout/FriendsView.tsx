@@ -167,7 +167,7 @@ export function FriendsView() {
           kind: "ok",
           text:
             res.status === "accepted"
-              ? `You are now friends with ${res.friend?.display_name ?? trimmed}!`
+              ? `You are now friends with ${res.friend?.display_name ?? trimmed}.`
               : `Friend request sent to @${res.request?.username ?? trimmed}.`,
         });
       })
@@ -304,8 +304,8 @@ export function FriendsView() {
         <div className="flex-1 overflow-y-auto space-y-4">
           {liveIncoming.length > 0 && (
             <div>
-              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-                Incoming — {liveIncoming.length}
+              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+                Incoming · {liveIncoming.length}
               </p>
               <div className="divide-y divide-[var(--vox-border-subtle)]">
                 {liveIncoming.map((req) => (
@@ -359,8 +359,8 @@ export function FriendsView() {
 
           {liveOutgoing.length > 0 && (
             <div>
-              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-                Outgoing — {liveOutgoing.length}
+              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+                Outgoing · {liveOutgoing.length}
               </p>
               <div className="divide-y divide-[var(--vox-border-subtle)]">
                 {liveOutgoing.map((req) => (

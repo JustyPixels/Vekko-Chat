@@ -157,7 +157,7 @@ export function ScreenShareModal({
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Auto-updating
             </span>
             <Button
@@ -189,7 +189,7 @@ export function ScreenShareModal({
                 key={src.id}
                 type="button"
                 onClick={() => setSelectedId(src.id)}
-                className={`group flex flex-col overflow-hidden rounded-[var(--vox-radius-md)] border text-left transition-all cursor-pointer ${
+                className={`group flex flex-col overflow-hidden rounded-[var(--vox-radius-md)] border text-left transition-colors cursor-pointer ${
                   active
                     ? "border-[var(--vox-accent)] ring-2 ring-[var(--vox-accent)]/40 bg-[var(--vox-bg-elevated)]"
                     : "border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] hover:border-[var(--vox-accent)]/60"

@@ -40,8 +40,8 @@ export function MemberList() {
         aria-label="Community Members"
         className="hidden lg:flex w-60 shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-3"
       >
-        <h2 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-          Members — {details.members.length}
+        <h2 className="px-2 pb-1 text-xs font-medium text-[var(--vox-text-muted)]">
+          Members · {details.members.length}
         </h2>
         <div className="space-y-0.5">
           {details.members.map((member) => {
@@ -185,8 +185,8 @@ export function MemberList() {
 
         return (
           <div key={group}>
-            <h2 className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-              {group} — {members.length}
+            <h2 className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+              {group} · {members.length}
             </h2>
             <div className="space-y-0.5">
               {members.map((member) => (

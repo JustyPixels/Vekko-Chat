@@ -61,7 +61,7 @@ export function UserProfileModal({
       {subject && (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
-            <div className="relative h-28 w-full bg-gradient-to-r from-teal-600/40 via-cyan-600/30 to-indigo-600/40">
+            <div className="relative h-28 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
               {bannerUrl && (
                 <img
                   src={bannerUrl}
@@ -92,9 +92,7 @@ export function UserProfileModal({
                 </p>
               )}
               <div className="mt-3 border-t border-[var(--vox-border-subtle)] pt-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--vox-text-muted)]">
-                  About Me
-                </p>
+                <p className="text-xs font-medium text-[var(--vox-text-muted)]">About Me</p>
                 <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--vox-text-secondary)]">
                   {bio?.trim() ? bio : "No bio set yet."}
                 </p>

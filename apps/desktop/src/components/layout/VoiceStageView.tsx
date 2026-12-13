@@ -133,7 +133,7 @@ function ParticipantStageCard({
       onDoubleClick={() => {
         if (cameraTrack) toggleFullscreen();
       }}
-      className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-[var(--vox-radius-lg)] border bg-[var(--vox-bg-elevated)] transition-all ${
+      className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-[var(--vox-radius-lg)] border bg-[var(--vox-bg-elevated)] transition-[border-color,box-shadow] ${
         spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
       } ${
         speaking && !participant.muted
@@ -272,7 +272,7 @@ function ScreenTile({
     <div
       ref={tileRef}
       onDoubleClick={toggleFullscreen}
-      className={`group relative overflow-hidden rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-black transition-all ${
+      className={`group relative overflow-hidden rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-black transition-colors ${
         spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
       }`}
     >

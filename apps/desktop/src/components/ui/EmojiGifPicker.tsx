@@ -291,7 +291,7 @@ export function EmojiGifPicker({
           <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1">
             {filteredCustom.length > 0 && (
               <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
+                <p className="mb-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
                   Server Emojis
                 </p>
                 <div className="grid grid-cols-7 gap-1">
@@ -322,7 +322,7 @@ export function EmojiGifPicker({
 
             {UNICODE_CATEGORIES.map((cat) => (
               <div key={cat.label}>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
+                <p className="mb-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
                   {cat.label}
                 </p>
                 <div className="grid grid-cols-8 gap-1">
@@ -375,9 +375,7 @@ export function EmojiGifPicker({
           )}
 
           <div className="space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
-              Send GIF by URL
-            </p>
+            <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">Send GIF by URL</p>
             <div className="flex gap-1.5">
               <input
                 type="url"
@@ -400,7 +398,7 @@ export function EmojiGifPicker({
           </div>
 
           <div>
-            <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
+            <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
               <Star className="h-3 w-3" />
               <span>Saved GIFs</span>
             </p>

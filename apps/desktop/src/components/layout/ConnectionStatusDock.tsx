@@ -144,7 +144,7 @@ export function ConnectionStatusDock() {
               <span>{isConnected ? "Voice Connected" : `Status: ${rawState}`}</span>
             </div>
             {currentPingMs != null && (
-              <span className={cn("font-mono text-xs font-semibold", pingColor)}>
+              <span className={cn("font-mono text-xs font-semibold tabular-nums", pingColor)}>
                 {currentPingMs} ms
               </span>
             )}
@@ -190,7 +190,7 @@ export function ConnectionStatusDock() {
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[10px] text-[var(--vox-text-muted)]">
               <span>Ping over time</span>
-              <span>{avgPing != null ? `avg ${avgPing} ms` : "—"}</span>
+              <span className="tabular-nums">{avgPing != null ? `avg ${avgPing} ms` : "-"}</span>
             </div>
             <PingSparkline samples={pingHistory} />
           </div>
@@ -233,7 +233,7 @@ export function ConnectionStatusDock() {
                 {isConnected ? "Voice Connected" : "Connecting..."}
               </span>
               {currentPingMs != null && (
-                <span className="text-[10px] font-mono text-[var(--vox-text-muted)]">
+                <span className="text-[10px] font-mono tabular-nums text-[var(--vox-text-muted)]">
                   {currentPingMs}ms
                 </span>
               )}

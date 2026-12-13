@@ -103,19 +103,19 @@
 }
 
 .vox-animate-backdrop {
-  animation: vox-fade-in 140ms ease-out;
+  animation: vox-fade-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vox-animate-modal {
-  animation: vox-modal-in 170ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: vox-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vox-animate-view {
-  animation: vox-view-enter 160ms ease-out;
+  animation: vox-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vox-animate-msg {
-  animation: vox-msg-in 160ms ease-out;
+  animation: vox-msg-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vox-typing-dot {
