@@ -1915,6 +1915,14 @@ pub async fn desktop_update_settings(
 }
 
 #[tauri::command]
+pub fn desktop_update_taskbar_controls(
+    app: tauri::AppHandle,
+    controls: crate::taskbar::TaskbarCallControls,
+) {
+    crate::taskbar::update_taskbar_controls(&app, controls);
+}
+
+#[tauri::command]
 pub fn desktop_quit(app: tauri::AppHandle, state: tauri::State<'_, DesktopState>) {
     state
         .quitting

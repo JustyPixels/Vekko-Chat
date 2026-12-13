@@ -1398,7 +1398,14 @@ export interface UpdateCheckResult {
 }
 
 export interface HotkeyActionEvent {
-  action: "toggle_mute" | "toggle_deafen" | string;
+  action: "toggle_mute" | "toggle_deafen" | "toggle_camera" | "disconnect_call" | string;
+}
+
+export interface TaskbarCallControlsDto {
+  in_call: boolean;
+  muted: boolean;
+  deafened: boolean;
+  camera_on: boolean;
 }
 
 export async function desktopGetSettings(): Promise<DesktopSettingsDto> {
@@ -1416,6 +1423,13 @@ export async function desktopUpdateSettings(
 export async function desktopQuit(): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke("desktop_quit");
+}
+
+export async function desktopUpdateTaskbarControls(
+  controls: TaskbarCallControlsDto,
+): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke("desktop_update_taskbar_controls", { controls });
 }
 
 export async function updaterCheck(): Promise<UpdateCheckResult> {

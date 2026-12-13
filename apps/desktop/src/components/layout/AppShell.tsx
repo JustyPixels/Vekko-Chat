@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import {
+  desktopUpdateTaskbarControls,
   gatewayConnect,
   gatewayDisconnect,
   listenAudioLevel,
@@ -54,6 +55,9 @@ export function AppShell() {
   const {
     activeCall,
     sfuSession,
+    muted: voiceMuted,
+    deafened: voiceDeafened,
+    cameraOn,
     handlePttState,
     loadCommunityVoiceStates,
     setAudioLevel,
@@ -71,6 +75,7 @@ export function AppShell() {
     homeView,
     activeChannelId,
     activeDmId,
+    voiceSession,
     addCommunityModalOpen,
     setAddCommunityModalOpen,
     quickSwitcherOpen,
@@ -107,6 +112,18 @@ export function AppShell() {
         } else {
           useUiStore.getState().toggleDeafen();
         }
+      } else if (payload.action === "toggle_camera") {
+        if (user && (voice.activeCall || voice.sfuSession)) {
+          void voice.toggleCamera();
+        }
+      } else if (payload.action === "disconnect_call") {
+        if (user) {
+          if (voice.sfuSession?.mode === "channel") {
+            void voice.leaveVoiceChannel();
+          } else if (voice.activeCall || voice.sfuSession) {
+            void voice.hangupCall();
+          }
+        }
       }
     }).then((fn) => {
       unlistenHotkey = fn;
@@ -115,6 +132,16 @@ export function AppShell() {
       unlistenHotkey?.();
     };
   }, [user]);
+
+  useEffect(() => {
+    const inCall = Boolean(user && (activeCall || sfuSession));
+    void desktopUpdateTaskbarControls({
+      in_call: inCall,
+      muted: user ? voiceMuted : Boolean(voiceSession?.muted),
+      deafened: user ? voiceDeafened : Boolean(voiceSession?.deafened),
+      camera_on: Boolean(inCall && cameraOn),
+    });
+  }, [user, activeCall, sfuSession, voiceMuted, voiceDeafened, voiceSession, cameraOn]);
 
   useEffect(() => {
     if (!user) {

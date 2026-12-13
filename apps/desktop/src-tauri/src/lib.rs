@@ -10,6 +10,7 @@ mod messaging_client;
 mod ptt;
 mod secrets;
 mod storage;
+mod taskbar;
 mod tray;
 mod updater;
 
@@ -108,6 +109,7 @@ pub fn run() {
             if let Err(err) = tray::init_tray(app.handle()) {
                 tracing::warn!(%err, "system tray initialization skipped");
             }
+            taskbar::init_taskbar(app.handle());
             let _ = ptt::sync_global_shortcuts(
                 app.handle(),
                 None,
@@ -285,6 +287,7 @@ pub fn run() {
             commands::screen_stop_capture,
             commands::desktop_get_settings,
             commands::desktop_update_settings,
+            commands::desktop_update_taskbar_controls,
             commands::desktop_quit,
             commands::updater_check,
             commands::updater_install,

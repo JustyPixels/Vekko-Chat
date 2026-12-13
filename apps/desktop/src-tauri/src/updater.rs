@@ -171,6 +171,7 @@ pub async fn download_and_launch_update(
 
     let exe_resp = http
         .get(installer_url)
+        .timeout(std::time::Duration::from_secs(180))
         .send()
         .await
         .map_err(|e| format!("Failed downloading installer: {e}"))?;
