@@ -3,6 +3,8 @@ import {
   Bell,
   Camera,
   CheckCircle2,
+  Download,
+  Monitor,
   Moon,
   Palette,
   RefreshCw,
@@ -16,10 +18,17 @@ import {
 import { cn } from "../../lib/cn";
 import {
   type AppRuntimeInfo,
+  desktopGetSettings,
+  desktopQuit,
+  type DesktopSettingsDto,
+  desktopUpdateSettings,
   fetchAppRuntimeInfo,
   formatError,
   isTauriRuntime,
   pingRustCore,
+  type UpdateCheckResult,
+  updaterCheck,
+  updaterInstall,
 } from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
 import { playUiClickSound } from "../../lib/sounds";
@@ -40,6 +49,7 @@ const SETTINGS_NAV: { id: SettingsTab; label: string; icon: typeof Palette }[] =
   { id: "account", label: "Account & Profile", icon: User },
   { id: "voice", label: "Voice & Video", icon: Volume2 },
   { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "desktop", label: "Desktop", icon: Monitor },
   { id: "diagnostics", label: "Diagnostics", icon: Terminal },
 ];
 
@@ -122,6 +132,73 @@ export function SettingsModal() {
   const [cameraPreviewActive, setCameraPreviewActive] = useState(false);
   const [cameraPreviewError, setCameraPreviewError] = useState<string | null>(null);
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
+
+  const [desktopSettings, setDesktopSettings] = useState<DesktopSettingsDto>({
+    minimize_to_tray: true,
+    launch_on_boot: false,
+    mute_shortcut: null,
+    deafen_shortcut: null,
+  });
+  const [muteDraft, setMuteDraft] = useState("");
+  const [deafenDraft, setDeafenDraft] = useState("");
+  const [desktopNotice, setDesktopNotice] = useState<string | null>(null);
+  const [desktopError, setDesktopError] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+
+  useEffect(() => {
+    if (!settingsOpen || settingsTab !== "desktop" || !isTauriRuntime()) return;
+    setDesktopError(null);
+    setDesktopNotice(null);
+    void desktopGetSettings()
+      .then((s) => {
+        setDesktopSettings(s);
+        setMuteDraft(s.mute_shortcut ?? "");
+        setDeafenDraft(s.deafen_shortcut ?? "");
+      })
+      .catch((err) => setDesktopError(formatError(err)));
+  }, [settingsOpen, settingsTab]);
+
+  const saveDesktopSettings = async (next: DesktopSettingsDto, noticeText?: string) => {
+    setDesktopError(null);
+    setDesktopNotice(null);
+    try {
+      const saved = await desktopUpdateSettings(next);
+      setDesktopSettings(saved);
+      setMuteDraft(saved.mute_shortcut ?? "");
+      setDeafenDraft(saved.deafen_shortcut ?? "");
+      if (noticeText) setDesktopNotice(noticeText);
+    } catch (err) {
+      setDesktopError(formatError(err));
+    }
+  };
+
+  const handleCheckUpdates = async () => {
+    if (!isTauriRuntime()) return;
+    setCheckingUpdate(true);
+    setDesktopError(null);
+    try {
+      const res = await updaterCheck();
+      setUpdateResult(res);
+    } catch (err) {
+      setDesktopError(formatError(err));
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    if (!updateResult?.installer_url || !updateResult?.checksums_url) return;
+    setInstallingUpdate(true);
+    setDesktopError(null);
+    try {
+      await updaterInstall(updateResult.installer_url, updateResult.checksums_url);
+    } catch (err) {
+      setDesktopError(formatError(err));
+      setInstallingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     if (settingsOpen && settingsTab === "voice") {
@@ -1091,6 +1168,182 @@ export function SettingsModal() {
                     </div>
                   </div>
                 )}
+            </div>
+          )}
+
+          {settingsTab === "desktop" && (
+            <div className="space-y-4">
+              {desktopError && (
+                <div
+                  role="alert"
+                  className="rounded-[var(--vox-radius-md)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-3 text-xs text-[var(--vox-danger)]"
+                >
+                  {desktopError}
+                </div>
+              )}
+              {desktopNotice && (
+                <div
+                  role="status"
+                  className="rounded-[var(--vox-radius-md)] border border-[var(--vox-accent)]/40 bg-[var(--vox-accent-subtle)] p-3 text-xs text-[var(--vox-accent)]"
+                >
+                  {desktopNotice}
+                </div>
+              )}
+
+              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+                <h3 className="text-sm font-semibold">Window and startup</h3>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium">Minimize to system tray on close</p>
+                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      Closing the window keeps Vox running in the tray
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label="Minimize to system tray on close"
+                    checked={desktopSettings.minimize_to_tray}
+                    onCheckedChange={(v) =>
+                      void saveDesktopSettings({ ...desktopSettings, minimize_to_tray: v })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium">Launch Vox on startup</p>
+                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      Start Vox automatically when you sign in to your computer
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label="Launch Vox on startup"
+                    checked={desktopSettings.launch_on_boot}
+                    onCheckedChange={(v) =>
+                      void saveDesktopSettings({ ...desktopSettings, launch_on_boot: v })
+                    }
+                  />
+                </div>
+                {isTauriRuntime() && (
+                  <div className="flex justify-end pt-1">
+                    <Button size="sm" variant="danger" onClick={() => void desktopQuit()}>
+                      Quit Vox
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+                <div>
+                  <h3 className="text-sm font-semibold">Global hotkeys</h3>
+                  <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                    Examples: <kbd className="font-mono">CommandOrControl+Shift+M</kbd>,{" "}
+                    <kbd className="font-mono">F9</kbd>, <kbd className="font-mono">Alt+D</kbd>
+                  </p>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <Input
+                    label="Toggle Mute Shortcut"
+                    placeholder="CommandOrControl+Shift+U"
+                    value={muteDraft}
+                    onChange={(e) => setMuteDraft(e.target.value)}
+                  />
+                  <Input
+                    label="Toggle Deafen Shortcut"
+                    placeholder="CommandOrControl+Shift+D"
+                    value={deafenDraft}
+                    onChange={(e) => setDeafenDraft(e.target.value)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setMuteDraft("");
+                      setDeafenDraft("");
+                      void saveDesktopSettings(
+                        { ...desktopSettings, mute_shortcut: null, deafen_shortcut: null },
+                        "Cleared Mute and Deafen hotkeys.",
+                      );
+                    }}
+                  >
+                    Clear hotkeys
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() =>
+                      void saveDesktopSettings(
+                        {
+                          ...desktopSettings,
+                          mute_shortcut: muteDraft.trim() || null,
+                          deafen_shortcut: deafenDraft.trim() || null,
+                        },
+                        "Saved global hotkeys.",
+                      )
+                    }
+                  >
+                    Save hotkeys
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold">App updates</h3>
+                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      Downloads from GitHub Releases and verifies SHA-256 checksums before running
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={checkingUpdate}
+                    onClick={() => void handleCheckUpdates()}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Check for updates</span>
+                  </Button>
+                </div>
+
+                {updateResult && (
+                  <div className="space-y-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {updateResult.update_available
+                          ? `Update available: v${updateResult.latest_version}`
+                          : `Up to date (v${updateResult.current_version})`}
+                      </span>
+                      <a
+                        href={updateResult.release_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[var(--vox-accent)] hover:underline"
+                      >
+                        Release notes
+                      </a>
+                    </div>
+                    {updateResult.update_available && updateResult.release_notes && (
+                      <p className="line-clamp-4 whitespace-pre-wrap text-[11px] text-[var(--vox-text-secondary)]">
+                        {updateResult.release_notes}
+                      </p>
+                    )}
+                    {updateResult.update_available &&
+                      updateResult.installer_url &&
+                      updateResult.checksums_url && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={installingUpdate}
+                          onClick={() => void handleInstallUpdate()}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download and install v{updateResult.latest_version}</span>
+                        </Button>
+                      )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

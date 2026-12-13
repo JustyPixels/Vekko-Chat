@@ -1379,3 +1379,58 @@ export async function notificationsSendOs(title: string, body: string): Promise<
   if (!isTauriRuntime()) return;
   return invoke("notifications_send_os", { title, body });
 }
+
+export interface DesktopSettingsDto {
+  minimize_to_tray: boolean;
+  launch_on_boot: boolean;
+  mute_shortcut: string | null;
+  deafen_shortcut: string | null;
+}
+
+export interface UpdateCheckResult {
+  current_version: string;
+  latest_version: string;
+  update_available: boolean;
+  release_url: string;
+  release_notes: string;
+  installer_url: string | null;
+  checksums_url: string | null;
+}
+
+export interface HotkeyActionEvent {
+  action: "toggle_mute" | "toggle_deafen" | string;
+}
+
+export async function desktopGetSettings(): Promise<DesktopSettingsDto> {
+  requireTauri();
+  return invoke<DesktopSettingsDto>("desktop_get_settings");
+}
+
+export async function desktopUpdateSettings(
+  settings: DesktopSettingsDto,
+): Promise<DesktopSettingsDto> {
+  requireTauri();
+  return invoke<DesktopSettingsDto>("desktop_update_settings", { settings });
+}
+
+export async function desktopQuit(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke("desktop_quit");
+}
+
+export async function updaterCheck(): Promise<UpdateCheckResult> {
+  requireTauri();
+  return invoke<UpdateCheckResult>("updater_check");
+}
+
+export async function updaterInstall(installerUrl: string, checksumsUrl: string): Promise<void> {
+  requireTauri();
+  return invoke("updater_install", { installerUrl, checksumsUrl });
+}
+
+export async function listenHotkeyAction(
+  handler: (payload: HotkeyActionEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<HotkeyActionEvent>("vox://hotkey-action", (event) => handler(event.payload));
+}

@@ -10,8 +10,13 @@ mod messaging_client;
 mod ptt;
 mod secrets;
 mod storage;
+mod tray;
+mod updater;
 
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 use tauri::Manager;
 use tokio::sync::RwLock;
@@ -22,7 +27,7 @@ use crate::{
     auth_client::AuthHttpClient,
     gateway_client::GatewayHandle,
     media::{NativeMediaEngine, screen_capture::ScreenCaptureManager},
-    storage::ClientStorage,
+    storage::{ClientStorage, DesktopSettingsDto},
 };
 
 #[derive(Debug, Clone)]
@@ -40,6 +45,8 @@ pub struct DesktopState {
     pub gateway: RwLock<Option<GatewayHandle>>,
     pub media: Arc<NativeMediaEngine>,
     pub screen_capture: Arc<ScreenCaptureManager>,
+    pub desktop_settings: RwLock<DesktopSettingsDto>,
+    pub quitting: AtomicBool,
     _log_guard: Option<WorkerGuard>,
 }
 
@@ -80,6 +87,9 @@ pub fn run() {
             let http = AuthHttpClient::new()
                 .map_err(|e| std::io::Error::other(format!("HTTP client init failed: {e}")))?;
 
+            let initial_desktop_settings =
+                tauri::async_runtime::block_on(storage.load_desktop_settings()).unwrap_or_default();
+
             tracing::info!(%log_directory, "vox-desktop initialized");
 
             app.manage(DesktopState {
@@ -90,8 +100,20 @@ pub fn run() {
                 gateway: RwLock::new(None),
                 media: Arc::new(NativeMediaEngine::new()),
                 screen_capture: Arc::new(ScreenCaptureManager::new()),
+                desktop_settings: RwLock::new(initial_desktop_settings.clone()),
+                quitting: AtomicBool::new(false),
                 _log_guard: guard,
             });
+
+            if let Err(err) = tray::init_tray(app.handle()) {
+                tracing::warn!(%err, "system tray initialization skipped");
+            }
+            let _ = ptt::sync_global_shortcuts(
+                app.handle(),
+                None,
+                initial_desktop_settings.mute_shortcut.as_deref(),
+                initial_desktop_settings.deafen_shortcut.as_deref(),
+            );
 
             #[cfg(target_os = "windows")]
             if let Some(main_window) = app.get_webview_window("main") {
@@ -136,6 +158,22 @@ pub fn run() {
             }
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.app_handle().state::<DesktopState>();
+                if !state.quitting.load(Ordering::SeqCst) {
+                    let minimize = state
+                        .desktop_settings
+                        .try_read()
+                        .map(|s| s.minimize_to_tray)
+                        .unwrap_or(true);
+                    if minimize {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_app_info,
@@ -245,6 +283,11 @@ pub fn run() {
             commands::screen_list_sources,
             commands::screen_start_capture,
             commands::screen_stop_capture,
+            commands::desktop_get_settings,
+            commands::desktop_update_settings,
+            commands::desktop_quit,
+            commands::updater_check,
+            commands::updater_install,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {

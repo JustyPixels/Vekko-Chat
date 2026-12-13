@@ -21,8 +21,13 @@ use vox_protocol::{
 };
 
 use crate::{
-    ActiveSession, DesktopState, gateway_client, media::screen_capture::ScreenSourceDto, ptt,
+    ActiveSession, DesktopState, gateway_client,
+    media::screen_capture::ScreenSourceDto,
+    ptt,
     secrets::KeyringSecretStore,
+    storage::DesktopSettingsDto,
+    tray,
+    updater::{self, UpdateCheckResult},
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -1276,11 +1281,18 @@ pub async fn voice_update_settings(
     settings: VoiceSettingsDto,
 ) -> Result<VoiceSettingsDto, String> {
     let saved = state.media.update_settings(settings).await;
-    if saved.input_mode == "ptt" {
-        let _ = ptt::register_ptt_shortcut(&app, saved.ptt_shortcut.as_deref());
+    let desktop_cfg = state.desktop_settings.read().await.clone();
+    let active_ptt = if saved.input_mode == "ptt" {
+        saved.ptt_shortcut.as_deref()
     } else {
-        let _ = ptt::register_ptt_shortcut(&app, None);
-    }
+        None
+    };
+    let _ = ptt::sync_global_shortcuts(
+        &app,
+        active_ptt,
+        desktop_cfg.mute_shortcut.as_deref(),
+        desktop_cfg.deafen_shortcut.as_deref(),
+    );
     Ok(saved)
 }
 
@@ -1304,11 +1316,16 @@ pub async fn voice_set_ptt_shortcut(
     state: tauri::State<'_, DesktopState>,
     shortcut: Option<String>,
 ) -> Result<VoiceSettingsDto, String> {
+    let desktop_cfg = state.desktop_settings.read().await.clone();
+    ptt::sync_global_shortcuts(
+        &app,
+        shortcut.as_deref(),
+        desktop_cfg.mute_shortcut.as_deref(),
+        desktop_cfg.deafen_shortcut.as_deref(),
+    )?;
     let mut current = state.media.get_settings().await;
-    current.ptt_shortcut = shortcut.clone();
-    let saved = state.media.update_settings(current).await;
-    ptt::register_ptt_shortcut(&app, shortcut.as_deref())?;
-    Ok(saved)
+    current.ptt_shortcut = shortcut;
+    Ok(state.media.update_settings(current).await)
 }
 
 #[tauri::command]
@@ -1860,6 +1877,67 @@ pub async fn screen_start_capture(
 pub async fn screen_stop_capture(state: tauri::State<'_, DesktopState>) -> Result<(), String> {
     state.screen_capture.stop_capture().await;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn desktop_get_settings(
+    state: tauri::State<'_, DesktopState>,
+) -> Result<DesktopSettingsDto, String> {
+    Ok(state.desktop_settings.read().await.clone())
+}
+
+#[tauri::command]
+pub async fn desktop_update_settings(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, DesktopState>,
+    settings: DesktopSettingsDto,
+) -> Result<DesktopSettingsDto, String> {
+    let voice_cfg = state.media.get_settings().await;
+    ptt::sync_global_shortcuts(
+        &app,
+        voice_cfg.ptt_shortcut.as_deref(),
+        settings.mute_shortcut.as_deref(),
+        settings.deafen_shortcut.as_deref(),
+    )?;
+
+    let prev = state.desktop_settings.read().await.clone();
+    if prev.launch_on_boot != settings.launch_on_boot {
+        tray::set_launch_on_boot(settings.launch_on_boot)?;
+    }
+
+    state
+        .storage
+        .save_desktop_settings(&settings)
+        .await
+        .map_err(|e| format!("Failed saving desktop settings: {e}"))?;
+    *state.desktop_settings.write().await = settings.clone();
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn desktop_quit(app: tauri::AppHandle, state: tauri::State<'_, DesktopState>) {
+    state
+        .quitting
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    app.exit(0);
+}
+
+#[tauri::command]
+pub async fn updater_check(
+    state: tauri::State<'_, DesktopState>,
+) -> Result<UpdateCheckResult, String> {
+    updater::check_for_updates(&state.http.http).await
+}
+
+#[tauri::command]
+pub async fn updater_install(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, DesktopState>,
+    installer_url: String,
+    checksums_url: String,
+) -> Result<(), String> {
+    updater::download_and_launch_update(&app, &state.http.http, &installer_url, &checksums_url)
+        .await
 }
 
 #[cfg(test)]

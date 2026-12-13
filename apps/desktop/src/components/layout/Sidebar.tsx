@@ -13,6 +13,7 @@ import {
   Pencil,
   PhoneOff,
   Radio,
+  Search,
   Settings,
   Users,
 } from "lucide-react";
@@ -233,6 +234,20 @@ export function Sidebar() {
 
       {/* Navigation Body */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
+        <button
+          type="button"
+          onClick={() => useUiStore.getState().setQuickSwitcherOpen(true)}
+          className="flex w-full items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--vox-text-muted)] hover:border-[var(--vox-border-strong)] hover:text-[var(--vox-text-primary)] transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Search className="h-3.5 w-3.5" />
+            <span>Quick switch</span>
+          </span>
+          <kbd className="rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px]">
+            Ctrl K
+          </kbd>
+        </button>
+
         {activeScope === "home" ? (
           <>
             <div className="space-y-1">

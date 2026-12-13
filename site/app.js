@@ -9,9 +9,9 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.3.1 · Signed Checksums",
+    badge: "v0.3.2 · Signed Checksums",
     messages: [
-      { author: "Vox Bot", time: "22:00", text: "Vox v0.3.1 is live: UI polish pass, Rich Markdown, Code Highlighting, Spoilers, Emoji/GIF Picker, Proxied Link Embeds, Full-Text Search, Pins, Threads & Image Lightbox." },
+      { author: "Vox Bot", time: "22:00", text: "Vox v0.3.2 (Phase 16) is live: System Tray, Launch on Startup, Ctrl+K Quick Switcher, Global Mute/Deafen Hotkeys & SHA-256 Verified Updater." },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
   },
@@ -66,8 +66,8 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.3.1_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.3.1_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vox_0.3.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.3.2_x64-portable.zip -Algorithm SHA256`,
 };
 
 // Interactive Mini-Vox Preview

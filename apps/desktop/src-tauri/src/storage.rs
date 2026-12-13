@@ -1,11 +1,39 @@
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
 use sqlx::{
     SqlitePool,
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
 };
 use uuid::Uuid;
 use vox_protocol::{MessageDto, NotificationPreferencesDto, OutboxMessageDto, WizardStepState};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct DesktopSettingsDto {
+    #[serde(default = "default_true")]
+    pub minimize_to_tray: bool,
+    #[serde(default)]
+    pub launch_on_boot: bool,
+    #[serde(default)]
+    pub mute_shortcut: Option<String>,
+    #[serde(default)]
+    pub deafen_shortcut: Option<String>,
+}
+
+const fn default_true() -> bool {
+    true
+}
+
+impl Default for DesktopSettingsDto {
+    fn default() -> Self {
+        Self {
+            minimize_to_tray: true,
+            launch_on_boot: false,
+            mute_shortcut: None,
+            deafen_shortcut: None,
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ServerProfileRecord {
@@ -117,6 +145,18 @@ impl ClientStorage {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -175,6 +215,18 @@ impl ClientStorage {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -208,6 +260,18 @@ impl ClientStorage {
         sqlx::query(
             r#"
             CREATE TABLE IF NOT EXISTS notification_preferences (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
                 id              INTEGER PRIMARY KEY CHECK (id = 1),
                 payload_json    TEXT NOT NULL,
                 updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -261,6 +325,18 @@ impl ClientStorage {
         sqlx::query(
             r#"
             CREATE TABLE IF NOT EXISTS notification_preferences (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
                 id              INTEGER PRIMARY KEY CHECK (id = 1),
                 payload_json    TEXT NOT NULL,
                 updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -327,6 +403,18 @@ impl ClientStorage {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -354,6 +442,18 @@ impl ClientStorage {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         Ok(())
     }
 
@@ -365,6 +465,18 @@ impl ClientStorage {
         sqlx::query(
             r#"
             CREATE TABLE IF NOT EXISTS notification_preferences (
+                id              INTEGER PRIMARY KEY CHECK (id = 1),
+                payload_json    TEXT NOT NULL,
+                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS desktop_settings (
                 id              INTEGER PRIMARY KEY CHECK (id = 1),
                 payload_json    TEXT NOT NULL,
                 updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -452,6 +564,37 @@ impl ClientStorage {
         sqlx::query(
             r#"
             INSERT INTO notification_preferences (id, payload_json, updated_at)
+            VALUES (1, $1, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET
+                payload_json = excluded.payload_json,
+                updated_at = CURRENT_TIMESTAMP
+            "#,
+        )
+        .bind(json)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn load_desktop_settings(&self) -> Result<DesktopSettingsDto, sqlx::Error> {
+        let row: Option<(String,)> =
+            sqlx::query_as("SELECT payload_json FROM desktop_settings WHERE id = 1")
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(match row {
+            Some((raw,)) => serde_json::from_str::<DesktopSettingsDto>(&raw).unwrap_or_default(),
+            None => DesktopSettingsDto::default(),
+        })
+    }
+
+    pub async fn save_desktop_settings(
+        &self,
+        settings: &DesktopSettingsDto,
+    ) -> Result<(), sqlx::Error> {
+        let json = serde_json::to_string(settings).unwrap_or_else(|_| String::from("{}"));
+        sqlx::query(
+            r#"
+            INSERT INTO desktop_settings (id, payload_json, updated_at)
             VALUES (1, $1, CURRENT_TIMESTAMP)
             ON CONFLICT(id) DO UPDATE SET
                 payload_json = excluded.payload_json,

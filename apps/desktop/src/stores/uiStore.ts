@@ -15,7 +15,8 @@ import {
 
 export type HomeView = "friends" | "notifications" | "dm";
 export type ViewMode = "normal" | "loading" | "error" | "empty";
-export type SettingsTab = "appearance" | "account" | "voice" | "notifications" | "diagnostics";
+export type SettingsTab =
+  "appearance" | "account" | "voice" | "notifications" | "desktop" | "diagnostics";
 export type FriendsTab = "online" | "all" | "pending" | "blocked";
 export type RoutingPreference = "automatic" | "prefer_p2p" | "prefer_sfu";
 
@@ -38,6 +39,7 @@ interface UiState {
   memberListOpen: boolean;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
+  quickSwitcherOpen: boolean;
   addCommunityModalOpen: boolean;
   viewMode: ViewMode;
   friendsTab: FriendsTab;
@@ -65,6 +67,7 @@ interface UiState {
   openSettings: (tab?: SettingsTab) => void;
   closeSettings: () => void;
   setSettingsTab: (tab: SettingsTab) => void;
+  setQuickSwitcherOpen: (open: boolean) => void;
   setAddCommunityModalOpen: (open: boolean) => void;
   setViewMode: (mode: ViewMode) => void;
   setFriendsTab: (tab: FriendsTab) => void;
@@ -100,6 +103,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   memberListOpen: true,
   settingsOpen: false,
   settingsTab: "appearance",
+  quickSwitcherOpen: false,
   addCommunityModalOpen: false,
   viewMode: "normal",
   friendsTab: "online",
@@ -178,6 +182,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     })),
   closeSettings: () => set({ settingsOpen: false }),
   setSettingsTab: (tab) => set({ settingsTab: tab }),
+  setQuickSwitcherOpen: (open) => set({ quickSwitcherOpen: open }),
   setAddCommunityModalOpen: (open) => set({ addCommunityModalOpen: open }),
   setViewMode: (mode) => set({ viewMode: mode }),
   setFriendsTab: (tab) => set({ friendsTab: tab }),

@@ -6,6 +6,7 @@ import {
   listenAudioLevel,
   listenGatewayEvent,
   listenGatewayStatus,
+  listenHotkeyAction,
   listenPttState,
   listenVoiceDiagnostics,
 } from "../../lib/ipc";
@@ -26,6 +27,7 @@ import { IncomingCallModal } from "./IncomingCallModal";
 import { MemberList } from "./MemberList";
 import { MessageView } from "./MessageView";
 import { NotificationsView } from "./NotificationsView";
+import { QuickSwitcherModal } from "./QuickSwitcherModal";
 import { ServerRail } from "./ServerRail";
 import { Sidebar } from "./Sidebar";
 import { VoiceStageView } from "./VoiceStageView";
@@ -71,10 +73,48 @@ export function AppShell() {
     activeDmId,
     addCommunityModalOpen,
     setAddCommunityModalOpen,
+    quickSwitcherOpen,
+    setQuickSwitcherOpen,
     selectCommunity,
     selectChannel,
     selectHome,
   } = useUiStore();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickSwitcherOpen(!quickSwitcherOpen);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [quickSwitcherOpen, setQuickSwitcherOpen]);
+
+  useEffect(() => {
+    let unlistenHotkey: (() => void) | undefined;
+    void listenHotkeyAction((payload) => {
+      const voice = useVoiceStore.getState();
+      if (payload.action === "toggle_mute") {
+        if (user) {
+          void voice.toggleMute();
+        } else {
+          useUiStore.getState().toggleMute();
+        }
+      } else if (payload.action === "toggle_deafen") {
+        if (user) {
+          void voice.toggleDeafen();
+        } else {
+          useUiStore.getState().toggleDeafen();
+        }
+      }
+    }).then((fn) => {
+      unlistenHotkey = fn;
+    });
+    return () => {
+      unlistenHotkey?.();
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
@@ -289,6 +329,7 @@ export function AppShell() {
       </div>
 
       <IncomingCallModal />
+      <QuickSwitcherModal />
       <SettingsModal />
       <AddCommunityModal open={addCommunityModalOpen} onOpenChange={setAddCommunityModalOpen} />
     </div>
