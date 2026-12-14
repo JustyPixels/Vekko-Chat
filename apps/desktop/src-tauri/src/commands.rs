@@ -182,14 +182,16 @@ async fn store_active_session(
         .save_server_profile(server_url, server_name, Some(&user_id_str))
         .await;
 
-    let expires_at = std::time::Instant::now()
-        + std::time::Duration::from_secs(tokens.expires_in_seconds.max(60));
+    let ttl_secs = tokens.expires_in_seconds.max(60);
+    let refresh_margin_secs = (ttl_secs / 4).clamp(120, 3600);
+    let expires_at = std::time::SystemTime::now() + std::time::Duration::from_secs(ttl_secs);
 
     let mut guard = state.session.write().await;
     *guard = Some(ActiveSession {
         server_url: server_url.to_string(),
         access_token: tokens.access_token,
         expires_at,
+        refresh_margin_secs,
         user: tokens.user.clone(),
     });
 
@@ -322,8 +324,8 @@ pub(crate) async fn refresh_active_session_if_needed(
         .clone()
         .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
 
-    let refresh_margin = std::time::Duration::from_secs(90);
-    let now = std::time::Instant::now();
+    let refresh_margin = std::time::Duration::from_secs(current.refresh_margin_secs);
+    let now = std::time::SystemTime::now();
     if !force && now + refresh_margin < current.expires_at {
         return Ok(current);
     }
@@ -335,8 +337,9 @@ pub(crate) async fn refresh_active_session_if_needed(
         .await
         .clone()
         .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
-    let now_after_lock = std::time::Instant::now();
-    if !force && now_after_lock + refresh_margin < latest.expires_at {
+    let latest_margin = std::time::Duration::from_secs(latest.refresh_margin_secs);
+    let now_after_lock = std::time::SystemTime::now();
+    if !force && now_after_lock + latest_margin < latest.expires_at {
         return Ok(latest);
     }
     if force && latest.access_token != current.access_token {
@@ -363,12 +366,15 @@ pub(crate) async fn refresh_active_session_if_needed(
         Ok(tokens) => {
             let _ =
                 KeyringSecretStore::save_refresh_token(&latest.server_url, &tokens.refresh_token);
-            let expires_at = std::time::Instant::now()
-                + std::time::Duration::from_secs(tokens.expires_in_seconds.max(60));
+            let ttl_secs = tokens.expires_in_seconds.max(60);
+            let refresh_margin_secs = (ttl_secs / 4).clamp(120, 3600);
+            let expires_at =
+                std::time::SystemTime::now() + std::time::Duration::from_secs(ttl_secs);
             let updated = ActiveSession {
                 server_url: latest.server_url.clone(),
                 access_token: tokens.access_token,
                 expires_at,
+                refresh_margin_secs,
                 user: tokens.user,
             };
             *state.session.write().await = Some(updated.clone());
@@ -393,16 +399,43 @@ async fn require_active_session(state: &DesktopState) -> Result<ActiveSession, S
     refresh_active_session_if_needed(state, false).await
 }
 
+fn is_token_expired_error(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    lower.contains("access token expired")
+        || lower.contains("invalid issuer")
+        || lower.contains("http 401")
+}
+
+async fn with_session_retry<T, F, Fut>(state: &DesktopState, op: F) -> Result<T, String>
+where
+    F: Fn(ActiveSession) -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    let session = require_active_session(state).await?;
+    match op(session).await {
+        Ok(val) => Ok(val),
+        Err(err) if is_token_expired_error(&err) => {
+            let refreshed = refresh_active_session_if_needed(state, true).await?;
+            op(refreshed).await
+        }
+        Err(err) => Err(err),
+    }
+}
+
 #[tauri::command]
 pub async fn profile_update(
     state: tauri::State<'_, DesktopState>,
     request: UpdateProfileRequest,
 ) -> Result<UserProfile, String> {
-    let session = require_active_session(&state).await?;
-    let updated = state
-        .http
-        .update_profile(&session.server_url, &session.access_token, &request)
-        .await?;
+    let updated = with_session_retry(&state, |session| {
+        let req = request.clone();
+        let http = state.http.clone();
+        async move {
+            http.update_profile(&session.server_url, &session.access_token, &req)
+                .await
+        }
+    })
+    .await?;
 
     let mut guard = state.session.write().await;
     if let Some(active) = guard.as_mut() {
@@ -418,17 +451,23 @@ pub async fn profile_upload_media(
     file_name: String,
     bytes: Vec<u8>,
 ) -> Result<UserProfile, String> {
-    let session = require_active_session(&state).await?;
-    let updated = state
-        .http
-        .upload_profile_media(
-            &session.server_url,
-            &session.access_token,
-            &kind,
-            file_name,
-            bytes,
-        )
-        .await?;
+    let updated = with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let kind = kind.clone();
+        let file_name = file_name.clone();
+        let bytes = bytes.clone();
+        async move {
+            http.upload_profile_media(
+                &session.server_url,
+                &session.access_token,
+                &kind,
+                file_name,
+                bytes,
+            )
+            .await
+        }
+    })
+    .await?;
 
     let mut guard = state.session.write().await;
     if let Some(active) = guard.as_mut() {
@@ -442,11 +481,15 @@ pub async fn profile_delete_media(
     state: tauri::State<'_, DesktopState>,
     kind: String,
 ) -> Result<UserProfile, String> {
-    let session = require_active_session(&state).await?;
-    let updated = state
-        .http
-        .delete_profile_media(&session.server_url, &session.access_token, &kind)
-        .await?;
+    let updated = with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let kind = kind.clone();
+        async move {
+            http.delete_profile_media(&session.server_url, &session.access_token, &kind)
+                .await
+        }
+    })
+    .await?;
 
     let mut guard = state.session.write().await;
     if let Some(active) = guard.as_mut() {
@@ -461,11 +504,20 @@ pub async fn profile_fetch_media(
     user_id: Uuid,
     kind: String,
 ) -> Result<String, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .fetch_profile_media_data_url(&session.server_url, &session.access_token, user_id, &kind)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let kind = kind.clone();
+        async move {
+            http.fetch_profile_media_data_url(
+                &session.server_url,
+                &session.access_token,
+                user_id,
+                &kind,
+            )
+            .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -518,11 +570,14 @@ pub async fn sessions_revoke_others(
 pub async fn communities_list(
     state: tauri::State<'_, DesktopState>,
 ) -> Result<Vec<CommunitySummary>, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .list_communities(&session.server_url, &session.access_token)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.list_communities(&session.server_url, &session.access_token)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -542,11 +597,14 @@ pub async fn communities_get(
     state: tauri::State<'_, DesktopState>,
     community_id: Uuid,
 ) -> Result<CommunityDetails, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .get_community_details(&session.server_url, &session.access_token, community_id)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.get_community_details(&session.server_url, &session.access_token, community_id)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -800,18 +858,21 @@ pub async fn messages_list(
     after: Option<Uuid>,
     limit: Option<i64>,
 ) -> Result<MessagePageResponse, String> {
-    let session = require_active_session(&state).await?;
-    match state
-        .http
-        .list_messages(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            before,
-            after,
-            limit,
-        )
-        .await
+    match with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.list_messages(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                before,
+                after,
+                limit,
+            )
+            .await
+        }
+    })
+    .await
     {
         Ok(page) => {
             let _ = state.storage.cache_messages(&page.items).await;
@@ -842,7 +903,6 @@ pub async fn messages_send(
     channel_id: Uuid,
     mut request: CreateMessageRequest,
 ) -> Result<MessageDto, String> {
-    let session = require_active_session(&state).await?;
     let nonce = request.client_nonce.unwrap_or_else(vox_protocol::new_id);
     request.client_nonce = Some(nonce);
 
@@ -851,16 +911,21 @@ pub async fn messages_send(
         .enqueue_outbox(nonce, channel_id, &request.content, request.reply_to_id)
         .await;
 
-    match state
-        .http
-        .send_message(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            &request,
-            nonce,
-        )
-        .await
+    match with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let req = request.clone();
+        async move {
+            http.send_message(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                &req,
+                nonce,
+            )
+            .await
+        }
+    })
+    .await
     {
         Ok(msg) => {
             let _ = state.storage.remove_outbox(nonce).await;
@@ -884,17 +949,21 @@ pub async fn messages_edit(
     message_id: Uuid,
     request: EditMessageRequest,
 ) -> Result<MessageDto, String> {
-    let session = require_active_session(&state).await?;
-    let msg = state
-        .http
-        .edit_message(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            message_id,
-            &request,
-        )
-        .await?;
+    let msg = with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let req = request.clone();
+        async move {
+            http.edit_message(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                message_id,
+                &req,
+            )
+            .await
+        }
+    })
+    .await?;
     let _ = state
         .storage
         .cache_messages(std::slice::from_ref(&msg))
@@ -908,16 +977,19 @@ pub async fn messages_delete(
     channel_id: Uuid,
     message_id: Uuid,
 ) -> Result<(), String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .delete_message(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            message_id,
-        )
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.delete_message(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                message_id,
+            )
+            .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -927,17 +999,21 @@ pub async fn messages_add_reaction(
     message_id: Uuid,
     emoji: String,
 ) -> Result<(), String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .add_reaction(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            message_id,
-            &emoji,
-        )
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let emoji = emoji.clone();
+        async move {
+            http.add_reaction(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                message_id,
+                &emoji,
+            )
+            .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -947,17 +1023,21 @@ pub async fn messages_remove_reaction(
     message_id: Uuid,
     emoji: String,
 ) -> Result<(), String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .remove_reaction(
-            &session.server_url,
-            &session.access_token,
-            channel_id,
-            message_id,
-            &emoji,
-        )
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let emoji = emoji.clone();
+        async move {
+            http.remove_reaction(
+                &session.server_url,
+                &session.access_token,
+                channel_id,
+                message_id,
+                &emoji,
+            )
+            .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -965,11 +1045,14 @@ pub async fn messages_send_typing(
     state: tauri::State<'_, DesktopState>,
     channel_id: Uuid,
 ) -> Result<(), String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .send_typing(&session.server_url, &session.access_token, channel_id)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.send_typing(&session.server_url, &session.access_token, channel_id)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1234,11 +1317,14 @@ pub async fn outbox_remove(
 
 #[tauri::command]
 pub async fn dms_list(state: tauri::State<'_, DesktopState>) -> Result<Vec<DmThreadDto>, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .list_dms(&session.server_url, &session.access_token)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.list_dms(&session.server_url, &session.access_token)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1246,22 +1332,29 @@ pub async fn dms_open(
     state: tauri::State<'_, DesktopState>,
     request: OpenDmRequest,
 ) -> Result<DmThreadDto, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .open_dm(&session.server_url, &session.access_token, &request)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        let req = request.clone();
+        async move {
+            http.open_dm(&session.server_url, &session.access_token, &req)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn friends_list(
     state: tauri::State<'_, DesktopState>,
 ) -> Result<FriendsOverviewResponse, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .list_friends(&session.server_url, &session.access_token)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.list_friends(&session.server_url, &session.access_token)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1655,11 +1748,14 @@ pub async fn voice_join_channel(
     state: tauri::State<'_, DesktopState>,
     channel_id: Uuid,
 ) -> Result<SfuTokenResponse, String> {
-    let session = require_active_session(&state).await?;
-    state
-        .http
-        .mint_voice_channel_token(&session.server_url, &session.access_token, channel_id)
-        .await
+    with_session_retry(&state, |session| {
+        let http = state.http.clone();
+        async move {
+            http.mint_voice_channel_token(&session.server_url, &session.access_token, channel_id)
+                .await
+        }
+    })
+    .await
 }
 
 #[tauri::command]

@@ -28,7 +28,7 @@
         <a class="brand" href="#top">
           <img src="assets/vox-logo.svg" alt="Vox mascot" width="32" height="32" />
           <span>Vox</span>
-          <span class="version-pill">v0.4.3</span>
+          <span class="version-pill">v0.4.4</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary">
@@ -59,16 +59,25 @@
     </header>
 
     <main id="top">
+      <div class="hero-wordmark-band container">
+        <img
+          src="assets/vox-logo.svg"
+          alt=""
+          class="hero-wordmark-logo"
+          width="72"
+          height="72"
+          aria-hidden="true"
+        />
+        <div class="hero-big-vox ruler-word" data-ruler-word="top">VOX</div>
+      </div>
+
       <section class="hero container">
         <div class="hero-copy">
           <p class="kicker">
             <span class="status-dot" aria-hidden="true"></span>
             <span>MIT open source · Zero telemetry · Rust + Tauri v2</span>
           </p>
-          <h1>
-            <span class="ruler-word" data-ruler-word="top">Vox</span> — your community’s voice, on
-            hardware you own
-          </h1>
+          <h1>Vox — your community’s voice, on hardware you own</h1>
           <p class="lead">
             Vox puts group rooms, P2P and LiveKit SFU voice, 60 fps screen sharing, and
             offline-ready chat into a lean desktop app backed by your own Docker Compose server.
@@ -76,13 +85,13 @@
           <div class="hero-cta">
             <a
               class="btn btn-primary btn-lg"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.3/Vox_0.4.3_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.4/Vox_0.4.4_x64-setup.exe"
             >
               Download for Windows (x64)
             </a>
             <a
               class="btn btn-secondary btn-lg"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.3/Vox_0.4.3_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.4/Vox_0.4.4_x64-portable.zip"
             >
               Portable ZIP
             </a>
@@ -205,10 +214,7 @@
       <section id="routing" class="section container">
         <div class="section-head">
           <p class="kicker">Call-level hybrid routing</p>
-          <h2>
-            Direct P2P for small calls,
-            <span class="ruler-word" data-ruler-word="routing">LiveKit SFU</span> for larger rooms
-          </h2>
+          <h2>Direct P2P for small calls, LiveKit SFU for larger rooms</h2>
           <p>
             Every track in a session stays on one topology with no split audio/video routing.
             Switch scenarios below to inspect how Vox routes media.
@@ -259,10 +265,7 @@
       <section id="self-host" class="section container">
         <div class="section-head">
           <p class="kicker">Self-hosting</p>
-          <h2>
-            <span class="ruler-word" data-ruler-word="self-host">1-command setup</span> for Linux
-            and Windows
-          </h2>
+          <h2>1-command setup for Linux and Windows</h2>
           <p>
             Run <code>setup.sh</code>, <code>setup.ps1</code>, or <code>setup.cmd</code> to
             generate secrets, pick your network topology, and launch PostgreSQL 17, LiveKit,
@@ -298,7 +301,7 @@
       <section id="security" class="section container">
         <div class="section-head">
           <p class="kicker">Security</p>
-          <h2><span class="ruler-word" data-ruler-word="security">Security</span> architecture</h2>
+          <h2>Security architecture</h2>
         </div>
 
         <div class="security-grid">
@@ -339,18 +342,15 @@
 
       <section id="download" class="section container">
         <div class="section-head">
-          <p class="kicker">Release v0.4.3</p>
-          <h2>
-            <span class="ruler-word" data-ruler-word="download">Download Vox</span> or deploy your own
-            server
-          </h2>
+          <p class="kicker">Release v0.4.4</p>
+          <h2>Download Vox or deploy your own server</h2>
         </div>
 
         <div class="download-grid">
           <div class="dl-card featured">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Installer</span>
-              <span class="dl-ver">v0.4.3</span>
+              <span class="dl-ver">v0.4.4</span>
             </div>
             <h3>Vox Setup (NSIS)</h3>
             <p>
@@ -359,16 +359,16 @@
             </p>
             <a
               class="btn btn-primary"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.3/Vox_0.4.3_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.4/Vox_0.4.4_x64-setup.exe"
             >
-              Download Vox_0.4.3_x64-setup.exe
+              Download Vox_0.4.4_x64-setup.exe
             </a>
           </div>
 
           <div class="dl-card">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Portable</span>
-              <span class="dl-ver">v0.4.3</span>
+              <span class="dl-ver">v0.4.4</span>
             </div>
             <h3>Vox Portable ZIP</h3>
             <p>
@@ -376,9 +376,9 @@
             </p>
             <a
               class="btn btn-secondary"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.3/Vox_0.4.3_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.4/Vox_0.4.4_x64-portable.zip"
             >
-              Download Vox_0.4.3_x64-portable.zip
+              Download Vox_0.4.4_x64-portable.zip
             </a>
           </div>
 
@@ -404,7 +404,7 @@
 
         <p class="checksum-note">
           Verify every download against
-          <a href="https://github.com/JustyPixels/Vox/releases/download/v0.4.3/SHA256SUMS.txt">
+          <a href="https://github.com/JustyPixels/Vox/releases/download/v0.4.4/SHA256SUMS.txt">
             SHA256SUMS.txt
           </a>
           before running.

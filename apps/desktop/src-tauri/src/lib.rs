@@ -36,7 +36,8 @@ use crate::{
 pub struct ActiveSession {
     pub server_url: String,
     pub access_token: String,
-    pub expires_at: std::time::Instant,
+    pub expires_at: std::time::SystemTime,
+    pub refresh_margin_secs: u64,
     pub user: UserProfile,
 }
 
@@ -122,7 +123,7 @@ pub fn run() {
             updater::cleanup_previous_binary();
             let keepalive_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+                let mut ticker = tokio::time::interval(std::time::Duration::from_secs(30));
                 loop {
                     ticker.tick().await;
                     let state = keepalive_handle.state::<DesktopState>();

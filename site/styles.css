@@ -184,13 +184,37 @@ code {
   background: #ff716e;
 }
 
+/* Hero Wordmark Band */
+.hero-wordmark-band {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 40px 0 8px;
+}
+
+.hero-wordmark-logo {
+  width: clamp(52px, 6.5vw, 76px);
+  height: clamp(52px, 6.5vw, 76px);
+  flex-shrink: 0;
+}
+
+.hero-big-vox {
+  font-family: var(--font-display);
+  font-size: clamp(3.75rem, 10vw, 7.5rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 0.92;
+  color: var(--text);
+  user-select: none;
+}
+
 /* Hero */
 .hero {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 40px;
   align-items: center;
-  padding: 64px 0 56px;
+  padding: 24px 0 56px;
 }
 
 .kicker {
@@ -982,13 +1006,12 @@ h1 {
 
 .ruler-sec-btn {
   position: absolute;
-  right: 48px;
+  right: 42px;
   transform: translate(0, -50%);
-  pointer-events: none;
-  opacity: 0;
+  pointer-events: auto;
   border: 0;
   background: transparent;
-  padding: 2px 6px;
+  padding: 4px;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 500;
@@ -1000,9 +1023,41 @@ h1 {
   transition: color 0.15s var(--ease);
 }
 
-.ruler-sec-btn.docked {
+.ruler-sec-btn.is-top {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ruler-sec-btn.is-top.docked {
   opacity: 1;
   pointer-events: auto;
+}
+
+.ruler-sec-v {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.ruler-sec-v .rb-vch {
+  display: block;
+  transform: rotate(90deg);
+  width: 10px;
+  height: 10px;
+  line-height: 10px;
+  text-align: center;
+}
+
+.ruler-sec-h {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
 }
 
 .ruler-sec-btn:hover,
@@ -1032,7 +1087,7 @@ h1 {
   position: fixed;
   top: 0;
   left: 0;
-  transform-origin: top left;
+  transform-origin: center center;
   pointer-events: none;
   white-space: pre;
   will-change: transform, opacity;

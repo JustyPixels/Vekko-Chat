@@ -9,12 +9,12 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.4.1 · Signed Checksums",
+    badge: "v0.4.4 · Signed Checksums",
     messages: [
       {
         author: "Vox Bot",
         time: "22:00",
-        text: "Vox v0.4.1 fixes codeblock parsing, accent color presets, sliding tab alignment, server folder sizing, and fixed Settings dimensions.",
+        text: "Vox v0.4.4 adds seamless session token renewal, clickable Windows notifications, synced server/voice avatars, and fullscreen video fixes.",
       },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
@@ -70,8 +70,8 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.4.1_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.4.1_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vox_0.4.4_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.4.4_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
@@ -207,11 +207,11 @@ renderTerminal("linux");
   const cursorEl = document.getElementById("ruler-cursor");
 
   const sectionAnchors = [
-    { id: "top" },
-    { id: "routing" },
-    { id: "self-host" },
-    { id: "security" },
-    { id: "download" },
+    { id: "top", label: "VOX", isTop: true },
+    { id: "routing", label: "HYBRID VOICE", isTop: false },
+    { id: "self-host", label: "SELF-HOST", isTop: false },
+    { id: "security", label: "SECURITY", isTop: false },
+    { id: "download", label: "DOWNLOAD", isTop: false },
   ];
 
   const reducedMotion =
@@ -252,103 +252,159 @@ renderTerminal("linux");
   if (sectionsEl) {
     for (const sec of sectionAnchors) {
       const target = document.getElementById(sec.id);
-      const wordEl = document.querySelector(`[data-ruler-word="${sec.id}"]`);
-      if (!target || !wordEl) continue;
+      if (!target) continue;
 
-      const text = wordEl.textContent?.trim() || sec.id;
-      const computed = window.getComputedStyle(wordEl);
-
-      // Split source word into individual character spans
-      wordEl.textContent = "";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ruler-sec-btn";
+      btn.className = `ruler-sec-btn${sec.isTop ? " is-top" : ""}`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         target.scrollIntoView({ behavior: "smooth" });
       });
 
-      const chars = [];
-      for (const ch of Array.from(text)) {
-        const srcSpan = document.createElement("span");
-        srcSpan.className = "rw-ch";
-        srcSpan.textContent = ch;
-        wordEl.appendChild(srcSpan);
+      if (sec.isTop) {
+        const wordEl = document.querySelector(`[data-ruler-word="${sec.id}"]`);
+        if (!wordEl) continue;
+        const text = wordEl.textContent?.trim() || sec.label;
+        const computed = window.getComputedStyle(wordEl);
+        wordEl.textContent = "";
 
-        const destSpan = document.createElement("span");
-        destSpan.className = "rb-ch";
-        destSpan.textContent = ch === " " ? " " : ch.toUpperCase();
-        btn.appendChild(destSpan);
+        const chars = [];
+        for (const ch of Array.from(text)) {
+          const srcSpan = document.createElement("span");
+          srcSpan.className = "rw-ch";
+          srcSpan.textContent = ch;
+          wordEl.appendChild(srcSpan);
 
-        const flySpan = document.createElement("span");
-        flySpan.className = "rf-ch";
-        flySpan.textContent = ch;
-        flySpan.style.fontFamily = computed.fontFamily;
-        flySpan.style.fontSize = computed.fontSize;
-        flySpan.style.fontWeight = computed.fontWeight;
-        flySpan.style.lineHeight = computed.lineHeight;
-        flySpan.style.color = computed.color;
-        flightLayer.appendChild(flySpan);
+          const destSpan = document.createElement("span");
+          destSpan.className = "rb-ch";
+          destSpan.textContent = ch === " " ? " " : ch.toUpperCase();
+          btn.appendChild(destSpan);
 
-        chars.push({
-          ch,
-          srcSpan,
-          destSpan,
-          flySpan,
-          homeLeft: 0,
-          homeDocTop: 0,
-          destLeft: 0,
-          destTop: 0,
-          destScale: 0.25,
+          const flySpan = document.createElement("span");
+          flySpan.className = "rf-ch";
+          flySpan.textContent = ch;
+          flySpan.style.fontFamily = computed.fontFamily;
+          flySpan.style.fontSize = computed.fontSize;
+          flySpan.style.fontWeight = computed.fontWeight;
+          flySpan.style.lineHeight = computed.lineHeight;
+          flySpan.style.color = computed.color;
+          flightLayer.appendChild(flySpan);
+
+          chars.push({
+            ch,
+            srcSpan,
+            destSpan,
+            flySpan,
+            homeCenterX: 0,
+            homeDocCenterY: 0,
+            destCenterX: 0,
+            destCenterY: 0,
+            destScale: 0.14,
+          });
+        }
+
+        sectionsEl.appendChild(btn);
+        sectionItems.push({
+          id: sec.id,
+          isTop: true,
+          btn,
+          target,
+          wordEl,
+          chars,
+          secDocTop: 0,
+          secDocBottom: 0,
+        });
+      } else {
+        const vertWrap = document.createElement("span");
+        vertWrap.className = "ruler-sec-v";
+        const horizWrap = document.createElement("span");
+        horizWrap.className = "ruler-sec-h";
+        btn.append(vertWrap, horizWrap);
+
+        const chars = [];
+        for (const ch of Array.from(sec.label)) {
+          const vSpan = document.createElement("span");
+          vSpan.className = "rb-vch";
+          vSpan.textContent = ch === " " ? "\u00A0" : ch;
+          vertWrap.appendChild(vSpan);
+
+          const hSpan = document.createElement("span");
+          hSpan.className = "rb-ch";
+          hSpan.textContent = ch === " " ? " " : ch;
+          horizWrap.appendChild(hSpan);
+
+          const flySpan = document.createElement("span");
+          flySpan.className = "rf-ch";
+          flySpan.textContent = ch;
+          flySpan.style.fontFamily = "var(--font-mono)";
+          flySpan.style.fontSize = "9px";
+          flySpan.style.fontWeight = "500";
+          flySpan.style.letterSpacing = "0.08em";
+          flySpan.style.color = "var(--accent-bright)";
+          flightLayer.appendChild(flySpan);
+
+          chars.push({
+            ch,
+            vSpan,
+            hSpan,
+            flySpan,
+            vertCenterX: 0,
+            vertCenterY: 0,
+            horizCenterX: 0,
+            horizCenterY: 0,
+          });
+        }
+
+        sectionsEl.appendChild(btn);
+        sectionItems.push({
+          id: sec.id,
+          isTop: false,
+          btn,
+          target,
+          chars,
+          secDocTop: 0,
+          secDocBottom: 0,
         });
       }
-
-      sectionsEl.appendChild(btn);
-      sectionItems.push({
-        id: sec.id,
-        btn,
-        target,
-        wordEl,
-        chars,
-        startScrollY: 0,
-        endScrollY: 280,
-      });
     }
   }
 
   const measureAll = () => {
     const scrollHeight = document.documentElement.scrollHeight;
     const winHeight = window.innerHeight;
-    const maxScroll = Math.max(1, scrollHeight - winHeight);
     const scrollY = window.scrollY;
 
     for (const item of sectionItems) {
-      const secDocTop = item.target.getBoundingClientRect().top + scrollY;
-      const pct = Math.min(97, Math.max(3, (secDocTop / Math.max(scrollHeight, winHeight)) * 100));
+      const targetRect = item.target.getBoundingClientRect();
+      item.secDocTop = targetRect.top + scrollY;
+      item.secDocBottom = targetRect.bottom + scrollY;
+      const pct = Math.min(94, Math.max(4, (item.secDocTop / Math.max(scrollHeight, winHeight)) * 100));
       item.btn.style.top = `${pct}%`;
 
-      const wordRect = item.wordEl.getBoundingClientRect();
-      const wordDocTop = wordRect.top + scrollY;
-      const srcFontPx = parseFloat(window.getComputedStyle(item.wordEl).fontSize) || 32;
-      const destFontPx = parseFloat(window.getComputedStyle(item.btn).fontSize) || 9;
-      const destScale = destFontPx / srcFontPx;
+      if (item.isTop && item.wordEl) {
+        const srcFontPx = parseFloat(window.getComputedStyle(item.wordEl).fontSize) || 72;
+        const destFontPx = parseFloat(window.getComputedStyle(item.btn).fontSize) || 9;
+        const destScale = destFontPx / srcFontPx;
 
-      if (item.id === "top") {
-        item.startScrollY = 0;
-        item.endScrollY = 280;
+        for (const c of item.chars) {
+          const sr = c.srcSpan.getBoundingClientRect();
+          const dr = c.destSpan.getBoundingClientRect();
+          c.homeCenterX = sr.left + sr.width / 2;
+          c.homeDocCenterY = sr.top + sr.height / 2 + scrollY;
+          c.destCenterX = dr.left + dr.width / 2;
+          c.destCenterY = dr.top + dr.height / 2;
+          c.destScale = destScale;
+        }
       } else {
-        item.startScrollY = Math.max(0, wordDocTop - winHeight * 0.45);
-        item.endScrollY = Math.min(maxScroll, Math.max(item.startScrollY + 220, wordDocTop - 68));
-      }
-
-      for (const c of item.chars) {
-        const sr = c.srcSpan.getBoundingClientRect();
-        const dr = c.destSpan.getBoundingClientRect();
-        c.homeLeft = sr.left;
-        c.homeDocTop = sr.top + scrollY;
-        c.destLeft = dr.left;
-        c.destTop = dr.top;
-        c.destScale = destScale;
+        for (const c of item.chars) {
+          const vr = c.vSpan.getBoundingClientRect();
+          const hr = c.hSpan.getBoundingClientRect();
+          c.vertCenterX = vr.left + vr.width / 2;
+          c.vertCenterY = vr.top + vr.height / 2;
+          c.horizCenterX = hr.left + hr.width / 2;
+          c.horizCenterY = hr.top + hr.height / 2;
+        }
       }
     }
   };
@@ -379,8 +435,7 @@ renderTerminal("linux");
     let activeIndex = 0;
     const probe = scrollY + winHeight * 0.35;
     sectionItems.forEach((item, idx) => {
-      const top = item.target.getBoundingClientRect().top + scrollY;
-      if (top <= probe) activeIndex = idx;
+      if (item.secDocTop <= probe) activeIndex = idx;
     });
 
     const disableFlight = reducedMotion || window.innerWidth < 960;
@@ -388,59 +443,133 @@ renderTerminal("linux");
     const charDur = 1 - staggerSpan;
 
     sectionItems.forEach((item, idx) => {
-      item.btn.classList.toggle("active", idx === activeIndex);
-      const span = Math.max(1, item.endScrollY - item.startScrollY);
-      const p = clamp01((scrollY - item.startScrollY) / span);
+      const isActive = idx === activeIndex;
+      item.btn.classList.toggle("active", isActive);
+
+      if (item.isTop) {
+        const p = clamp01(scrollY / 300);
+        if (disableFlight) {
+          item.btn.classList.toggle("docked", p >= 1);
+          for (const c of item.chars) {
+            c.srcSpan.style.opacity = "1";
+            c.flySpan.style.display = "none";
+          }
+          return;
+        }
+        if (p <= 0) {
+          item.btn.classList.remove("docked");
+          for (const c of item.chars) {
+            c.srcSpan.style.opacity = "1";
+            c.flySpan.style.display = "none";
+          }
+          return;
+        }
+        if (p >= 1) {
+          item.btn.classList.add("docked");
+          for (const c of item.chars) {
+            c.srcSpan.style.opacity = "0";
+            c.flySpan.style.display = "none";
+          }
+          return;
+        }
+
+        item.btn.classList.remove("docked");
+        const n = item.chars.length;
+        for (let k = 0; k < n; k += 1) {
+          const c = item.chars[k];
+          const order = n - 1 - k;
+          const charStart = n > 1 ? (order / (n - 1)) * staggerSpan : 0;
+          const rawT = clamp01((p - charStart) / charDur);
+          if (rawT <= 0) {
+            c.srcSpan.style.opacity = "1";
+            c.flySpan.style.display = "none";
+          } else {
+            c.srcSpan.style.opacity = "0";
+            const t = easeInOutCubic(rawT);
+            const homeY = c.homeDocCenterY - scrollY;
+            const cx = lerp(c.homeCenterX, c.destCenterX, t);
+            const cy = lerp(homeY, c.destCenterY, t) - Math.sin(t * Math.PI) * 18;
+            const scale = lerp(1, c.destScale, t);
+            const halfW = c.flySpan.offsetWidth / 2;
+            const halfH = c.flySpan.offsetHeight / 2;
+            c.flySpan.style.display = "block";
+            c.flySpan.style.transform = `translate3d(${(cx - halfW).toFixed(1)}px, ${(cy - halfH).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+            c.flySpan.style.opacity = String(c.ch === " " ? 0 : 1);
+          }
+        }
+        return;
+      }
+
+      // Non-top sections: stay on scrollbar, transitioning sideways (top-to-bottom) -> horizontal (left-to-right)
+      const enterStart = item.secDocTop - winHeight * 0.62;
+      const enterEnd = item.secDocTop - winHeight * 0.34;
+      const leaveStart = item.secDocBottom - winHeight * 0.42;
+      const leaveEnd = item.secDocBottom - winHeight * 0.16;
+
+      let p = 0;
+      if (scrollY >= enterStart && scrollY <= leaveEnd) {
+        if (scrollY < enterEnd) {
+          p = clamp01((scrollY - enterStart) / Math.max(1, enterEnd - enterStart));
+        } else if (scrollY <= leaveStart) {
+          p = 1;
+        } else {
+          p = 1 - clamp01((scrollY - leaveStart) / Math.max(1, leaveEnd - leaveStart));
+        }
+      }
 
       if (disableFlight) {
-        item.btn.classList.toggle("docked", p >= 1);
+        const horiz = isActive;
         for (const c of item.chars) {
-          c.srcSpan.style.opacity = "1";
+          c.vSpan.style.opacity = horiz ? "0" : "1";
+          c.hSpan.style.opacity = horiz ? "1" : "0";
           c.flySpan.style.display = "none";
         }
         return;
       }
 
       if (p <= 0) {
-        item.btn.classList.remove("docked");
         for (const c of item.chars) {
-          c.srcSpan.style.opacity = "1";
+          c.vSpan.style.opacity = "1";
+          c.hSpan.style.opacity = "0";
           c.flySpan.style.display = "none";
         }
         return;
       }
 
       if (p >= 1) {
-        item.btn.classList.add("docked");
         for (const c of item.chars) {
-          c.srcSpan.style.opacity = "0";
+          c.vSpan.style.opacity = "0";
+          c.hSpan.style.opacity = "1";
           c.flySpan.style.display = "none";
         }
         return;
       }
 
-      // Mid-transition: freeze cleanly at exact scroll progress p
-      item.btn.classList.remove("docked");
       const n = item.chars.length;
       for (let k = 0; k < n; k += 1) {
         const c = item.chars[k];
-        // Rightmost character peels off first toward the right-edge ruler
-        const order = n - 1 - k;
-        const charStart = n > 1 ? (order / (n - 1)) * staggerSpan : 0;
+        const charStart = n > 1 ? (k / (n - 1)) * staggerSpan : 0;
         const rawT = clamp01((p - charStart) / charDur);
 
         if (rawT <= 0) {
-          c.srcSpan.style.opacity = "1";
+          c.vSpan.style.opacity = "1";
+          c.hSpan.style.opacity = "0";
+          c.flySpan.style.display = "none";
+        } else if (rawT >= 1) {
+          c.vSpan.style.opacity = "0";
+          c.hSpan.style.opacity = "1";
           c.flySpan.style.display = "none";
         } else {
-          c.srcSpan.style.opacity = "0";
+          c.vSpan.style.opacity = "0";
+          c.hSpan.style.opacity = "0";
           const t = easeInOutCubic(rawT);
-          const homeY = c.homeDocTop - scrollY;
-          const x = lerp(c.homeLeft, c.destLeft, t);
-          const y = lerp(homeY, c.destTop, t) - Math.sin(t * Math.PI) * 18;
-          const scale = lerp(1, c.destScale, t);
+          const cx = lerp(c.vertCenterX, c.horizCenterX, t) - Math.sin(t * Math.PI) * 10;
+          const cy = lerp(c.vertCenterY, c.horizCenterY, t);
+          const rot = lerp(90, 0, t);
           c.flySpan.style.display = "block";
-          c.flySpan.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          const halfW = c.flySpan.offsetWidth / 2;
+          const halfH = c.flySpan.offsetHeight / 2;
+          c.flySpan.style.transform = `translate3d(${(cx - halfW).toFixed(1)}px, ${(cy - halfH).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
           c.flySpan.style.opacity = String(c.ch === " " ? 0 : 1);
         }
       }
