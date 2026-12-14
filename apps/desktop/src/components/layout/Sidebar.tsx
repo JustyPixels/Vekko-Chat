@@ -727,62 +727,50 @@ export function Sidebar() {
         </button>
 
         <div className="flex items-center gap-0.5 shrink-0">
-          <Tooltip
-            content={
-              (activeCall || sfuSession ? liveMuted : voiceSession?.muted) ? "Unmute" : "Mute"
-            }
-          >
-            <Button
-              variant="icon"
-              aria-label="Toggle mute"
-              onClick={() => {
-                if (activeCall || sfuSession) {
-                  void toggleLiveMute();
-                } else {
-                  toggleMute();
-                }
-              }}
-              className={cn(
-                (activeCall || sfuSession ? liveMuted : voiceSession?.muted) &&
-                  "text-[var(--vox-danger)]",
-              )}
-            >
-              {(activeCall || sfuSession ? liveMuted : voiceSession?.muted) ? (
-                <MicOff className="h-4 w-4" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </Button>
-          </Tooltip>
-          <Tooltip
-            content={
-              (activeCall || sfuSession ? liveDeafened : voiceSession?.deafened)
-                ? "Undeafen"
-                : "Deafen"
-            }
-          >
-            <Button
-              variant="icon"
-              aria-label="Toggle deafen"
-              onClick={() => {
-                if (activeCall || sfuSession) {
-                  void toggleLiveDeafen();
-                } else {
-                  toggleDeafen();
-                }
-              }}
-              className={cn(
-                (activeCall || sfuSession ? liveDeafened : voiceSession?.deafened) &&
-                  "text-[var(--vox-danger)]",
-              )}
-            >
-              {(activeCall || sfuSession ? liveDeafened : voiceSession?.deafened) ? (
-                <HeadphoneOff className="h-4 w-4" />
-              ) : (
-                <Headphones className="h-4 w-4" />
-              )}
-            </Button>
-          </Tooltip>
+          {(() => {
+            const effectiveMuted = authUser ? liveMuted : Boolean(voiceSession?.muted);
+            const effectiveDeafened = authUser ? liveDeafened : Boolean(voiceSession?.deafened);
+            return (
+              <>
+                <Tooltip content={effectiveMuted ? "Unmute" : "Mute"}>
+                  <Button
+                    variant="icon"
+                    aria-label="Toggle mute"
+                    onClick={() => {
+                      if (authUser) {
+                        void toggleLiveMute();
+                      } else {
+                        toggleMute();
+                      }
+                    }}
+                    className={cn(effectiveMuted && "text-[var(--vox-danger)]")}
+                  >
+                    {effectiveMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  </Button>
+                </Tooltip>
+                <Tooltip content={effectiveDeafened ? "Undeafen" : "Deafen"}>
+                  <Button
+                    variant="icon"
+                    aria-label="Toggle deafen"
+                    onClick={() => {
+                      if (authUser) {
+                        void toggleLiveDeafen();
+                      } else {
+                        toggleDeafen();
+                      }
+                    }}
+                    className={cn(effectiveDeafened && "text-[var(--vox-danger)]")}
+                  >
+                    {effectiveDeafened ? (
+                      <HeadphoneOff className="h-4 w-4" />
+                    ) : (
+                      <Headphones className="h-4 w-4" />
+                    )}
+                  </Button>
+                </Tooltip>
+              </>
+            );
+          })()}
           <Tooltip content="User Settings">
             <Button
               variant="icon"

@@ -1393,8 +1393,15 @@ export interface UpdateCheckResult {
   update_available: boolean;
   release_url: string;
   release_notes: string;
+  portable_url: string | null;
   installer_url: string | null;
   checksums_url: string | null;
+}
+
+export interface UpdaterProgressEvent {
+  stage: "checking" | "downloading" | "verifying" | "installing" | "restarting" | "error" | string;
+  percent: number;
+  detail: string;
 }
 
 export interface HotkeyActionEvent {
@@ -1437,9 +1444,24 @@ export async function updaterCheck(): Promise<UpdateCheckResult> {
   return invoke<UpdateCheckResult>("updater_check");
 }
 
-export async function updaterInstall(installerUrl: string, checksumsUrl: string): Promise<void> {
+export async function updaterInstall(params: {
+  portableUrl?: string | null;
+  installerUrl?: string | null;
+  checksumsUrl: string;
+}): Promise<void> {
   requireTauri();
-  return invoke("updater_install", { installerUrl, checksumsUrl });
+  return invoke("updater_install", {
+    portableUrl: params.portableUrl ?? null,
+    installerUrl: params.installerUrl ?? null,
+    checksumsUrl: params.checksumsUrl,
+  });
+}
+
+export async function listenUpdaterProgress(
+  handler: (payload: UpdaterProgressEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<UpdaterProgressEvent>("vox://updater-progress", (event) => handler(event.payload));
 }
 
 export async function listenHotkeyAction(

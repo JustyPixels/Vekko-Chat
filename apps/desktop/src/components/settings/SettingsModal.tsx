@@ -25,6 +25,7 @@ import {
   fetchAppRuntimeInfo,
   formatError,
   isTauriRuntime,
+  listenUpdaterProgress,
   pingRustCore,
   type UpdateCheckResult,
   updaterCheck,
@@ -145,6 +146,9 @@ export function SettingsModal() {
   const [desktopError, setDesktopError] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<{ percent: number; detail: string } | null>(
+    null,
+  );
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
 
   useEffect(() => {
@@ -189,14 +193,31 @@ export function SettingsModal() {
   };
 
   const handleInstallUpdate = async () => {
-    if (!updateResult?.installer_url || !updateResult?.checksums_url) return;
+    if (
+      !updateResult?.checksums_url ||
+      (!updateResult.portable_url && !updateResult.installer_url)
+    ) {
+      return;
+    }
     setInstallingUpdate(true);
     setDesktopError(null);
+    setUpdateProgress({ percent: 5, detail: "Preparing update..." });
+    let unlisten: (() => void) | undefined;
     try {
-      await updaterInstall(updateResult.installer_url, updateResult.checksums_url);
+      unlisten = await listenUpdaterProgress((evt) => {
+        setUpdateProgress({ percent: evt.percent, detail: evt.detail });
+      });
+      await updaterInstall({
+        portableUrl: updateResult.portable_url,
+        installerUrl: updateResult.installer_url,
+        checksumsUrl: updateResult.checksums_url,
+      });
     } catch (err) {
       setDesktopError(formatError(err));
       setInstallingUpdate(false);
+      setUpdateProgress(null);
+    } finally {
+      unlisten?.();
     }
   };
 
@@ -1292,7 +1313,7 @@ export function SettingsModal() {
                   <div>
                     <h3 className="text-sm font-semibold">App updates</h3>
                     <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Downloads from GitHub Releases and verifies SHA-256 checksums before running
+                      Verifies SHA-256 checksums, applies the update in place, and restarts Vox
                     </p>
                   </div>
                   <Button
@@ -1329,17 +1350,34 @@ export function SettingsModal() {
                       </p>
                     )}
                     {updateResult.update_available &&
-                      updateResult.installer_url &&
-                      updateResult.checksums_url && (
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          loading={installingUpdate}
-                          onClick={() => void handleInstallUpdate()}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Download and install v{updateResult.latest_version}</span>
-                        </Button>
+                      updateResult.checksums_url &&
+                      (updateResult.portable_url || updateResult.installer_url) && (
+                        <div className="space-y-2">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            loading={installingUpdate}
+                            onClick={() => void handleInstallUpdate()}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Update &amp; restart to v{updateResult.latest_version}</span>
+                          </Button>
+                          {updateProgress && (
+                            <div className="space-y-1">
+                              <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                                {updateProgress.detail}
+                              </p>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--vox-bg-elevated)]">
+                                <div
+                                  className="h-full rounded-full bg-[var(--vox-accent)] transition-[width] duration-150"
+                                  style={{
+                                    width: `${Math.max(5, Math.min(100, updateProgress.percent))}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       )}
                   </div>
                 )}

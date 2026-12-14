@@ -1941,11 +1941,18 @@ pub async fn updater_check(
 pub async fn updater_install(
     app: tauri::AppHandle,
     state: tauri::State<'_, DesktopState>,
-    installer_url: String,
+    portable_url: Option<String>,
+    installer_url: Option<String>,
     checksums_url: String,
 ) -> Result<(), String> {
-    updater::download_and_launch_update(&app, &state.http.http, &installer_url, &checksums_url)
-        .await
+    updater::download_and_apply_update(
+        &app,
+        &state.http.http,
+        portable_url.as_deref(),
+        installer_url.as_deref(),
+        &checksums_url,
+    )
+    .await
 }
 
 #[cfg(test)]

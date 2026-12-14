@@ -51,6 +51,10 @@ pub struct DesktopState {
     _log_guard: Option<WorkerGuard>,
 }
 
+pub fn wait_for_parent_pid_arg() {
+    updater::wait_for_parent_pid_arg();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -110,6 +114,7 @@ pub fn run() {
                 tracing::warn!(%err, "system tray initialization skipped");
             }
             taskbar::init_taskbar(app.handle());
+            updater::cleanup_previous_binary();
             let _ = ptt::sync_global_shortcuts(
                 app.handle(),
                 None,

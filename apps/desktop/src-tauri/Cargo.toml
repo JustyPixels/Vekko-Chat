@@ -41,6 +41,7 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 vox-protocol = { path = "../../../crates/vox-protocol" }
 webrtc.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }

@@ -4,14 +4,14 @@
   <p>Private, self-hosted voice, video, and text chat.</p>
   <p>
     <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-14b8a6?style=for-the-badge" alt="Website" /></a>
-    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.3.3"><img src="https://img.shields.io/badge/Release-v0.3.3-0f172a?style=for-the-badge&logo=github" alt="Release v0.3.3" /></a>
+    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.3.4"><img src="https://img.shields.io/badge/Release-v0.3.4-0f172a?style=for-the-badge&logo=github" alt="Release v0.3.4" /></a>
     <a href="https://github.com/JustyPixels/Vox-Server"><img src="https://img.shields.io/badge/Server_Repo-Vox--Server-1e293b?style=for-the-badge&logo=docker" alt="Vox Server" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
   <p>
     <a href="https://justypixels.github.io/Vox/">Website</a> ·
-    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.3.3">Download Windows (Setup / Portable)</a> ·
+    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.3.4">Download Windows (Setup / Portable)</a> ·
     <a href="https://github.com/JustyPixels/Vox-Server">Self-Host Server</a> ·
     <a href="docs/user-guide.md">User Guide</a> ·
     <a href="https://ko-fi.com/justypixels">Support</a>
@@ -50,17 +50,17 @@ Vox combines community channels, direct messages, and low-latency calls in a Rus
 | `JustyPixels/Vox` | Desktop client (`vox-desktop`), shared `vox-protocol`, GitHub Pages website (`site/`), Windows releases | [github.com/JustyPixels/Vox](https://github.com/JustyPixels/Vox) |
 | `JustyPixels/Vox-Server` | Self-hosted server (`vox-server`), PostgreSQL 17 migrations, Docker Compose stack, admin and backup guides | [github.com/JustyPixels/Vox-Server](https://github.com/JustyPixels/Vox-Server) |
 
-## Download v0.3.3 (Windows x64)
+## Download v0.3.4 (Windows x64)
 
-Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vox/releases/tag/v0.3.3):
+Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vox/releases/tag/v0.3.4):
 
-- Installer: `Vox_0.3.3_x64-setup.exe`
-- Portable: `Vox_0.3.3_x64-portable.zip`
+- Installer: `Vox_0.3.4_x64-setup.exe`
+- Portable: `Vox_0.3.4_x64-portable.zip`
 - Checksums: `SHA256SUMS.txt`
 
 ```powershell
 # Verify SHA-256 before running
-Get-FileHash .\Vox_0.3.3_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Vox_0.3.4_x64-setup.exe -Algorithm SHA256
 ```
 
 ## Documentation and guides

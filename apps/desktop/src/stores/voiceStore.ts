@@ -420,6 +420,12 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     const nextMuted = !get().muted;
     const callId = get().activeCall?.call_id ?? null;
     const sfu = get().sfuSession;
+    set({ muted: nextMuted });
+    if (nextMuted) {
+      playMuteSound();
+    } else {
+      playUnmuteSound();
+    }
     await callSetMute(callId, nextMuted).catch(() => {});
     if (sfu) {
       await sfuClient.setMuted(nextMuted).catch(() => {});
@@ -436,12 +442,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     } else if (callId) {
       p2pClient.setMuted(nextMuted);
     }
-    set({ muted: nextMuted });
-    if (nextMuted) {
-      playMuteSound();
-    } else {
-      playUnmuteSound();
-    }
   },
 
   toggleDeafen: async () => {
@@ -449,6 +449,12 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     const nextMuted = nextDeafened ? true : get().muted;
     const callId = get().activeCall?.call_id ?? null;
     const sfu = get().sfuSession;
+    set({ deafened: nextDeafened, muted: nextMuted });
+    if (nextDeafened) {
+      playDeafenSound();
+    } else {
+      playUndeafenSound();
+    }
     await callSetDeafen(callId, nextDeafened).catch(() => {});
     if (sfu) {
       await sfuClient.setDeafened(nextDeafened, nextMuted).catch(() => {});
@@ -464,12 +470,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       }
     } else if (callId) {
       p2pClient.setDeafened(nextDeafened, nextMuted);
-    }
-    set({ deafened: nextDeafened, muted: nextMuted });
-    if (nextDeafened) {
-      playDeafenSound();
-    } else {
-      playUndeafenSound();
     }
   },
 
