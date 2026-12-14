@@ -9,9 +9,13 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.3.5 · Signed Checksums",
+    badge: "v0.3.6 · Signed Checksums",
     messages: [
-      { author: "Vox Bot", time: "22:00", text: "Vox v0.3.5 is live: Channel categories & drag-and-drop reordering, community icons & banners, bans/timeouts/slowmode moderation, audit log viewer & Server Admin dashboard." },
+      {
+        author: "Vox Bot",
+        time: "22:00",
+        text: "Vox v0.3.6 is live with the new Vox mascot identity, cobalt-indigo theme, channel categories, moderation tools, and automatic startup updates.",
+      },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
   },
@@ -20,7 +24,7 @@ const CHANNELS = {
     badge: "LiveKit SFU · Simulcast",
     messages: [
       { author: "Carol", time: "22:18", text: "Sharing 1080p60 screen with system audio." },
-      { author: "Alice", time: "22:19", text: "Active speaker ring + per-user volume sliders work great." },
+      { author: "Alice", time: "22:19", text: "Active speaker ring and per-user volume sliders work cleanly." },
     ],
   },
 };
@@ -29,7 +33,7 @@ const ROUTING_SCENARIOS = {
   p2p: {
     mid: "Direct DTLS-SRTP<br /><span>Coturn ICE / TURN</span>",
     title: "Direct P2P via Native Rust Media Engine",
-    desc: "1:1 and 2-3 person voice calls negotiate ICE/DTLS/SRTP directly through webrtc-rs and cpal with ephemeral HMAC-SHA1 Coturn fallback, keeping latency low without touching an SFU.",
+    desc: "1:1 and 2–3 person voice calls negotiate ICE/DTLS/SRTP directly through webrtc-rs and cpal with ephemeral HMAC-SHA1 Coturn fallback, keeping latency low without touching an SFU.",
     tags: ["cpal WASAPI / ALSA / CoreAudio", "Coturn Relay-Only Optional", "Zero SFU Hop"],
   },
   screenshare: {
@@ -66,11 +70,10 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.3.5_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.3.5_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vox_0.3.6_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.3.6_x64-portable.zip -Algorithm SHA256`,
 };
 
-// Interactive Mini-Vox Preview
 let activeChannel = "general";
 const msgContainer = document.getElementById("mock-messages");
 const chTitle = document.getElementById("mock-ch-title");
@@ -78,7 +81,6 @@ const badge = document.getElementById("mock-topology-badge");
 const composer = document.getElementById("mock-composer");
 const input = document.getElementById("mock-input");
 const muteBtn = document.getElementById("mock-mute-btn");
-const eqBars = document.getElementById("mock-eq");
 
 function renderChannel(key) {
   activeChannel = key;
@@ -128,17 +130,15 @@ if (composer && input) {
   });
 }
 
-if (muteBtn && eqBars) {
+if (muteBtn) {
   muteBtn.addEventListener("click", () => {
     const muted = muteBtn.classList.toggle("muted");
     muteBtn.textContent = muted ? "Muted" : "Mic";
-    eqBars.classList.toggle("paused", muted);
   });
 }
 
 renderChannel("general");
 
-// Interactive Hybrid Routing Visualizer
 const nodeMid = document.getElementById("node-mid");
 const routeTitle = document.getElementById("route-title");
 const routeDesc = document.getElementById("route-desc");
@@ -162,7 +162,6 @@ document.querySelectorAll(".route-tab").forEach((tab) => {
   });
 });
 
-// Terminal Tabs & Copy
 let activeTerm = "linux";
 const terminalCode = document.getElementById("terminal-code");
 const copyBtn = document.getElementById("copy-term-btn");
@@ -197,18 +196,3 @@ if (copyBtn) {
 }
 
 renderTerminal("linux");
-
-// Scroll reveal
-const observer = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      }
-    }
-  },
-  { threshold: 0.12 },
-);
-
-document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));

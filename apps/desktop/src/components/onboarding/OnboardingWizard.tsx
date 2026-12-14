@@ -198,7 +198,7 @@ export function OnboardingWizard() {
         {/* Stepper */}
         <div className="flex items-center justify-between gap-2 border-b border-[var(--vox-border-subtle)] pb-4">
           <div className="flex items-center gap-2.5">
-            <VoxLogo className="h-8 w-8" />
+            <VoxLogo variant="badge" className="h-9 w-9 shrink-0" />
             <div>
               <h1 className="text-sm font-semibold">Vox Setup Wizard</h1>
               <p className="text-[11px] text-[var(--vox-text-muted)]">

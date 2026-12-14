@@ -59,7 +59,7 @@ export function ServerRail() {
         active={activeScope === "home"}
         unreadCount={totalUnreadDms}
         onClick={() => selectHome()}
-        icon={<VoxLogo className="h-7 w-7" />}
+        icon={<VoxLogo variant="mark" className="h-7 w-7" />}
       />
 
       <div className="h-px w-8 bg-[var(--vox-border-subtle)]" />

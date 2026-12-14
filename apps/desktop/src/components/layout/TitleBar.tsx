@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 
 import { isTauriRuntime } from "../../lib/ipc";
+import { VoxLogo } from "../VoxLogo";
 
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
@@ -62,17 +63,12 @@ export function TitleBar() {
         onDoubleClick={handleToggleMaximize}
         className="flex h-full flex-1 items-center gap-2 cursor-default"
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex h-4 w-4 items-center justify-center rounded-[5px] bg-[var(--vox-accent)] text-[10px] font-bold text-slate-950 pointer-events-none"
-        >
-          V
-        </span>
+        <VoxLogo variant="badge" className="h-5 w-5 shrink-0 pointer-events-none" />
         <span className="text-xs font-semibold tracking-tight text-[var(--vox-text-primary)] pointer-events-none">
           Vox
         </span>
         <span className="rounded bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--vox-text-muted)] pointer-events-none">
-          v0.3.5
+          v0.3.6
         </span>
       </div>
 

@@ -156,7 +156,7 @@ export function AuthScreen() {
       <div className="w-full max-w-md rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-6 shadow-[var(--vox-shadow-lg)] space-y-5">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--vox-border-subtle)] pb-4">
           <div className="flex items-center gap-2.5">
-            <VoxLogo className="h-8 w-8" />
+            <VoxLogo variant="badge" className="h-9 w-9 shrink-0" />
             <div>
               <h1 className="text-sm font-semibold">{activeInfo?.server_name ?? "Vox Sign In"}</h1>
               <p className="text-[11px] text-[var(--vox-text-muted)] truncate max-w-[230px]">

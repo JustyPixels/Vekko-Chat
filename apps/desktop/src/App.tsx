@@ -183,9 +183,7 @@ export function App() {
       return (
         <div className="flex h-full w-full items-center justify-center bg-[var(--vox-bg-canvas)] p-6">
           <div className="w-full max-w-sm rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-6 text-center shadow-lg">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--vox-bg-elevated)]">
-              <VoxLogo className="h-7 w-7 text-[var(--vox-accent)]" />
-            </div>
+            <VoxLogo variant="badge" className="mx-auto mb-4 h-14 w-14" />
             <h1 className="text-sm font-semibold text-[var(--vox-text-primary)]">
               {updateGate === "updating"
                 ? `Updating Vox${updateVersion ? ` to v${updateVersion}` : ""}`

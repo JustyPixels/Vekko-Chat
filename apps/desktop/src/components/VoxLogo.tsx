@@ -1,34 +1,43 @@
 interface VoxLogoProps {
   className?: string;
+  variant?: "badge" | "mark";
 }
 
-export function VoxLogo({ className = "h-8 w-8" }: VoxLogoProps) {
+const MASCOT_MAIN_PATH =
+  "M 178 134 C 146 92 104 68 82 78 C 54 90 48 152 64 218 C 48 242 40 266 44 282 C 30 302 22 324 28 338 C 42 342 54 338 66 332 C 54 352 46 372 52 384 C 66 388 80 382 94 374 C 112 426 172 452 256 452 C 340 452 400 426 418 374 C 432 382 446 388 460 384 C 466 372 458 352 446 332 C 458 338 470 342 484 338 C 490 324 482 302 468 282 C 472 266 464 242 448 218 C 464 152 458 90 430 78 C 408 68 366 92 334 134 L 292 186 C 278 202 268 206 256 206 C 244 206 234 202 220 186 Z M 96 112 C 118 106 146 130 158 164 L 142 168 L 150 184 L 132 184 L 138 200 C 122 204 106 212 94 222 C 82 180 80 122 96 112 Z M 416 112 C 394 106 366 130 354 164 L 370 168 L 362 184 L 380 184 L 374 200 C 390 204 406 212 418 222 C 430 180 432 122 416 112 Z M 256 206 L 216 206 C 148 206 108 242 108 304 C 108 366 154 402 256 402 C 358 402 404 366 404 304 C 404 242 364 206 296 206 Z M 256 226 L 294 226 C 350 226 382 254 382 304 C 382 354 346 382 256 382 C 166 382 130 354 130 304 C 130 254 162 226 218 226 Z M 196 248 C 210 248 218 260 218 279 C 218 298 210 310 196 310 C 182 310 174 298 174 279 C 174 260 182 248 196 248 Z M 316 248 C 330 248 338 260 338 279 C 338 298 330 310 316 310 C 302 310 294 298 294 279 C 294 260 302 248 316 248 Z M 222 330 C 216 326 207 333 213 341 C 228 361 284 361 299 341 C 305 333 296 326 290 330 C 277 344 235 344 222 330 Z";
+
+const MASCOT_CROWN_PATH =
+  "M 256 106 C 282 106 306 110 322 118 L 284 168 C 274 180 266 184 256 184 C 246 184 238 180 228 168 L 190 118 C 206 110 230 106 256 106 Z";
+
+export function VoxLogo({ className = "h-8 w-8", variant = "badge" }: VoxLogoProps) {
+  if (variant === "mark") {
+    return (
+      <svg
+        viewBox="0 0 512 512"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={className}
+        aria-hidden="true"
+      >
+        <path fill="currentColor" fillRule="evenodd" d={MASCOT_MAIN_PATH} />
+        <path fill="currentColor" d={MASCOT_CROWN_PATH} />
+      </svg>
+    );
+  }
+
   return (
     <svg
-      viewBox="0 0 40 40"
+      viewBox="0 0 512 512"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="11" fill="var(--vox-bg-elevated)" />
-      <rect
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        rx="10"
-        stroke="var(--vox-border-subtle)"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M11.5 13L20 27.5L28.5 13"
-        stroke="var(--vox-accent)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="20" cy="13" r="2.2" fill="var(--vox-accent-hover)" />
+      <rect width="512" height="512" rx="116" fill="#494CD1" />
+      <g transform="translate(256 256) scale(0.78) translate(-256 -265)">
+        <path fill="#FFFFFF" fillRule="evenodd" d={MASCOT_MAIN_PATH} />
+        <path fill="#FFFFFF" d={MASCOT_CROWN_PATH} />
+      </g>
     </svg>
   );
 }
