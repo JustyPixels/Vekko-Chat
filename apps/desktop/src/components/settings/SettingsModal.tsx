@@ -17,7 +17,11 @@ import {
 
 import { cn } from "../../lib/cn";
 import {
+  adminGetOverview,
+  adminListAuditLogs,
+  adminTestSmtp,
   type AppRuntimeInfo,
+  type AuditLogEntryDto,
   desktopGetSettings,
   desktopQuit,
   type DesktopSettingsDto,
@@ -27,6 +31,7 @@ import {
   isTauriRuntime,
   listenUpdaterProgress,
   pingRustCore,
+  type ServerAdminOverviewDto,
   type UpdateCheckResult,
   updaterCheck,
   updaterInstall,
@@ -45,12 +50,18 @@ type IpcState =
   | { status: "ready"; info: AppRuntimeInfo; ping: string }
   | { status: "error"; message: string };
 
-const SETTINGS_NAV: { id: SettingsTab; label: string; icon: typeof Palette }[] = [
+const SETTINGS_NAV: {
+  id: SettingsTab;
+  label: string;
+  icon: typeof Palette;
+  adminOnly?: boolean;
+}[] = [
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "account", label: "Account & Profile", icon: User },
   { id: "voice", label: "Voice & Video", icon: Volume2 },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "desktop", label: "Desktop", icon: Monitor },
+  { id: "admin", label: "Server Admin", icon: Shield, adminOnly: true },
   { id: "diagnostics", label: "Diagnostics", icon: Terminal },
 ];
 
@@ -150,6 +161,13 @@ export function SettingsModal() {
     null,
   );
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [adminOverview, setAdminOverview] = useState<ServerAdminOverviewDto | null>(null);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<AuditLogEntryDto[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [smtpRecipient, setSmtpRecipient] = useState("");
+  const [smtpResult, setSmtpResult] = useState<string | null>(null);
+  const [smtpSending, setSmtpSending] = useState(false);
 
   useEffect(() => {
     if (!settingsOpen || settingsTab !== "desktop" || !isTauriRuntime()) return;
@@ -337,6 +355,17 @@ export function SettingsModal() {
     if (settingsOpen && settingsTab === "diagnostics") {
       void verifyCoreIpc();
     }
+    if (settingsOpen && settingsTab === "admin" && authUser?.is_server_admin && isTauriRuntime()) {
+      setAdminLoading(true);
+      setAdminError(null);
+      void Promise.all([adminGetOverview(), adminListAuditLogs(30)])
+        .then(([ov, logs]) => {
+          setAdminOverview(ov);
+          setAdminAuditLogs(logs);
+        })
+        .catch((err) => setAdminError(formatError(err, "Failed loading admin dashboard.")))
+        .finally(() => setAdminLoading(false));
+    }
   }, [settingsOpen, settingsTab, authUser, loadDevicesAndSettings, loadNotifPrefs, verifyCoreIpc]);
 
   return (
@@ -355,29 +384,31 @@ export function SettingsModal() {
           aria-label="Settings Categories"
           className="flex sm:flex-col gap-1 sm:w-48 shrink-0 overflow-x-auto"
         >
-          {SETTINGS_NAV.map((item) => {
-            const Icon = item.icon;
-            const active = settingsTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  playUiClickSound();
-                  setSettingsTab(item.id);
-                }}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                  active
-                    ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
-                    : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)]",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          {SETTINGS_NAV.filter((item) => !item.adminOnly || authUser?.is_server_admin).map(
+            (item) => {
+              const Icon = item.icon;
+              const active = settingsTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    playUiClickSound();
+                    setSettingsTab(item.id);
+                  }}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                    active
+                      ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
+                      : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)]",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            },
+          )}
         </nav>
 
         {/* Settings Panel */}
@@ -1382,6 +1413,143 @@ export function SettingsModal() {
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {settingsTab === "admin" && authUser?.is_server_admin && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold">Server Admin Dashboard</h3>
+                  <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                    Instance metrics, communities, audit events, and SMTP verification
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={adminLoading}
+                  onClick={() => {
+                    setAdminLoading(true);
+                    setAdminError(null);
+                    void Promise.all([adminGetOverview(), adminListAuditLogs(30)])
+                      .then(([ov, logs]) => {
+                        setAdminOverview(ov);
+                        setAdminAuditLogs(logs);
+                      })
+                      .catch((err) => setAdminError(formatError(err)))
+                      .finally(() => setAdminLoading(false));
+                  }}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Refresh</span>
+                </Button>
+              </div>
+
+              {adminError && (
+                <p className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-2 text-xs text-[var(--vox-danger)]">
+                  {adminError}
+                </p>
+              )}
+
+              {adminOverview && (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    {[
+                      {
+                        label: "Users",
+                        value: `${adminOverview.user_count} (${adminOverview.verified_user_count} verified)`,
+                      },
+                      { label: "Online Now", value: String(adminOverview.online_users_count) },
+                      { label: "Communities", value: String(adminOverview.community_count) },
+                      { label: "Messages", value: String(adminOverview.message_count) },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5"
+                      >
+                        <p className="text-[11px] text-[var(--vox-text-muted)]">{stat.label}</p>
+                        <p className="mt-0.5 font-semibold">{stat.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-2">
+                    <p className="text-xs font-semibold">
+                      Communities ({adminOverview.communities.length}) · Server v
+                      {adminOverview.server_version}
+                    </p>
+                    <div className="max-h-32 overflow-y-auto space-y-1 text-xs">
+                      {adminOverview.communities.map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between rounded bg-[var(--vox-bg-canvas)] px-2.5 py-1.5"
+                        >
+                          <span className="font-medium truncate">
+                            {c.name}{" "}
+                            <span className="text-[11px] text-[var(--vox-text-muted)]">
+                              by @{c.owner_username}
+                            </span>
+                          </span>
+                          <span className="text-[11px] text-[var(--vox-text-secondary)]">
+                            {c.member_count} members · {c.channel_count} ch
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-2">
+                <p className="text-xs font-semibold">Test SMTP Delivery</p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!smtpRecipient.trim()) return;
+                    setSmtpSending(true);
+                    setSmtpResult(null);
+                    setAdminError(null);
+                    void adminTestSmtp(smtpRecipient.trim())
+                      .then((res) => setSmtpResult(res.message))
+                      .catch((err) => setAdminError(formatError(err)))
+                      .finally(() => setSmtpSending(false));
+                  }}
+                  className="flex gap-2 items-end"
+                >
+                  <Input
+                    label="Recipient Email"
+                    placeholder="admin@example.com"
+                    value={smtpRecipient}
+                    onChange={(e) => setSmtpRecipient(e.target.value)}
+                  />
+                  <Button type="submit" size="sm" variant="primary" loading={smtpSending}>
+                    Send Test
+                  </Button>
+                </form>
+                {smtpResult && <p className="text-xs text-emerald-400">{smtpResult}</p>}
+              </div>
+
+              {adminAuditLogs.length > 0 && (
+                <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-1.5">
+                  <p className="text-xs font-semibold">Recent Instance Audit Log</p>
+                  <div className="max-h-32 overflow-y-auto space-y-1 text-[11px]">
+                    {adminAuditLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex items-center justify-between rounded bg-[var(--vox-bg-canvas)] px-2 py-1"
+                      >
+                        <span>
+                          {log.actor_name} · <span className="font-mono">{log.action}</span>
+                        </span>
+                        <span className="text-[var(--vox-text-muted)]">
+                          {new Date(log.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

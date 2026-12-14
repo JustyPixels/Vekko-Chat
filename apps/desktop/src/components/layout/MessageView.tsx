@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   AlertCircle,
+  Clock,
   FileText,
   Hash,
   Paperclip,
@@ -11,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 
+import { formatSlowmodeLabel } from "../../lib/communityMedia";
 import {
   type AttachmentDto,
   attachmentUpload,
@@ -76,6 +78,11 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
   } = useMessageStore();
   const { detailsById } = useCommunityStore();
   const { activeScope } = useUiStore();
+  const activeSlowmodeLabel = formatSlowmodeLabel(
+    isLive
+      ? detailsById[activeScope]?.channels.find((c) => c.id === channelId)?.slowmode_seconds
+      : undefined,
+  );
 
   const [draft, setDraft] = useState("");
   const [replyToId, setReplyToId] = useState<string | null>(null);
@@ -627,6 +634,15 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               aria-label={`Message ${channelLabel}`}
               className="max-h-36 flex-1 resize-none bg-transparent py-1 text-sm text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] outline-none"
             />
+            {activeSlowmodeLabel && (
+              <span
+                title={`Slowmode enabled: ${activeSlowmodeLabel} between messages`}
+                className="inline-flex shrink-0 items-center gap-1 self-center rounded bg-[var(--vox-bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--vox-text-muted)]"
+              >
+                <Clock className="h-3 w-3" />
+                <span>{activeSlowmodeLabel}</span>
+              </span>
+            )}
             <Button
               type="button"
               size="sm"

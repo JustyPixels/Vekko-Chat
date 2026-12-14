@@ -16,7 +16,7 @@ import {
 export type HomeView = "friends" | "notifications" | "dm";
 export type ViewMode = "normal" | "loading" | "error" | "empty";
 export type SettingsTab =
-  "appearance" | "account" | "voice" | "notifications" | "desktop" | "diagnostics";
+  "appearance" | "account" | "voice" | "notifications" | "desktop" | "admin" | "diagnostics";
 export type FriendsTab = "online" | "all" | "pending" | "blocked";
 export type RoutingPreference = "automatic" | "prefer_p2p" | "prefer_sfu";
 

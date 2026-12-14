@@ -170,6 +170,47 @@ impl AuthHttpClient {
         Self::parse_response(resp).await
     }
 
+    pub(crate) async fn authed_put_json<Req: Serialize, Res: DeserializeOwned>(
+        &self,
+        base_url: &str,
+        path: &str,
+        body: &Req,
+        access_token: &str,
+    ) -> Result<Res, String> {
+        let resp = self
+            .http
+            .put(format!("{base_url}{path}"))
+            .bearer_auth(access_token)
+            .json(body)
+            .send()
+            .await
+            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+        Self::parse_response(resp).await
+    }
+
+    pub(crate) async fn authed_put_no_content<Req: Serialize>(
+        &self,
+        base_url: &str,
+        path: &str,
+        body: &Req,
+        access_token: &str,
+    ) -> Result<(), String> {
+        let resp = self
+            .http
+            .put(format!("{base_url}{path}"))
+            .bearer_auth(access_token)
+            .json(body)
+            .send()
+            .await
+            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+        if resp.status().is_success() {
+            Ok(())
+        } else {
+            let _: serde_json::Value = Self::parse_response(resp).await?;
+            Ok(())
+        }
+    }
+
     pub(crate) async fn authed_put_empty(
         &self,
         base_url: &str,

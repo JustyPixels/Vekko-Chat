@@ -4,6 +4,7 @@ import {
   BellOff,
   ChevronDown,
   ChevronRight,
+  Clock,
   Headphones,
   HeadphoneOff,
   Info,
@@ -19,6 +20,12 @@ import {
 } from "lucide-react";
 
 import { cn } from "../../lib/cn";
+import {
+  computeReorderedChannels,
+  formatSlowmodeLabel,
+  useCommunityMediaUrl,
+} from "../../lib/communityMedia";
+import { type ChannelDto, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
@@ -73,7 +80,7 @@ export function Sidebar() {
   } = useUiStore();
 
   const { user: authUser, updateMyProfile } = useAuthStore();
-  const { detailsById } = useCommunityStore();
+  const { detailsById, reorderChannels } = useCommunityStore();
   const { presenceByUserId } = useFriendsStore();
   const { dms, readStatesByChannel, openDm } = useMessageStore();
   const {
@@ -105,6 +112,8 @@ export function Sidebar() {
   const [customStatusOpen, setCustomStatusOpen] = useState(false);
   const [customStatusDraft, setCustomStatusDraft] = useState("");
   const [profilePopupOpen, setProfilePopupOpen] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const [draggedChannelId, setDraggedChannelId] = useState<string | null>(null);
   const profilePopupRef = useRef<HTMLDivElement | null>(null);
   const myBannerUrl = useProfileMediaUrl(authUser?.id, "banner", authUser?.banner_key);
 
@@ -127,6 +136,16 @@ export function Sidebar() {
   }, [profilePopupOpen]);
 
   const serverDetails = authUser ? detailsById[activeScope] : undefined;
+  const communityBannerUrl = useCommunityMediaUrl(
+    serverDetails?.community.id,
+    "banner",
+    serverDetails?.community.banner_key,
+  );
+  const canManageChannels = Boolean(
+    serverDetails &&
+    hasPermission(serverDetails.community.my_permissions, VOX_PERMISSIONS.MANAGE_CHANNELS),
+  );
+  const serverCategories = serverDetails?.categories ?? [];
   const activeCommunity = authUser
     ? serverDetails
       ? {
@@ -136,15 +155,133 @@ export function Sidebar() {
           channels: serverDetails.channels.map((ch) => ({
             id: ch.id,
             communityId: ch.community_id ?? serverDetails.community.id,
+            categoryId: ch.category_id ?? null,
             name: ch.name,
             topic: ch.topic,
             kind: ch.kind as "text" | "voice",
+            slowmodeSeconds: ch.slowmode_seconds ?? 0,
             unread: false,
             mentionCount: 0,
           })),
         }
       : undefined
     : PREVIEW_COMMUNITIES.find((c) => c.id === activeScope);
+
+  const handleDropOnChannel = (targetChannelId: string | null, targetCategoryId: string | null) => {
+    if (!serverDetails || !canManageChannels || !draggedChannelId) return;
+    if (draggedChannelId === targetChannelId) {
+      setDraggedChannelId(null);
+      return;
+    }
+    const items = computeReorderedChannels(
+      serverDetails.channels,
+      draggedChannelId,
+      targetChannelId,
+      targetCategoryId,
+    );
+    setDraggedChannelId(null);
+    if (items.length > 0) {
+      void reorderChannels(serverDetails.community.id, items).catch(() => {});
+    }
+  };
+
+  const renderServerChannelRow = (ch: ChannelDto) => {
+    const slowLabel = formatSlowmodeLabel(ch.slowmode_seconds);
+    if (ch.kind === "voice" && authUser) {
+      const liveState = voiceChannelStates[ch.id];
+      const participants = liveState?.participants ?? [];
+      const isJoined = sfuSession?.channelId === ch.id;
+      return (
+        <div
+          key={ch.id}
+          draggable={canManageChannels}
+          onDragStart={() => setDraggedChannelId(ch.id)}
+          onDragOver={(e) => {
+            if (canManageChannels && draggedChannelId) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleDropOnChannel(ch.id, ch.category_id ?? null);
+          }}
+          className="space-y-1"
+        >
+          <ChannelItem
+            name={ch.name}
+            kind="voice"
+            active={activeChannelId === ch.id || isJoined}
+            connectedCount={participants.length}
+            onClick={() => {
+              selectChannel(ch.id);
+              if (activeCommunity) {
+                void joinLiveVoiceChannel(ch.id, ch.name, activeCommunity.name).catch(() => {});
+              }
+            }}
+          />
+          {participants.map((p) => {
+            const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+            return (
+              <div
+                key={p.user_id}
+                className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vox-text-secondary)] bg-[var(--vox-bg-elevated)]/60"
+              >
+                <Avatar name={p.display_name} size="xs" isSpeaking={speaking && !p.muted} />
+                <span className="truncate flex-1">{p.display_name}</span>
+                {p.muted && <MicOff className="h-3 w-3 shrink-0 text-[var(--vox-danger)]" />}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    const isMuted = authUser != null && notifPrefs.muted_channel_ids.includes(ch.id);
+    return (
+      <div
+        key={ch.id}
+        draggable={canManageChannels}
+        onDragStart={() => setDraggedChannelId(ch.id)}
+        onDragOver={(e) => {
+          if (canManageChannels && draggedChannelId) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleDropOnChannel(ch.id, ch.category_id ?? null);
+        }}
+        className="group/ch flex items-center gap-1"
+      >
+        <div className="min-w-0 flex-1">
+          <ChannelItem
+            name={ch.name}
+            kind="text"
+            active={activeChannelId === ch.id}
+            onClick={() => selectChannel(ch.id)}
+          />
+        </div>
+        {slowLabel && (
+          <Tooltip content={`Slowmode: ${slowLabel}`}>
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[var(--vox-bg-elevated)] px-1 py-0.5 text-[10px] text-[var(--vox-text-muted)]">
+              <Clock className="h-2.5 w-2.5" />
+              {slowLabel}
+            </span>
+          </Tooltip>
+        )}
+        {authUser && (
+          <button
+            type="button"
+            title={isMuted ? "Unmute channel" : "Mute channel"}
+            aria-label={isMuted ? `Unmute ${ch.name}` : `Mute ${ch.name}`}
+            onClick={() => void toggleMuteChannel(ch.id)}
+            className={cn(
+              "shrink-0 rounded p-1 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer transition-opacity",
+              isMuted ? "opacity-100 text-amber-400" : "opacity-0 group-hover/ch:opacity-100",
+            )}
+          >
+            <BellOff className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+    );
+  };
   const effectiveUser = authUser
     ? {
         displayName: authUser.display_name,
@@ -176,10 +313,38 @@ export function Sidebar() {
           trigger={
             <button
               type="button"
-              className="flex h-12 w-full items-center justify-between border-b border-[var(--vox-border-subtle)] px-4 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left"
+              className={cn(
+                "relative flex w-full items-end justify-between overflow-hidden border-b border-[var(--vox-border-subtle)] px-4 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left",
+                communityBannerUrl ? "h-24 pb-2.5" : "h-12 items-center",
+              )}
             >
-              <span className="truncate text-sm font-semibold">{activeCommunity?.name}</span>
-              <ChevronDown className="h-4 w-4 text-[var(--vox-text-secondary)] shrink-0" />
+              {communityBannerUrl && (
+                <>
+                  <img
+                    src={communityBannerUrl}
+                    alt={`${activeCommunity?.name ?? "Community"} banner`}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15"
+                  />
+                </>
+              )}
+              <span
+                className={cn(
+                  "relative z-10 truncate text-sm font-semibold",
+                  communityBannerUrl && "text-white",
+                )}
+              >
+                {activeCommunity?.name}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "relative z-10 h-4 w-4 shrink-0",
+                  communityBannerUrl ? "text-white/90" : "text-[var(--vox-text-secondary)]",
+                )}
+              />
             </button>
           }
         >
@@ -404,6 +569,61 @@ export function Sidebar() {
                     })}
               </div>
             </div>
+          </>
+        ) : serverDetails && serverCategories.length > 0 ? (
+          <>
+            {serverDetails.channels.some((c) => !c.category_id) && (
+              <div className="space-y-0.5">
+                {serverDetails.channels
+                  .filter((c) => !c.category_id)
+                  .sort((a, b) => a.position - b.position)
+                  .map((ch) => renderServerChannelRow(ch))}
+              </div>
+            )}
+            {serverCategories
+              .slice()
+              .sort((a, b) => a.position - b.position)
+              .map((cat) => {
+                const isCollapsed = Boolean(collapsedCategories[cat.id]);
+                const catChannels = serverDetails.channels
+                  .filter((c) => c.category_id === cat.id)
+                  .sort((a, b) => a.position - b.position);
+                return (
+                  <div
+                    key={cat.id}
+                    onDragOver={(e) => {
+                      if (canManageChannels && draggedChannelId) e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleDropOnChannel(null, cat.id);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCollapsedCategories((prev) => ({
+                          ...prev,
+                          [cat.id]: !prev[cat.id],
+                        }))
+                      }
+                      className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                    >
+                      {isCollapsed ? (
+                        <ChevronRight className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
+                      )}
+                      <span className="truncate">{cat.name}</span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="space-y-0.5">
+                        {catChannels.map((ch) => renderServerChannelRow(ch))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
           </>
         ) : (
           activeCommunity && (

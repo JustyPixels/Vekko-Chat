@@ -1,11 +1,34 @@
 import { Plus } from "lucide-react";
 
+import { useCommunityMediaUrl } from "../../lib/communityMedia";
+import type { CommunitySummary } from "../../lib/ipc";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
 import { useUiStore } from "../../stores/uiStore";
 import { VoxLogo } from "../VoxLogo";
 import { ServerIcon, Tooltip } from "../ui";
+
+function LiveCommunityRailIcon({
+  community,
+  active,
+  onSelect,
+}: {
+  community: CommunitySummary;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const iconUrl = useCommunityMediaUrl(community.id, "icon", community.icon_key);
+  return (
+    <ServerIcon
+      name={community.name}
+      initials={community.name.slice(0, 2).toUpperCase()}
+      imageUrl={iconUrl}
+      active={active}
+      onClick={onSelect}
+    />
+  );
+}
 
 export function ServerRail() {
   const { user } = useAuthStore();
@@ -44,12 +67,11 @@ export function ServerRail() {
       <div className="flex w-full flex-col items-center gap-2">
         {user
           ? communities.map((community) => (
-              <ServerIcon
+              <LiveCommunityRailIcon
                 key={community.id}
-                name={community.name}
-                initials={community.name.slice(0, 2).toUpperCase()}
+                community={community}
                 active={activeScope === community.id}
-                onClick={() => handleSelectServerCommunity(community.id)}
+                onSelect={() => handleSelectServerCommunity(community.id)}
               />
             ))
           : PREVIEW_COMMUNITIES.map((community) => (

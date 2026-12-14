@@ -294,18 +294,28 @@ export interface CommunitySummary {
   name: string;
   description?: string;
   icon_key?: string;
+  banner_key?: string;
   owner_id: string;
   my_permissions: number;
   member_count: number;
 }
 
+export interface ChannelCategoryDto {
+  id: string;
+  community_id: string;
+  name: string;
+  position: number;
+}
+
 export interface ChannelDto {
   id: string;
   community_id?: string;
+  category_id?: string | null;
   name: string;
   topic?: string;
   kind: "text" | "voice" | string;
   position: number;
+  slowmode_seconds?: number;
 }
 
 export interface RoleDto {
@@ -331,13 +341,70 @@ export interface MemberDto {
   custom_status?: string;
   role_ids: string[];
   is_owner: boolean;
+  timed_out_until?: string | null;
 }
 
 export interface CommunityDetails {
   community: CommunitySummary;
+  categories?: ChannelCategoryDto[];
   channels: ChannelDto[];
   roles: RoleDto[];
   members: MemberDto[];
+}
+
+export interface ChannelOrderItem {
+  channel_id: string;
+  category_id?: string | null;
+  position: number;
+}
+
+export interface CommunityBanDto {
+  user_id: string;
+  username: string;
+  tag: string;
+  display_name: string;
+  avatar_key?: string;
+  banned_by: string;
+  banned_by_name: string;
+  reason?: string;
+  created_at: string;
+}
+
+export interface AuditLogEntryDto {
+  id: string;
+  community_id?: string;
+  actor_id: string;
+  actor_name: string;
+  action: string;
+  target_id?: string;
+  metadata?: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface AdminCommunityRowDto {
+  id: string;
+  name: string;
+  owner_username: string;
+  member_count: number;
+  channel_count: number;
+  created_at: string;
+}
+
+export interface ServerAdminOverviewDto {
+  server_version: string;
+  user_count: number;
+  verified_user_count: number;
+  community_count: number;
+  channel_count: number;
+  message_count: number;
+  active_sessions_count: number;
+  online_users_count: number;
+  communities: AdminCommunityRowDto[];
+}
+
+export interface SmtpTestResponse {
+  success: boolean;
+  message: string;
 }
 
 export interface InviteDto {
@@ -388,10 +455,161 @@ export async function communitiesLeave(communityId: string): Promise<void> {
 
 export async function channelsCreate(
   communityId: string,
-  request: { name: string; kind: "text" | "voice"; topic?: string },
+  request: {
+    name: string;
+    kind: "text" | "voice";
+    topic?: string;
+    category_id?: string | null;
+    slowmode_seconds?: number;
+  },
 ): Promise<ChannelDto> {
   requireTauri();
   return invoke<ChannelDto>("channels_create", { communityId, request });
+}
+
+export async function communitiesUploadMedia(
+  communityId: string,
+  kind: "icon" | "banner",
+  fileName: string,
+  bytes: Uint8Array,
+): Promise<CommunityDetails> {
+  requireTauri();
+  return invoke<CommunityDetails>("communities_upload_media", {
+    communityId,
+    kind,
+    fileName,
+    bytes: Array.from(bytes),
+  });
+}
+
+export async function communitiesDeleteMedia(
+  communityId: string,
+  kind: "icon" | "banner",
+): Promise<CommunityDetails> {
+  requireTauri();
+  return invoke<CommunityDetails>("communities_delete_media", { communityId, kind });
+}
+
+export async function communitiesFetchMedia(
+  communityId: string,
+  kind: "icon" | "banner",
+): Promise<string> {
+  requireTauri();
+  return invoke<string>("communities_fetch_media", { communityId, kind });
+}
+
+export async function categoriesCreate(
+  communityId: string,
+  name: string,
+): Promise<ChannelCategoryDto> {
+  requireTauri();
+  return invoke<ChannelCategoryDto>("categories_create", { communityId, name });
+}
+
+export async function categoriesUpdate(
+  categoryId: string,
+  patch: { name?: string; position?: number },
+): Promise<ChannelCategoryDto> {
+  requireTauri();
+  return invoke<ChannelCategoryDto>("categories_update", {
+    categoryId,
+    name: patch.name,
+    position: patch.position,
+  });
+}
+
+export async function categoriesDelete(categoryId: string): Promise<void> {
+  requireTauri();
+  return invoke("categories_delete", { categoryId });
+}
+
+export async function channelsUpdate(
+  channelId: string,
+  patch: {
+    name?: string;
+    topic?: string;
+    position?: number;
+    category_id?: string | null;
+    clear_category?: boolean;
+    slowmode_seconds?: number;
+  },
+): Promise<ChannelDto> {
+  requireTauri();
+  return invoke<ChannelDto>("channels_update", {
+    channelId,
+    name: patch.name,
+    topic: patch.topic,
+    position: patch.position,
+    categoryId: patch.category_id,
+    clearCategory: patch.clear_category,
+    slowmodeSeconds: patch.slowmode_seconds,
+  });
+}
+
+export async function channelsReorder(
+  communityId: string,
+  items: ChannelOrderItem[],
+): Promise<ChannelDto[]> {
+  requireTauri();
+  return invoke<ChannelDto[]>("channels_reorder", { communityId, items });
+}
+
+export async function bansList(communityId: string): Promise<CommunityBanDto[]> {
+  requireTauri();
+  return invoke<CommunityBanDto[]>("bans_list", { communityId });
+}
+
+export async function membersBan(
+  communityId: string,
+  userId: string,
+  reason?: string,
+): Promise<void> {
+  requireTauri();
+  return invoke("members_ban", { communityId, userId, reason });
+}
+
+export async function membersUnban(communityId: string, userId: string): Promise<void> {
+  requireTauri();
+  return invoke("members_unban", { communityId, userId });
+}
+
+export async function membersTimeout(
+  communityId: string,
+  userId: string,
+  durationSeconds?: number | null,
+  reason?: string,
+): Promise<void> {
+  requireTauri();
+  return invoke("members_timeout", {
+    communityId,
+    userId,
+    durationSeconds: durationSeconds ?? null,
+    reason,
+  });
+}
+
+export async function auditLogsList(
+  communityId: string,
+  action?: string,
+  limit = 50,
+): Promise<AuditLogEntryDto[]> {
+  requireTauri();
+  return invoke<AuditLogEntryDto[]>("audit_logs_list", { communityId, action, limit });
+}
+
+export async function adminGetOverview(): Promise<ServerAdminOverviewDto> {
+  requireTauri();
+  return invoke<ServerAdminOverviewDto>("admin_get_overview");
+}
+
+export async function adminListAuditLogs(limit = 50): Promise<AuditLogEntryDto[]> {
+  requireTauri();
+  return invoke<AuditLogEntryDto[]>("admin_list_audit_logs", { limit });
+}
+
+export async function adminTestSmtp(recipientEmail: string): Promise<SmtpTestResponse> {
+  requireTauri();
+  return invoke<SmtpTestResponse>("admin_test_smtp", { recipientEmail });
 }
 
 export async function channelsDelete(channelId: string): Promise<void> {

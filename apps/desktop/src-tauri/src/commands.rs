@@ -1955,6 +1955,295 @@ pub async fn updater_install(
     .await
 }
 
+#[tauri::command]
+pub async fn communities_upload_media(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    kind: String,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<vox_protocol::CommunityDetails, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .upload_community_media(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &kind,
+            file_name,
+            bytes,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn communities_delete_media(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    kind: String,
+) -> Result<vox_protocol::CommunityDetails, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .delete_community_media(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &kind,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn communities_fetch_media(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    kind: String,
+) -> Result<String, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .fetch_community_media_data_url(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &kind,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn categories_create(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    name: String,
+) -> Result<vox_protocol::ChannelCategoryDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .create_category(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &vox_protocol::CreateCategoryRequest { name },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn categories_update(
+    state: tauri::State<'_, DesktopState>,
+    category_id: Uuid,
+    name: Option<String>,
+    position: Option<i32>,
+) -> Result<vox_protocol::ChannelCategoryDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .update_category(
+            &session.server_url,
+            &session.access_token,
+            category_id,
+            &vox_protocol::UpdateCategoryRequest { name, position },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn categories_delete(
+    state: tauri::State<'_, DesktopState>,
+    category_id: Uuid,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .delete_category(&session.server_url, &session.access_token, category_id)
+        .await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn channels_update(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+    name: Option<String>,
+    topic: Option<String>,
+    position: Option<i32>,
+    category_id: Option<Uuid>,
+    clear_category: Option<bool>,
+    slowmode_seconds: Option<i32>,
+) -> Result<vox_protocol::ChannelDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .update_channel(
+            &session.server_url,
+            &session.access_token,
+            channel_id,
+            &vox_protocol::UpdateChannelRequest {
+                name,
+                topic,
+                position,
+                category_id,
+                clear_category,
+                slowmode_seconds,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn channels_reorder(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    items: Vec<vox_protocol::ChannelOrderItem>,
+) -> Result<Vec<vox_protocol::ChannelDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .reorder_channels(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            &vox_protocol::ReorderChannelsRequest { items },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn bans_list(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+) -> Result<Vec<vox_protocol::CommunityBanDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .list_bans(&session.server_url, &session.access_token, community_id)
+        .await
+}
+
+#[tauri::command]
+pub async fn members_ban(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    user_id: Uuid,
+    reason: Option<String>,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .ban_member(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            user_id,
+            &vox_protocol::BanMemberRequest { reason },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn members_unban(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .unban_member(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            user_id,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn members_timeout(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    user_id: Uuid,
+    duration_seconds: Option<i64>,
+    reason: Option<String>,
+) -> Result<(), String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .timeout_member(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            user_id,
+            &vox_protocol::TimeoutMemberRequest {
+                duration_seconds,
+                reason,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn audit_logs_list(
+    state: tauri::State<'_, DesktopState>,
+    community_id: Uuid,
+    action: Option<String>,
+    limit: Option<i64>,
+) -> Result<Vec<vox_protocol::AuditLogEntryDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .list_community_audit_logs(
+            &session.server_url,
+            &session.access_token,
+            community_id,
+            action.as_deref(),
+            limit,
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn admin_get_overview(
+    state: tauri::State<'_, DesktopState>,
+) -> Result<vox_protocol::ServerAdminOverviewDto, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .get_admin_overview(&session.server_url, &session.access_token)
+        .await
+}
+
+#[tauri::command]
+pub async fn admin_list_audit_logs(
+    state: tauri::State<'_, DesktopState>,
+    limit: Option<i64>,
+) -> Result<Vec<vox_protocol::AuditLogEntryDto>, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .list_admin_audit_logs(&session.server_url, &session.access_token, limit)
+        .await
+}
+
+#[tauri::command]
+pub async fn admin_test_smtp(
+    state: tauri::State<'_, DesktopState>,
+    recipient_email: String,
+) -> Result<vox_protocol::SmtpTestResponse, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .admin_test_smtp(
+            &session.server_url,
+            &session.access_token,
+            &vox_protocol::SmtpTestRequest { recipient_email },
+        )
+        .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

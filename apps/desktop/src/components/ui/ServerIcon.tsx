@@ -7,6 +7,7 @@ import { Tooltip } from "./Tooltip";
 export interface ServerIconProps {
   name: string;
   initials?: string;
+  imageUrl?: string;
   accentColor?: string;
   active?: boolean;
   unreadCount?: number;
@@ -18,6 +19,7 @@ export interface ServerIconProps {
 export function ServerIcon({
   name,
   initials,
+  imageUrl,
   accentColor,
   active = false,
   unreadCount = 0,
@@ -48,7 +50,16 @@ export function ServerIcon({
           )}
           style={!active && accentColor ? { borderColor: `${accentColor}55` } : undefined}
         >
-          {icon ?? <span>{initials ?? name.slice(0, 2).toUpperCase()}</span>}
+          {icon ??
+            (imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={name}
+                className="h-full w-full rounded-[inherit] object-cover"
+              />
+            ) : (
+              <span>{initials ?? name.slice(0, 2).toUpperCase()}</span>
+            ))}
           {unreadCount > 0 && (
             <NotificationBadge
               count={unreadCount}

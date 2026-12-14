@@ -296,6 +296,22 @@ pub fn run() {
             commands::desktop_quit,
             commands::updater_check,
             commands::updater_install,
+            commands::communities_upload_media,
+            commands::communities_delete_media,
+            commands::communities_fetch_media,
+            commands::categories_create,
+            commands::categories_update,
+            commands::categories_delete,
+            commands::channels_update,
+            commands::channels_reorder,
+            commands::bans_list,
+            commands::members_ban,
+            commands::members_unban,
+            commands::members_timeout,
+            commands::audit_logs_list,
+            commands::admin_get_overview,
+            commands::admin_list_audit_logs,
+            commands::admin_test_smtp,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {

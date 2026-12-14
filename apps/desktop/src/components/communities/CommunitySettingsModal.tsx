@@ -1,7 +1,24 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Copy, Hash, Plus, Shield, Smile, Trash2, UserMinus, Users, Volume2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Ban,
+  Clock,
+  Copy,
+  FolderPlus,
+  Hash,
+  Plus,
+  ScrollText,
+  Shield,
+  Smile,
+  Trash2,
+  UserMinus,
+  Users,
+  Volume2,
+} from "lucide-react";
 
 import { cn } from "../../lib/cn";
+import { useCommunityMediaUrl } from "../../lib/communityMedia";
 import { type CommunityDetails, formatError, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle } from "../../lib/profileMedia";
 import { useAuthStore } from "../../stores/authStore";
@@ -10,7 +27,26 @@ import { useEmojiStore } from "../../stores/emojiStore";
 import { useUiStore } from "../../stores/uiStore";
 import { Button, ConfirmDialog, Input, Modal, Switch } from "../ui";
 
-type CommunityTab = "overview" | "channels" | "roles" | "members" | "emojis" | "invites";
+type CommunityTab =
+  "overview" | "channels" | "roles" | "members" | "bans" | "audit" | "emojis" | "invites";
+
+const SLOWMODE_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: "Off" },
+  { value: 5, label: "5s" },
+  { value: 10, label: "10s" },
+  { value: 30, label: "30s" },
+  { value: 60, label: "1m" },
+  { value: 300, label: "5m" },
+  { value: 900, label: "15m" },
+];
+
+const TIMEOUT_OPTIONS: { value: number; label: string }[] = [
+  { value: 60, label: "1m" },
+  { value: 300, label: "5m" },
+  { value: 600, label: "10m" },
+  { value: 3600, label: "1h" },
+  { value: 86400, label: "1d" },
+];
 
 const PERMISSION_FLAGS: { bit: number; label: string }[] = [
   { bit: VOX_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
@@ -38,16 +74,29 @@ export function CommunitySettingsModal({
   const { user } = useAuthStore();
   const {
     invitesByCommunity,
+    bansByCommunity,
+    auditLogsByCommunity,
     updateCommunity,
+    uploadCommunityMedia,
+    deleteCommunityMedia,
     deleteCommunity,
     leaveCommunity,
+    createCategory,
+    deleteCategory,
     createChannel,
+    updateChannel,
+    reorderChannels,
     deleteChannel,
     createRole,
     updateRole,
     deleteRole,
     toggleMemberRole,
     kickMember,
+    fetchBans,
+    banMember,
+    unbanMember,
+    timeoutMember,
+    fetchAuditLogs,
     fetchInvites,
     createInvite,
   } = useCommunityStore();
@@ -58,10 +107,18 @@ export function CommunitySettingsModal({
   const [tab, setTab] = useState<CommunityTab>("overview");
   const [newEmojiName, setNewEmojiName] = useState("");
   const emojiFileRef = useRef<HTMLInputElement | null>(null);
+  const iconFileRef = useRef<HTMLInputElement | null>(null);
+  const bannerFileRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState(details.community.name);
   const [desc, setDesc] = useState(details.community.description ?? "");
+  const [uploadingMedia, setUploadingMedia] = useState<"icon" | "banner" | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelKind, setNewChannelKind] = useState<"text" | "voice">("text");
+  const [newChannelCategoryId, setNewChannelCategoryId] = useState<string>("");
+  const [newChannelSlowmode, setNewChannelSlowmode] = useState<number>(0);
+  const [banReasonDraft, setBanReasonDraft] = useState("");
+  const [auditActionFilter, setAuditActionFilter] = useState("");
   const [newRoleName, setNewRoleName] = useState("");
   const [newRolePerms, setNewRolePerms] = useState<number>(
     VOX_PERMISSIONS.SEND_MESSAGES |
@@ -79,6 +136,20 @@ export function CommunitySettingsModal({
   const perms = details.community.my_permissions;
   const isOwner = user?.id === details.community.owner_id;
   const invites = invitesByCommunity[details.community.id] ?? [];
+  const bans = bansByCommunity[details.community.id] ?? [];
+  const auditLogs = auditLogsByCommunity[details.community.id] ?? [];
+  const categories = (details.categories ?? []).slice().sort((a, b) => a.position - b.position);
+  const orderedChannels = details.channels.slice().sort((a, b) => a.position - b.position);
+  const communityIconUrl = useCommunityMediaUrl(
+    details.community.id,
+    "icon",
+    details.community.icon_key,
+  );
+  const communityBannerUrl = useCommunityMediaUrl(
+    details.community.id,
+    "banner",
+    details.community.banner_key,
+  );
 
   useEffect(() => {
     setName(details.community.name);
@@ -92,7 +163,26 @@ export function CommunitySettingsModal({
     if (open && tab === "emojis") {
       void loadCommunityEmojis(details.community.id);
     }
-  }, [open, tab, details.community.id, fetchInvites, loadCommunityEmojis]);
+    if (open && tab === "bans") {
+      void fetchBans(details.community.id).catch((err) =>
+        setError(formatError(err, "Failed loading bans.")),
+      );
+    }
+    if (open && tab === "audit") {
+      void fetchAuditLogs(details.community.id, auditActionFilter || undefined).catch((err) =>
+        setError(formatError(err, "Failed loading audit log.")),
+      );
+    }
+  }, [
+    open,
+    tab,
+    details.community.id,
+    auditActionFilter,
+    fetchInvites,
+    loadCommunityEmojis,
+    fetchBans,
+    fetchAuditLogs,
+  ]);
 
   const handleUpdateOverview = async (e: FormEvent) => {
     e.preventDefault();
@@ -108,10 +198,51 @@ export function CommunitySettingsModal({
     e.preventDefault();
     setError(null);
     try {
-      await createChannel(details.community.id, newChannelName, newChannelKind);
+      await createChannel(
+        details.community.id,
+        newChannelName,
+        newChannelKind,
+        undefined,
+        newChannelCategoryId || null,
+        newChannelSlowmode,
+      );
       setNewChannelName("");
     } catch (err) {
       setError(formatError(err, "Channel creation failed."));
+    }
+  };
+
+  const handleCommunityMediaFile = async (kind: "icon" | "banner", file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setUploadingMedia(kind);
+    try {
+      const buf = await file.arrayBuffer();
+      await uploadCommunityMedia(details.community.id, kind, file.name, new Uint8Array(buf));
+    } catch (err) {
+      setError(formatError(err, `Failed uploading ${kind}.`));
+    } finally {
+      setUploadingMedia(null);
+    }
+  };
+
+  const handleMoveChannel = async (index: number, delta: -1 | 1) => {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= orderedChannels.length) return;
+    const next = [...orderedChannels];
+    const [item] = next.splice(index, 1);
+    next.splice(targetIdx, 0, item);
+    try {
+      await reorderChannels(
+        details.community.id,
+        next.map((ch, idx) => ({
+          channel_id: ch.id,
+          category_id: ch.category_id ?? null,
+          position: idx,
+        })),
+      );
+    } catch (err) {
+      setError(formatError(err, "Failed reordering channels."));
     }
   };
 
@@ -151,6 +282,13 @@ export function CommunitySettingsModal({
               { id: "channels", label: "Channels" },
               { id: "roles", label: "Roles & RBAC" },
               { id: "members", label: "Members" },
+              ...(hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS)
+                ? ([{ id: "bans", label: "Bans" }] as const)
+                : []),
+              ...(hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) ||
+              hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS)
+                ? ([{ id: "audit", label: "Audit Log" }] as const)
+                : []),
               { id: "emojis", label: "Emojis" },
               { id: "invites", label: "Invites" },
             ] satisfies { id: CommunityTab; label: string }[]
@@ -176,7 +314,107 @@ export function CommunitySettingsModal({
 
         <div className="flex-1 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-4">
           {tab === "overview" && (
-            <form onSubmit={(e) => void handleUpdateOverview(e)} className="space-y-3">
+            <form onSubmit={(e) => void handleUpdateOverview(e)} className="space-y-4">
+              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+                <div className="grid gap-3 sm:grid-cols-2 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] text-sm font-semibold">
+                      {communityIconUrl ? (
+                        <img
+                          src={communityIconUrl}
+                          alt="Community icon"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        details.community.name.slice(0, 2).toUpperCase()
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium">Server Icon</p>
+                      <input
+                        ref={iconFileRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={(e) => void handleCommunityMediaFile("icon", e.target.files?.[0])}
+                      />
+                      <div className="flex gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          loading={uploadingMedia === "icon"}
+                          onClick={() => iconFileRef.current?.click()}
+                        >
+                          Upload
+                        </Button>
+                        {details.community.icon_key && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              void deleteCommunityMedia(details.community.id, "icon").catch((err) =>
+                                setError(formatError(err)),
+                              )
+                            }
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium">Server Banner</p>
+                    <div className="flex h-12 items-center justify-center overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] text-[11px] text-[var(--vox-text-muted)]">
+                      {communityBannerUrl ? (
+                        <img
+                          src={communityBannerUrl}
+                          alt="Community banner"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        "No banner set"
+                      )}
+                    </div>
+                    <input
+                      ref={bannerFileRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => void handleCommunityMediaFile("banner", e.target.files?.[0])}
+                    />
+                    <div className="flex gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        loading={uploadingMedia === "banner"}
+                        onClick={() => bannerFileRef.current?.click()}
+                      >
+                        Upload
+                      </Button>
+                      {details.community.banner_key && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            void deleteCommunityMedia(details.community.id, "banner").catch((err) =>
+                              setError(formatError(err)),
+                            )
+                          }
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <Input
                 label="Community Name"
                 value={name}
@@ -221,37 +459,114 @@ export function CommunitySettingsModal({
           {tab === "channels" && (
             <div className="space-y-4">
               {hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS) && (
-                <form
-                  onSubmit={(e) => void handleCreateChannel(e)}
-                  className="flex gap-2 items-end"
-                >
-                  <Input
-                    label="New Channel"
-                    value={newChannelName}
-                    onChange={(e) => setNewChannelName(e.target.value)}
-                    placeholder="announcements"
-                    required
-                  />
-                  <select
-                    aria-label="Channel kind"
-                    value={newChannelKind}
-                    onChange={(e) => setNewChannelKind(e.target.value as "text" | "voice")}
-                    className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                <div className="space-y-3">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newCategoryName.trim()) return;
+                      setError(null);
+                      void createCategory(details.community.id, newCategoryName.trim())
+                        .then(() => setNewCategoryName(""))
+                        .catch((err) => setError(formatError(err, "Category creation failed.")));
+                    }}
+                    className="flex gap-2 items-end"
                   >
-                    <option value="text">Text</option>
-                    <option value="voice">Voice</option>
-                  </select>
-                  <Button type="submit" variant="primary" size="sm">
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
-                </form>
+                    <Input
+                      label="New Category"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="Community"
+                    />
+                    <Button type="submit" variant="secondary" size="sm">
+                      <FolderPlus className="h-3.5 w-3.5" />
+                      <span>Add Category</span>
+                    </Button>
+                  </form>
+
+                  {categories.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {categories.map((cat) => (
+                        <span
+                          key={cat.id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-0.5 text-[11px]"
+                        >
+                          <span>{cat.name}</span>
+                          <button
+                            type="button"
+                            aria-label={`Delete category ${cat.name}`}
+                            onClick={() =>
+                              void deleteCategory(details.community.id, cat.id).catch((err) =>
+                                setError(formatError(err)),
+                              )
+                            }
+                            className="text-[var(--vox-text-muted)] hover:text-[var(--vox-danger)] cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={(e) => void handleCreateChannel(e)}
+                    className="flex flex-wrap gap-2 items-end"
+                  >
+                    <Input
+                      label="New Channel"
+                      value={newChannelName}
+                      onChange={(e) => setNewChannelName(e.target.value)}
+                      placeholder="announcements"
+                      required
+                    />
+                    <select
+                      aria-label="Channel kind"
+                      value={newChannelKind}
+                      onChange={(e) => setNewChannelKind(e.target.value as "text" | "voice")}
+                      className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                    >
+                      <option value="text">Text</option>
+                      <option value="voice">Voice</option>
+                    </select>
+                    {categories.length > 0 && (
+                      <select
+                        aria-label="Channel category"
+                        value={newChannelCategoryId}
+                        onChange={(e) => setNewChannelCategoryId(e.target.value)}
+                        className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                      >
+                        <option value="">Uncategorized</option>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <select
+                      aria-label="Slowmode"
+                      value={newChannelSlowmode}
+                      onChange={(e) => setNewChannelSlowmode(Number(e.target.value))}
+                      className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                    >
+                      {SLOWMODE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          Slowmode: {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="submit" variant="primary" size="sm">
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </form>
+                </div>
               )}
 
-              <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                {details.channels.map((ch) => (
+              <div className="space-y-1.5 max-h-60 overflow-y-auto">
+                {orderedChannels.map((ch, idx) => (
                   <div
                     key={ch.id}
-                    className="flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
                   >
                     <span className="flex items-center gap-2 font-medium">
                       {ch.kind === "voice" ? (
@@ -262,13 +577,71 @@ export function CommunitySettingsModal({
                       {ch.name}
                     </span>
                     {hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS) && (
-                      <Button
-                        variant="icon"
-                        aria-label={`Delete ${ch.name}`}
-                        onClick={() => void deleteChannel(details.community.id, ch.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
-                      </Button>
+                      <div className="flex items-center gap-1.5">
+                        {categories.length > 0 && (
+                          <select
+                            aria-label={`Category for ${ch.name}`}
+                            value={ch.category_id ?? ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              void updateChannel(
+                                details.community.id,
+                                ch.id,
+                                val ? { category_id: val } : { clear_category: true },
+                              ).catch((err) => setError(formatError(err)));
+                            }}
+                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                          >
+                            <option value="">No category</option>
+                            {categories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {ch.kind === "text" && (
+                          <select
+                            aria-label={`Slowmode for ${ch.name}`}
+                            value={ch.slowmode_seconds ?? 0}
+                            onChange={(e) =>
+                              void updateChannel(details.community.id, ch.id, {
+                                slowmode_seconds: Number(e.target.value),
+                              }).catch((err) => setError(formatError(err)))
+                            }
+                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                          >
+                            {SLOWMODE_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.value === 0 ? "Slowmode: Off" : `Slowmode: ${opt.label}`}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <Button
+                          variant="icon"
+                          aria-label={`Move ${ch.name} up`}
+                          disabled={idx === 0}
+                          onClick={() => void handleMoveChannel(idx, -1)}
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          aria-label={`Move ${ch.name} down`}
+                          disabled={idx === orderedChannels.length - 1}
+                          onClick={() => void handleMoveChannel(idx, 1)}
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          aria-label={`Delete ${ch.name}`}
+                          onClick={() => void deleteChannel(details.community.id, ch.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                        </Button>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -414,60 +787,210 @@ export function CommunitySettingsModal({
           )}
 
           {tab === "members" && (
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {details.members.map((m) => (
-                <div
-                  key={m.user_id}
-                  className="flex items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
-                      {m.display_name}
-                      {m.is_owner && (
-                        <span className="text-[10px] text-[var(--vox-accent)]">Owner</span>
+            <div className="space-y-3">
+              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS) && (
+                <Input
+                  label="Moderation Reason (optional)"
+                  placeholder="Spam, harassment, etc."
+                  value={banReasonDraft}
+                  onChange={(e) => setBanReasonDraft(e.target.value)}
+                />
+              )}
+              <div className="space-y-2 max-h-72 overflow-y-auto">
+                {details.members.map((m) => (
+                  <div
+                    key={m.user_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+                        {m.display_name}
+                        {m.is_owner && (
+                          <span className="text-[10px] text-[var(--vox-accent)]">Owner</span>
+                        )}
+                        {m.timed_out_until && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
+                            <Clock className="h-2.5 w-2.5" />
+                            Timed out
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[var(--vox-text-muted)]">
+                        {formatUserHandle(m.username, m.tag)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES) &&
+                        details.roles
+                          .filter((r) => !r.is_default)
+                          .map((r) => {
+                            const assigned = m.role_ids.includes(r.id);
+                            return (
+                              <Button
+                                key={r.id}
+                                variant={assigned ? "primary" : "secondary"}
+                                size="sm"
+                                onClick={() =>
+                                  void toggleMemberRole(
+                                    details.community.id,
+                                    m.user_id,
+                                    r.id,
+                                    !assigned,
+                                  )
+                                }
+                              >
+                                {r.name}
+                              </Button>
+                            );
+                          })}
+                      {!m.is_owner && hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS) && (
+                        <>
+                          <select
+                            aria-label={`Timeout ${m.display_name}`}
+                            defaultValue=""
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (!raw) return;
+                              const secs = Number(raw);
+                              e.target.value = "";
+                              void timeoutMember(
+                                details.community.id,
+                                m.user_id,
+                                secs === 0 ? null : secs,
+                                banReasonDraft.trim() || undefined,
+                              ).catch((err) => setError(formatError(err)));
+                            }}
+                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                          >
+                            <option value="">Timeout...</option>
+                            {TIMEOUT_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                            {m.timed_out_until && <option value="0">Clear timeout</option>}
+                          </select>
+                          <Button
+                            variant="icon"
+                            title="Kick member"
+                            aria-label={`Kick ${m.display_name}`}
+                            onClick={() => void kickMember(details.community.id, m.user_id)}
+                          >
+                            <UserMinus className="h-3.5 w-3.5 text-amber-400" />
+                          </Button>
+                          <Button
+                            variant="icon"
+                            title="Ban member"
+                            aria-label={`Ban ${m.display_name}`}
+                            onClick={() =>
+                              void banMember(
+                                details.community.id,
+                                m.user_id,
+                                banReasonDraft.trim() || undefined,
+                              ).catch((err) => setError(formatError(err)))
+                            }
+                          >
+                            <Ban className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                          </Button>
+                        </>
                       )}
-                    </p>
-                    <p className="text-[var(--vox-text-muted)]">
-                      {formatUserHandle(m.username, m.tag)}
-                    </p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES) &&
-                      details.roles
-                        .filter((r) => !r.is_default)
-                        .map((r) => {
-                          const assigned = m.role_ids.includes(r.id);
-                          return (
-                            <Button
-                              key={r.id}
-                              variant={assigned ? "primary" : "secondary"}
-                              size="sm"
-                              onClick={() =>
-                                void toggleMemberRole(
-                                  details.community.id,
-                                  m.user_id,
-                                  r.id,
-                                  !assigned,
-                                )
-                              }
-                            >
-                              {r.name}
-                            </Button>
-                          );
-                        })}
-                    {!m.is_owner && hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS) && (
-                      <Button
-                        variant="icon"
-                        aria-label={`Kick ${m.display_name}`}
-                        onClick={() => void kickMember(details.community.id, m.user_id)}
-                      >
-                        <UserMinus className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
-                      </Button>
-                    )}
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === "bans" && (
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {bans.length === 0 ? (
+                <p className="text-xs text-[var(--vox-text-muted)]">No banned users.</p>
+              ) : (
+                bans.map((b) => (
+                  <div
+                    key={b.user_id}
+                    className="flex items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold">
+                        {b.display_name}{" "}
+                        <span className="font-normal text-[var(--vox-text-muted)]">
+                          {formatUserHandle(b.username, b.tag)}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                        Banned by {b.banned_by_name}
+                        {b.reason ? ` — ${b.reason}` : ""}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        void unbanMember(details.community.id, b.user_id).catch((err) =>
+                          setError(formatError(err)),
+                        )
+                      }
+                    >
+                      Unban
+                    </Button>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
+            </div>
+          )}
+
+          {tab === "audit" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--vox-text-secondary)]">
+                  <ScrollText className="h-3.5 w-3.5" />
+                  <span>Recent Events</span>
+                </span>
+                <select
+                  aria-label="Filter audit log action"
+                  value={auditActionFilter}
+                  onChange={(e) => setAuditActionFilter(e.target.value)}
+                  className="h-8 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 text-xs"
+                >
+                  <option value="">All actions</option>
+                  <option value="member.">Moderation</option>
+                  <option value="channel.">Channels</option>
+                  <option value="category.">Categories</option>
+                  <option value="role.">Roles</option>
+                  <option value="community.">Community</option>
+                </select>
+              </div>
+              <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                {auditLogs.length === 0 ? (
+                  <p className="text-xs text-[var(--vox-text-muted)]">No audit events recorded.</p>
+                ) : (
+                  auditLogs.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium">
+                          {entry.actor_name}{" "}
+                          <span className="font-mono text-[11px] text-[var(--vox-accent)]">
+                            {entry.action}
+                          </span>
+                        </span>
+                        <span className="text-[10px] text-[var(--vox-text-muted)]">
+                          {new Date(entry.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      {entry.metadata && (
+                        <p className="mt-1 truncate font-mono text-[10px] text-[var(--vox-text-secondary)]">
+                          {JSON.stringify(entry.metadata)}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           )}
 
