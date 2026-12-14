@@ -194,7 +194,7 @@ export function ServerRail() {
           </>
         }
       >
-        <div>{iconEl}</div>
+        <div className="w-full">{iconEl}</div>
       </ContextMenu>
     );
   };
@@ -224,16 +224,22 @@ export function ServerRail() {
           return (
             <div
               key={folder.id}
-              style={{
-                backgroundColor: folder.collapsed ? undefined : `${folder.color}18`,
-                borderColor: folder.collapsed ? undefined : `${folder.color}55`,
-              }}
               className={
                 folder.collapsed
-                  ? "flex flex-col items-center"
-                  : "flex flex-col items-center gap-2 rounded-2xl border p-1.5 transition-all"
+                  ? "flex w-full flex-col items-center"
+                  : "relative flex w-full flex-col items-center gap-2 py-1.5"
               }
             >
+              {!folder.collapsed && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    backgroundColor: `${folder.color}18`,
+                    borderColor: `${folder.color}55`,
+                  }}
+                  className="pointer-events-none absolute inset-y-0 left-1.5 right-1.5 rounded-2xl border"
+                />
+              )}
               <ContextMenu
                 items={
                   <>
@@ -295,9 +301,9 @@ export function ServerRail() {
             type="button"
             aria-label="Create Server Folder"
             onClick={() => openCreateFolderModal()}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] text-[var(--vox-text-secondary)] hover:border-[var(--vox-accent)] hover:text-[var(--vox-accent)] transition-colors cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] text-[var(--vox-text-secondary)] hover:border-[var(--vox-accent)] hover:text-[var(--vox-accent)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
           >
-            <FolderPlus className="h-4 w-4" />
+            <FolderPlus className="h-5 w-5" />
           </button>
         </Tooltip>
 

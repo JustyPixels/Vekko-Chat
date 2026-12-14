@@ -350,9 +350,32 @@ export function parseRichMessage(content: string): RichBlockNode[] {
 
   while (i < lines.length) {
     const line = lines[i];
+    const trimmed = line.trim();
 
-    // Fenced code block ```lang
-    const fenceMatch = /^```([a-zA-Z0-9_+-]*)\s*$/.exec(line.trim());
+    // Single-line fenced code block: ```lang code``` or ```code```
+    const singleLangFence = /^```([a-zA-Z0-9_+-]+)\s+(.+?)```\s*$/.exec(trimmed);
+    if (singleLangFence) {
+      blocks.push({
+        type: "code_block",
+        language: singleLangFence[1].toLowerCase(),
+        code: singleLangFence[2],
+      });
+      i += 1;
+      continue;
+    }
+    const singlePlainFence = /^```([^`]+?)```\s*$/.exec(trimmed);
+    if (singlePlainFence) {
+      blocks.push({
+        type: "code_block",
+        language: "",
+        code: singlePlainFence[1],
+      });
+      i += 1;
+      continue;
+    }
+
+    // Multi-line fenced code block ```lang
+    const fenceMatch = /^```([a-zA-Z0-9_+-]*)\s*$/.exec(trimmed);
     if (fenceMatch) {
       const language = (fenceMatch[1] ?? "").toLowerCase();
       const codeLines: string[] = [];
@@ -368,7 +391,7 @@ export function parseRichMessage(content: string): RichBlockNode[] {
       continue;
     }
 
-    if (line.trim() === "") {
+    if (trimmed === "") {
       i += 1;
       continue;
     }
@@ -420,18 +443,27 @@ export function parseRichMessage(content: string): RichBlockNode[] {
 
     // Paragraph (preserve soft line breaks inside consecutive plain lines)
     const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== "" &&
-      !/^```/.test(lines[i].trim()) &&
-      !/^#{1,3}\s+/.test(lines[i]) &&
-      !lines[i].startsWith("> ") &&
-      lines[i] !== ">" &&
-      !/^[-*]\s+/.test(lines[i]) &&
-      !/^\d+\.\s+/.test(lines[i])
-    ) {
-      paraLines.push(lines[i]);
+    while (i < lines.length) {
+      const cur = lines[i];
+      const curTrim = cur.trim();
+      const isBlockBoundary =
+        curTrim === "" ||
+        /^```([a-zA-Z0-9_+-]*)\s*$/.test(curTrim) ||
+        /^```([a-zA-Z0-9_+-]+)\s+(.+?)```\s*$/.test(curTrim) ||
+        /^```([^`]+?)```\s*$/.test(curTrim) ||
+        /^#{1,3}\s+(.+)$/.test(cur) ||
+        cur.startsWith("> ") ||
+        cur === ">" ||
+        /^[-*]\s+/.test(cur) ||
+        /^\d+\.\s+/.test(cur);
+      if (isBlockBoundary && paraLines.length > 0) {
+        break;
+      }
+      paraLines.push(cur);
       i += 1;
+      if (isBlockBoundary) {
+        break;
+      }
     }
     blocks.push({
       type: "paragraph",
@@ -502,6 +534,9 @@ const CODE_TOKEN_RE =
   /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
 
 export function highlightCode(code: string, language?: string): CodeToken[] {
+  if (code.length > 50_000) {
+    return [{ kind: "plain", text: code }];
+  }
   const tokens: CodeToken[] = [];
   let last = 0;
   CODE_TOKEN_RE.lastIndex = 0;
@@ -510,6 +545,10 @@ export function highlightCode(code: string, language?: string): CodeToken[] {
 
   let m: RegExpExecArray | null;
   while ((m = CODE_TOKEN_RE.exec(code)) !== null) {
+    if (m[0].length === 0) {
+      CODE_TOKEN_RE.lastIndex += 1;
+      continue;
+    }
     if (m.index > last) {
       tokens.push({ kind: "plain", text: code.slice(last, m.index) });
     }

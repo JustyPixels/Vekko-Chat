@@ -983,8 +983,9 @@ h1 {
 .ruler-sec-btn {
   position: absolute;
   right: 48px;
-  transform: translateY(-50%);
-  pointer-events: auto;
+  transform: translate(12px, -50%);
+  pointer-events: none;
+  opacity: 0;
   border: 0;
   background: transparent;
   padding: 2px 6px;
@@ -996,12 +997,41 @@ h1 {
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s var(--ease);
+  transition:
+    color 0.15s var(--ease),
+    opacity 0.25s var(--ease),
+    transform 0.25s var(--ease);
+}
+
+.ruler-sec-btn.docked {
+  opacity: 1;
+  transform: translate(0, -50%);
+  pointer-events: auto;
 }
 
 .ruler-sec-btn:hover,
 .ruler-sec-btn.active {
   color: var(--accent-bright);
+}
+
+.ruler-flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c7cbff;
+  text-shadow: 0 0 12px rgba(88, 91, 232, 0.75);
+  white-space: nowrap;
+  will-change: transform, opacity;
+  transition:
+    transform 420ms var(--ease),
+    opacity 420ms ease;
 }
 
 .ruler-viewport {

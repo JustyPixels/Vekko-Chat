@@ -87,14 +87,18 @@ export function SlidingTabs<T extends string>({
       {pill.ready && (
         <span
           aria-hidden="true"
-          data-splashing={splashing ? "true" : "false"}
           style={{
             width: pill.width,
             height: pill.height,
             transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
           }}
-          className="vox-water-pill pointer-events-none absolute top-0 left-0 rounded-[var(--vox-radius-sm)] bg-[var(--vox-accent-subtle)] ring-1 ring-[var(--vox-accent)]/35"
-        />
+          className="vox-water-pill pointer-events-none absolute top-0 left-0 rounded-[var(--vox-radius-sm)]"
+        >
+          <span
+            data-splashing={splashing ? "true" : "false"}
+            className="vox-water-pill-inner block h-full w-full rounded-[inherit] bg-[var(--vox-accent-subtle)] ring-1 ring-[var(--vox-accent)]/40"
+          />
+        </span>
       )}
       {items.map((item) => {
         const active = item.id === value;

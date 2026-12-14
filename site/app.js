@@ -9,12 +9,12 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.4.0 · Signed Checksums",
+    badge: "v0.4.1 · Signed Checksums",
     messages: [
       {
         author: "Vox Bot",
         time: "22:00",
-        text: "Vox v0.4.0 is live with server folders, custom profile styles, inline audio/video playback, full Unicode emojis, GIF search, resizable panes, and lower screen-share CPU usage.",
+        text: "Vox v0.4.1 fixes codeblock parsing, accent color presets, sliding tab alignment, server folder sizing, and fixed Settings dimensions.",
       },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
@@ -70,8 +70,8 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.4.0_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.4.0_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vox_0.4.1_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.4.1_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
@@ -207,12 +207,18 @@ renderTerminal("linux");
   const cursorEl = document.getElementById("ruler-cursor");
 
   const sectionAnchors = [
-    { id: "top", label: "HERO" },
-    { id: "routing", label: "ROUTING" },
-    { id: "self-host", label: "SELF-HOST" },
+    { id: "top", label: "VOX" },
+    { id: "routing", label: "HYBRID VOICE" },
+    { id: "self-host", label: "SELF-HOSTING" },
     { id: "security", label: "SECURITY" },
     { id: "download", label: "DOWNLOAD" },
+    { id: "support", label: "SUPPORT VOX" },
   ];
+
+  const reducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (ticksEl) {
     for (let i = 0; i <= 100; i += 1) {
@@ -238,24 +244,55 @@ renderTerminal("linux");
     for (const sec of sectionAnchors) {
       const target = document.getElementById(sec.id);
       if (!target) continue;
+      const sourceEl = document.querySelector(`[data-ruler-source="${sec.id}"]`) || target;
+      const text = sourceEl.getAttribute("data-ruler-text") || sec.label;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "ruler-sec-btn";
-      btn.textContent = sec.label;
+      btn.textContent = text;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         target.scrollIntoView({ behavior: "smooth" });
       });
       sectionsEl.appendChild(btn);
-      sectionButtons.push({ btn, target });
+      sectionButtons.push({ btn, target, sourceEl, text, docked: false });
     }
   }
+
+  const spawnFlyer = (text, fromRect, toRect, reverse, onDone) => {
+    if (reducedMotion || window.innerWidth < 960) {
+      onDone();
+      return;
+    }
+    const flyer = document.createElement("span");
+    flyer.className = "ruler-flyer";
+    flyer.textContent = text;
+    const startX = reverse ? toRect.left : fromRect.left;
+    const startY = reverse ? toRect.top : Math.max(72, fromRect.top);
+    const endX = reverse ? fromRect.left : toRect.left;
+    const endY = reverse ? Math.max(72, fromRect.top) : toRect.top;
+    flyer.style.transform = `translate3d(${Math.round(startX)}px, ${Math.round(startY)}px, 0) scale(${reverse ? 0.9 : 1.15})`;
+    flyer.style.opacity = reverse ? "0.95" : "0.9";
+    document.body.appendChild(flyer);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        flyer.style.transform = `translate3d(${Math.round(endX)}px, ${Math.round(endY)}px, 0) scale(${reverse ? 1.05 : 0.85})`;
+        flyer.style.opacity = reverse ? "0" : "1";
+      });
+    });
+
+    window.setTimeout(() => {
+      flyer.remove();
+      onDone();
+    }, 430);
+  };
 
   const layoutSectionMarkers = () => {
     const docHeight = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     for (const item of sectionButtons) {
       const top = item.target.getBoundingClientRect().top + window.scrollY;
-      const pct = Math.min(97, Math.max(2, (top / docHeight) * 100));
+      const pct = Math.min(97, Math.max(3, (top / docHeight) * 100));
       item.btn.style.top = `${pct}%`;
     }
   };
@@ -290,6 +327,20 @@ renderTerminal("linux");
     });
     sectionButtons.forEach((item, idx) => {
       item.btn.classList.toggle("active", idx === activeIndex);
+      const srcRect = item.sourceEl.getBoundingClientRect();
+      const shouldDock = srcRect.bottom < 86;
+      if (shouldDock !== item.docked) {
+        item.docked = shouldDock;
+        const btnRect = item.btn.getBoundingClientRect();
+        if (shouldDock) {
+          spawnFlyer(item.text, srcRect, btnRect, false, () => {
+            if (item.docked) item.btn.classList.add("docked");
+          });
+        } else {
+          item.btn.classList.remove("docked");
+          spawnFlyer(item.text, srcRect, btnRect, true, () => {});
+        }
+      }
     });
   };
 

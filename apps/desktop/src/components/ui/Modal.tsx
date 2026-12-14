@@ -13,6 +13,7 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  bodyClassName?: string;
 }
 
 export function Modal({
@@ -23,6 +24,7 @@ export function Modal({
   children,
   footer,
   className,
+  bodyClassName,
 }: ModalProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -51,7 +53,7 @@ export function Modal({
               </Button>
             </Dialog.Close>
           </div>
-          <div className="mt-4">{children}</div>
+          <div className={bodyClassName ?? "mt-4"}>{children}</div>
           {footer && <div className="mt-5 flex items-center justify-end gap-2">{footer}</div>}
         </Dialog.Content>
       </Dialog.Portal>

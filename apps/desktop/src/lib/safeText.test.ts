@@ -71,4 +71,21 @@ describe("Phase 15 rich Markdown, spoilers, code highlight, and custom emojis", 
       "https://example.com/a",
     ]);
   });
+
+  it("parses single-line codeblocks and malformed fences without hanging", () => {
+    const single = parseRichMessage("```hello```");
+    expect(single).toEqual([{ type: "code_block", language: "", code: "hello" }]);
+
+    const withLang = parseRichMessage("```rs let x = 1;```");
+    expect(withLang).toEqual([{ type: "code_block", language: "rs", code: "let x = 1;" }]);
+
+    const unclosedWithSpaces = parseRichMessage("```foo bar");
+    expect(unclosedWithSpaces.length).toBe(1);
+
+    const emptyHeading = parseRichMessage("# ");
+    expect(emptyHeading.length).toBe(1);
+
+    const underline = parseInlineRichNodes("__underlined__");
+    expect(underline[0]).toMatchObject({ type: "underline" });
+  });
 });

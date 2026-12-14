@@ -5,7 +5,7 @@
 
 /* PROJECT */
   Name: Vox
-  Version: 0.4.0
+  Version: 0.4.1
   License: MIT
   Repositories:
     - https://github.com/JustyPixels/Vox

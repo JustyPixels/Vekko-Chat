@@ -466,9 +466,10 @@ export function SettingsModal() {
       }}
       title="Vox Settings"
       description="Customize appearance, animations, profile style, voice, and desktop behavior"
-      className="max-w-4xl"
+      className="w-[860px] max-w-[calc(100vw-2rem)] h-[620px] max-h-[85vh] flex flex-col overflow-hidden"
+      bodyClassName="mt-4 flex-1 min-h-0 flex flex-col overflow-hidden"
     >
-      <div className="flex flex-col sm:flex-row gap-5 min-h-[420px]">
+      <div className="flex flex-1 min-h-0 flex-col sm:flex-row gap-5 overflow-hidden">
         {/* Category Rail */}
         <SlidingTabs
           aria-label="Settings Categories"
@@ -492,7 +493,7 @@ export function SettingsModal() {
         />
 
         {/* Settings Panel */}
-        <div className="flex-1 min-w-0 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-2 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
           {settingsTab === "appearance" && (
             <div className="space-y-4">
               <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">

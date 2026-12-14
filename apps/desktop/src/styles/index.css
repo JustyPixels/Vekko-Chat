@@ -30,30 +30,6 @@
     font-size: 17.5px;
   }
 
-  html[data-accent-preset="emerald"] {
-    --vox-accent: #10b981;
-    --vox-accent-hover: #34d399;
-    --vox-accent-subtle: rgba(16, 185, 129, 0.16);
-  }
-
-  html[data-accent-preset="amber"] {
-    --vox-accent: #f59e0b;
-    --vox-accent-hover: #fbbf24;
-    --vox-accent-subtle: rgba(245, 158, 11, 0.16);
-  }
-
-  html[data-accent-preset="rose"] {
-    --vox-accent: #f43f5e;
-    --vox-accent-hover: #fb7185;
-    --vox-accent-subtle: rgba(244, 63, 94, 0.16);
-  }
-
-  html[data-accent-preset="cyan"] {
-    --vox-accent: #06b6d4;
-    --vox-accent-hover: #22d3ee;
-    --vox-accent-subtle: rgba(6, 182, 212, 0.16);
-  }
-
   *:focus-visible {
     outline: 2px solid var(--vox-accent);
     outline-offset: 2px;
@@ -213,7 +189,7 @@
     opacity 150ms ease;
 }
 
-[data-anim-tab-slider="true"] .vox-water-pill[data-splashing="true"] {
+[data-anim-tab-slider="true"] .vox-water-pill-inner[data-splashing="true"] {
   animation: vox-water-ripple 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
