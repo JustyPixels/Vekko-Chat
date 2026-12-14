@@ -52,6 +52,7 @@ interface AuthState {
     tag?: string;
     display_name?: string;
     bio?: string;
+    profile_style?: import("../lib/ipc").ProfileStyleDto;
     status?: string;
     custom_status?: string;
   }) => Promise<UserProfile>;

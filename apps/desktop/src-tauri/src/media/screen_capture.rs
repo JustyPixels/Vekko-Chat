@@ -137,6 +137,7 @@ mod win_capture {
     use super::ScreenSourceDto;
     use crate::media::{
         app_audio::start_loopback_audio,
+        capture_border::spawn_capture_border,
         wgc_capture::{WgcTarget, run_wgc_capture},
     };
     use windows_core::BOOL;
@@ -536,6 +537,7 @@ mod win_capture {
                 .ok_or_else(|| String::from("Selected display not found"))?;
 
             let stop_video = Arc::clone(&stop);
+            spawn_capture_border(WgcTarget::Monitor(mon.hmon), Arc::clone(&stop));
             std::thread::Builder::new()
                 .name(String::from("vox-screen-video"))
                 .spawn(move || {
@@ -606,6 +608,7 @@ mod win_capture {
             target_pid = Some(pid_val);
 
             let stop_video = Arc::clone(&stop);
+            spawn_capture_border(WgcTarget::Window(hwnd_val), Arc::clone(&stop));
             std::thread::Builder::new()
                 .name(String::from("vox-window-video"))
                 .spawn(move || {

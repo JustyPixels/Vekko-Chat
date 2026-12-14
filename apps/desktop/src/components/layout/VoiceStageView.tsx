@@ -15,9 +15,10 @@ import {
 import { isTauriRuntime } from "../../lib/ipc";
 import type { SfuVideoTrackInfo } from "../../lib/sfuClient";
 import { useAuthStore } from "../../stores/authStore";
+import { useCommunityStore } from "../../stores/communityStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
-import { Avatar, VoiceControls } from "../ui";
+import { Avatar, Button, VoiceControls } from "../ui";
 import { ScreenShareModal } from "./ScreenShareModal";
 
 function TrackVideo({
@@ -339,11 +340,22 @@ function ScreenTile({
   );
 }
 
-export function VoiceStageView({ channelName }: { channelName: string }) {
+export function VoiceStageView({
+  channelName,
+  channelId,
+  communityName,
+}: {
+  channelName: string;
+  channelId?: string;
+  communityName?: string;
+}) {
   const { user } = useAuthStore();
+  const { detailsById } = useCommunityStore();
   const {
     currentUser,
+    activeScope,
     voiceSession,
+    selectChannel,
     leaveVoiceChannel: leavePreviewVoice,
     toggleMute: togglePreviewMute,
     toggleDeafen: togglePreviewDeafen,
@@ -370,11 +382,20 @@ export function VoiceStageView({ channelName }: { channelName: string }) {
     toggleDeafen: toggleLiveDeafen,
     toggleCamera: toggleLiveCamera,
     toggleScreenShare: toggleLiveScreenShare,
+    joinVoiceChannel: joinLiveChannel,
     startNativeScreenShareWithSelection,
     stopScreenShare,
     leaveVoiceChannel: leaveLiveChannel,
     hangupCall,
   } = useVoiceStore();
+
+  const switchToFirstTextChannel = () => {
+    const details = detailsById[activeScope];
+    const firstText = details?.channels.find((c) => c.kind === "text");
+    if (firstText) {
+      selectChannel(firstText.id);
+    }
+  };
 
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
   const [spotlightKey, setSpotlightKey] = useState<string | null>(null);
@@ -498,7 +519,7 @@ export function VoiceStageView({ channelName }: { channelName: string }) {
             onToggleScreenShare={handleScreenShareButton}
             onDisconnect={() => {
               if (sfuSession?.mode === "channel") {
-                void leaveLiveChannel();
+                void leaveLiveChannel().then(switchToFirstTextChannel);
               } else {
                 void hangupCall();
               }
@@ -515,6 +536,58 @@ export function VoiceStageView({ channelName }: { channelName: string }) {
             await startNativeScreenShareWithSelection(sel);
           }}
         />
+      </div>
+    );
+  }
+
+  if (user) {
+    const lobbyParticipants = channelId ? (voiceChannelStates[channelId]?.participants ?? []) : [];
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center bg-[var(--vox-bg-surface)] p-6">
+        <div className="w-full max-w-md rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-6 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]">
+            <Volume2 className="h-6 w-6" />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-[var(--vox-text-primary)]">
+              {channelName}
+            </h2>
+            <p className="mt-1 text-xs text-[var(--vox-text-secondary)]">
+              {lobbyParticipants.length > 0
+                ? `${lobbyParticipants.length} member${lobbyParticipants.length === 1 ? "" : "s"} currently in this voice channel`
+                : "No one is currently in this voice channel."}
+            </p>
+          </div>
+          {lobbyParticipants.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {lobbyParticipants.map((p) => (
+                <div
+                  key={p.user_id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] px-2.5 py-1 text-xs"
+                >
+                  <Avatar name={p.display_name} size="xs" />
+                  <span>{p.display_name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-center gap-2 pt-1">
+            {channelId && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  void joinLiveChannel(channelId, channelName, communityName ?? "Community");
+                }}
+              >
+                Join Voice Channel
+              </Button>
+            )}
+            <Button variant="secondary" size="sm" onClick={switchToFirstTextChannel}>
+              Back to Text
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }

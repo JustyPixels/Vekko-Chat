@@ -4,7 +4,7 @@ import { AuthScreen } from "./components/auth/AuthScreen";
 import { AppShell } from "./components/layout/AppShell";
 import { TitleBar } from "./components/layout/TitleBar";
 import { OnboardingWizard } from "./components/onboarding/OnboardingWizard";
-import { Button, LoadingState, VoxTooltipProvider } from "./components/ui";
+import { Button, LoadingState, TextEditContextMenu, VoxTooltipProvider } from "./components/ui";
 import { VoxLogo } from "./components/VoxLogo";
 import {
   formatError,
@@ -15,11 +15,14 @@ import {
   type UpdateCheckResult,
 } from "./lib/ipc";
 import { useAuthStore } from "./stores/authStore";
+import { useThemeStore } from "./stores/themeStore";
 
 type StartupGateState = "checking" | "updating" | "ready";
 
 export function App() {
   const { bootstrapped, wizardCompleted, previewBypass, user, bootstrap } = useAuthStore();
+  const { stepUiZoom, resetUiZoom } = useThemeStore();
+  const [zoomNotice, setZoomNotice] = useState<string | null>(null);
   const [updateGate, setUpdateGate] = useState<StartupGateState>(() =>
     isTauriRuntime() ? "checking" : "ready",
   );
@@ -152,6 +155,35 @@ export function App() {
     }
   }, [updateGate, bootstrap]);
 
+  useEffect(() => {
+    let hideTimer: number | undefined;
+    const showZoom = (val: number) => {
+      setZoomNotice(`${Math.round(val * 100)}%`);
+      if (hideTimer) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => setZoomNotice(null), 1200);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.key === "=" || e.key === "+" || e.code === "NumpadAdd") {
+        e.preventDefault();
+        showZoom(stepUiZoom(0.05));
+      } else if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") {
+        e.preventDefault();
+        showZoom(stepUiZoom(-0.05));
+      } else if (e.key === "0" || e.code === "Numpad0") {
+        e.preventDefault();
+        showZoom(resetUiZoom());
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (hideTimer) window.clearTimeout(hideTimer);
+    };
+  }, [stepUiZoom, resetUiZoom]);
+
   const retryPendingInstall = async () => {
     if (!pendingRelease?.checksums_url) {
       void runStartupUpdate();
@@ -243,6 +275,15 @@ export function App() {
         <TitleBar />
         <div className="flex-1 min-h-0 flex overflow-hidden">{renderScreen()}</div>
       </div>
+      {zoomNotice && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-4 right-4 z-[130] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/95 px-3 py-1.5 font-mono text-xs font-semibold text-[var(--vox-text-primary)] shadow-lg backdrop-blur-sm"
+        >
+          Zoom {zoomNotice}
+        </div>
+      )}
+      <TextEditContextMenu />
     </VoxTooltipProvider>
   );
 }

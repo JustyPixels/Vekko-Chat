@@ -27,12 +27,14 @@ import {
 } from "../../lib/communityMedia";
 import { type ChannelDto, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
+import { resolveProfileCardAppearance } from "../../lib/profileStyle";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
 import { useFriendsStore } from "../../stores/friendsStore";
 import { useMessageStore } from "../../stores/messageStore";
 import { useNotificationStore } from "../../stores/notificationStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
 import { CommunitySettingsModal } from "../communities/CommunitySettingsModal";
@@ -52,11 +54,11 @@ import {
 } from "../ui";
 import { ConnectionStatusDock } from "./ConnectionStatusDock";
 
-const STATUS_OPTIONS: { value: PresenceStatus; label: string }[] = [
-  { value: "online", label: "Online" },
-  { value: "idle", label: "Idle" },
-  { value: "dnd", label: "Do Not Disturb" },
-  { value: "offline", label: "Invisible" },
+const STATUS_OPTIONS: { value: PresenceStatus; label: string; dotClass: string }[] = [
+  { value: "online", label: "Online", dotClass: "bg-emerald-500 ring-emerald-500/30" },
+  { value: "idle", label: "Idle", dotClass: "bg-amber-500 ring-amber-500/30" },
+  { value: "dnd", label: "Do Not Disturb", dotClass: "bg-rose-500 ring-rose-500/30" },
+  { value: "offline", label: "Invisible", dotClass: "bg-slate-500 ring-slate-500/30" },
 ];
 
 export function Sidebar() {
@@ -101,6 +103,7 @@ export function Sidebar() {
     toggleDeafen: toggleLiveDeafen,
   } = useVoiceStore();
 
+  const { sidebarWidth } = useThemeStore();
   const [textOpen, setTextOpen] = useState(true);
   const [newDmUsername, setNewDmUsername] = useState("");
   const [openingDm, setOpeningDm] = useState(false);
@@ -109,8 +112,6 @@ export function Sidebar() {
   const [communityInfoOpen, setCommunityInfoOpen] = useState(false);
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [customStatusOpen, setCustomStatusOpen] = useState(false);
-  const [customStatusDraft, setCustomStatusDraft] = useState("");
   const [profilePopupOpen, setProfilePopupOpen] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const [draggedChannelId, setDraggedChannelId] = useState<string | null>(null);
@@ -291,11 +292,13 @@ export function Sidebar() {
       }
     : currentUser;
   const unreadNotifs = (authUser ? liveNotifItems : notifications).filter((n) => !n.read).length;
+  const myCardAppearance = resolveProfileCardAppearance(authUser?.profile_style);
 
   return (
     <aside
       aria-label="Channel and Direct Message Navigation"
-      className="flex w-60 shrink-0 flex-col border-r border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)]"
+      style={{ width: sidebarWidth }}
+      className="flex shrink-0 flex-col border-r border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)]"
     >
       {/* Header */}
       {activeScope === "home" ? (
@@ -814,9 +817,20 @@ export function Sidebar() {
           <div
             role="dialog"
             aria-label="User profile card"
-            className="vox-animate-view absolute bottom-full left-2 mb-2 w-72 z-40 overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] shadow-[var(--vox-shadow-lg)]"
+            style={myCardAppearance.inlineStyle}
+            className={cn(
+              "vox-animate-view absolute bottom-full left-2 mb-2 w-72 z-40 overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-surface)] shadow-[var(--vox-shadow-lg)]",
+              myCardAppearance.className,
+            )}
           >
-            <div className="relative h-20 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+            {myCardAppearance.overlayGradient && (
+              <div
+                aria-hidden="true"
+                style={{ background: myCardAppearance.overlayGradient }}
+                className="pointer-events-none absolute inset-0 z-0"
+              />
+            )}
+            <div className="relative z-10 h-20 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
               {myBannerUrl && (
                 <img
                   src={myBannerUrl}
@@ -825,7 +839,7 @@ export function Sidebar() {
                 />
               )}
             </div>
-            <div className="px-3.5 pb-3.5 space-y-2.5">
+            <div className="relative z-10 px-3.5 pb-3.5 space-y-2.5">
               <div className="-mt-7 flex items-end justify-between">
                 <div className="rounded-full border-4 border-[var(--vox-bg-surface)] bg-[var(--vox-bg-surface)]">
                   <Avatar
@@ -872,12 +886,6 @@ export function Sidebar() {
                 </div>
               )}
 
-              {effectiveUser.customStatus && (
-                <p className="rounded-[var(--vox-radius-sm)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-xs text-[var(--vox-text-secondary)]">
-                  {effectiveUser.customStatus}
-                </p>
-              )}
-
               <div className="border-t border-[var(--vox-border-subtle)] pt-2 space-y-1.5">
                 <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">Status</p>
                 <div className="grid grid-cols-2 gap-1">
@@ -893,30 +901,20 @@ export function Sidebar() {
                         }
                       }}
                       className={cn(
-                        "rounded-[var(--vox-radius-sm)] px-2 py-1 text-left text-[11px] font-medium transition-colors cursor-pointer",
+                        "flex items-center gap-2 rounded-[var(--vox-radius-sm)] px-2 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
                         effectiveUser.status === opt.value
                           ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
                           : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
                       )}
                     >
-                      {opt.label}
+                      <span
+                        aria-hidden="true"
+                        className={cn("h-2.5 w-2.5 shrink-0 rounded-full ring-2", opt.dotClass)}
+                      />
+                      <span className="truncate">{opt.label}</span>
                     </button>
                   ))}
                 </div>
-                {authUser && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="w-full justify-start text-xs"
-                    onClick={() => {
-                      setProfilePopupOpen(false);
-                      setCustomStatusDraft(authUser.custom_status ?? "");
-                      setCustomStatusOpen(true);
-                    }}
-                  >
-                    Set Custom Status...
-                  </Button>
-                )}
               </div>
             </div>
           </div>
@@ -940,8 +938,7 @@ export function Sidebar() {
               {effectiveUser.displayName}
             </p>
             <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
-              {effectiveUser.customStatus ??
-                (authUser?.tag ? `${authUser.username}#${authUser.tag}` : effectiveUser.status)}
+              {authUser?.tag ? `${authUser.username}#${authUser.tag}` : effectiveUser.status}
             </p>
           </div>
         </button>
@@ -995,6 +992,7 @@ export function Sidebar() {
             <Button
               variant="icon"
               aria-label="Open Settings"
+              className="vox-icon-spin-hover"
               onClick={() => openSettings("appearance")}
             >
               <Settings className="h-4 w-4" />
@@ -1026,39 +1024,6 @@ export function Sidebar() {
         confirmLabel="Go Home"
         onConfirm={() => selectHome("friends")}
       />
-      <Modal
-        open={customStatusOpen}
-        onOpenChange={setCustomStatusOpen}
-        title="Custom Status"
-        description="Set a short status message visible to friends and community members."
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void updateMyProfile({ custom_status: customStatusDraft.trim() })
-              .then(() => setCustomStatusOpen(false))
-              .catch(() => {});
-          }}
-          className="space-y-3"
-        >
-          <input
-            type="text"
-            value={customStatusDraft}
-            onChange={(e) => setCustomStatusDraft(e.target.value)}
-            maxLength={128}
-            placeholder="What are you up to?"
-            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-3 py-2 text-sm text-[var(--vox-text-primary)] outline-none focus:border-[var(--vox-accent)]"
-          />
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setCustomStatusOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary">
-              Save
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {serverDetails && (
         <CommunitySettingsModal

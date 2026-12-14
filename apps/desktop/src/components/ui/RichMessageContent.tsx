@@ -96,6 +96,12 @@ function renderInlineNodes(
             {renderInlineNodes(node.children, communityId, key)}
           </em>
         );
+      case "underline":
+        return (
+          <u key={key} className="underline underline-offset-2">
+            {renderInlineNodes(node.children, communityId, key)}
+          </u>
+        );
       case "strike":
         return (
           <del key={key} className="line-through opacity-75">

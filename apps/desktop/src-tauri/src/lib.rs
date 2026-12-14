@@ -137,6 +137,11 @@ pub fn run() {
                     };
                     unsafe {
                         if let Ok(core) = platform_webview.controller().CoreWebView2() {
+                            if let Ok(settings) = core.Settings() {
+                                let _ = settings.SetAreDefaultContextMenusEnabled(false);
+                                let _ = settings.SetIsStatusBarEnabled(false);
+                                let _ = settings.SetIsZoomControlEnabled(false);
+                            }
                             let mut token = 0i64;
                             let handler = PermissionRequestedEventHandler::create(Box::new(
                                 |_sender, args| {
@@ -282,7 +287,9 @@ pub fn run() {
             commands::voice_teardown_p2p,
             commands::attachment_upload,
             commands::attachment_fetch_inline,
+            commands::attachment_fetch_media_bytes,
             commands::attachment_download,
+            commands::gifs_search,
             commands::notifications_get_preferences,
             commands::notifications_update_preferences,
             commands::notifications_send_os,

@@ -113,6 +113,7 @@ export type InlineRichNode =
   | { type: "link"; href: string; label: string }
   | { type: "bold"; children: InlineRichNode[] }
   | { type: "italic"; children: InlineRichNode[] }
+  | { type: "underline"; children: InlineRichNode[] }
   | { type: "strike"; children: InlineRichNode[] }
   | { type: "spoiler"; children: InlineRichNode[] }
   | { type: "mention"; text: string }
@@ -225,6 +226,19 @@ export function parseInlineRichNodes(input: string, depth = 0): InlineRichNode[]
       if (close > idx + 2) {
         out.push({
           type: "bold",
+          children: parseInlineRichNodes(input.slice(idx + 2, close), depth + 1),
+        });
+        idx = close + 2;
+        continue;
+      }
+    }
+
+    // 4b. Underline: __...__
+    if (input.startsWith("__", idx)) {
+      const close = input.indexOf("__", idx + 2);
+      if (close > idx + 2) {
+        out.push({
+          type: "underline",
           children: parseInlineRichNodes(input.slice(idx + 2, close), depth + 1),
         });
         idx = close + 2;

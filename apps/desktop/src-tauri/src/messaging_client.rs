@@ -1,8 +1,9 @@
 use uuid::Uuid;
 use vox_protocol::{
     ApiErrorEnvelope, AttachmentDto, CommunityEmojiDto, CreateMessageRequest, DmThreadDto,
-    EditMessageRequest, LinkEmbedDto, MarkReadRequest, MessageDto, MessagePageResponse,
-    MessageSearchResponse, NotificationPreferencesDto, OpenDmRequest, ReadStateDto, ThreadResponse,
+    EditMessageRequest, GifSearchResponse, LinkEmbedDto, MarkReadRequest, MessageDto,
+    MessagePageResponse, MessageSearchResponse, NotificationPreferencesDto, OpenDmRequest,
+    ReadStateDto, ThreadResponse,
 };
 
 use crate::auth_client::AuthHttpClient;
@@ -638,5 +639,41 @@ impl AuthHttpClient {
             .map_err(|e| format!("Failed reading embed image bytes: {e}"))?
             .to_vec();
         Ok((mime_type, bytes))
+    }
+
+    pub async fn search_gifs(
+        &self,
+        base_url: &str,
+        access_token: &str,
+        query: Option<&str>,
+    ) -> Result<GifSearchResponse, String> {
+        let endpoint = match query.map(str::trim).filter(|q| !q.is_empty()) {
+            Some(q) => {
+                let mut url = reqwest::Url::parse(&format!("{base_url}/api/v1/gifs/search"))
+                    .map_err(|e| format!("Invalid GIF search URL: {e}"))?;
+                url.query_pairs_mut().append_pair("q", q);
+                url.to_string()
+            }
+            None => format!("{base_url}/api/v1/gifs/trending"),
+        };
+        let resp = self
+            .http
+            .get(endpoint)
+            .bearer_auth(access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Failed fetching GIFs: {e}"))?;
+        let status = resp.status();
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("Failed reading GIFs response: {e}"))?;
+        if status.is_success() {
+            serde_json::from_slice(&body).map_err(|e| format!("Invalid GIFs response: {e}"))
+        } else if let Ok(err) = serde_json::from_slice::<ApiErrorEnvelope>(&body) {
+            Err(err.error.message)
+        } else {
+            Err(format!("GIF search failed with HTTP {status}"))
+        }
     }
 }

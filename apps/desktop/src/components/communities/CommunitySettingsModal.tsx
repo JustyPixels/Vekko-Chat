@@ -17,7 +17,6 @@ import {
   Volume2,
 } from "lucide-react";
 
-import { cn } from "../../lib/cn";
 import { useCommunityMediaUrl } from "../../lib/communityMedia";
 import { type CommunityDetails, formatError, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle } from "../../lib/profileMedia";
@@ -25,7 +24,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
 import { useEmojiStore } from "../../stores/emojiStore";
 import { useUiStore } from "../../stores/uiStore";
-import { Button, ConfirmDialog, Input, Modal, Switch } from "../ui";
+import { Button, ConfirmDialog, Input, Modal, SlidingTabs, Switch } from "../ui";
 
 type CommunityTab =
   "overview" | "channels" | "roles" | "members" | "bans" | "audit" | "emojis" | "invites";
@@ -48,19 +47,98 @@ const TIMEOUT_OPTIONS: { value: number; label: string }[] = [
   { value: 86400, label: "1d" },
 ];
 
-const PERMISSION_FLAGS: { bit: number; label: string }[] = [
-  { bit: VOX_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
-  { bit: VOX_PERMISSIONS.MANAGE_CHANNELS, label: "Manage Channels" },
-  { bit: VOX_PERMISSIONS.MANAGE_ROLES, label: "Manage Roles" },
-  { bit: VOX_PERMISSIONS.MANAGE_MEMBERS, label: "Manage Members (Kick)" },
-  { bit: VOX_PERMISSIONS.CREATE_INVITE, label: "Create Invites" },
-  { bit: VOX_PERMISSIONS.SEND_MESSAGES, label: "Send Messages" },
-  { bit: VOX_PERMISSIONS.ATTACH_FILES, label: "Attach Files" },
-  { bit: VOX_PERMISSIONS.CONNECT_VOICE, label: "Connect to Voice" },
-  { bit: VOX_PERMISSIONS.SPEAK, label: "Speak in Voice" },
-  { bit: VOX_PERMISSIONS.SHARE_SCREEN, label: "Share Screen" },
-  { bit: VOX_PERMISSIONS.USE_CAMERA, label: "Use Camera" },
+const PERMISSION_GROUPS: {
+  group: string;
+  flags: { bit: number; label: string }[];
+}[] = [
+  {
+    group: "General",
+    flags: [
+      { bit: VOX_PERMISSIONS.ADMINISTRATOR, label: "Administrator" },
+      { bit: VOX_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
+      { bit: VOX_PERMISSIONS.MANAGE_CHANNELS, label: "Manage Channels" },
+      { bit: VOX_PERMISSIONS.MANAGE_ROLES, label: "Manage Roles" },
+      { bit: VOX_PERMISSIONS.MANAGE_EMOJIS, label: "Manage Emojis" },
+      { bit: VOX_PERMISSIONS.VIEW_AUDIT_LOG, label: "View Audit Log" },
+      { bit: VOX_PERMISSIONS.CREATE_INVITE, label: "Create Invites" },
+    ],
+  },
+  {
+    group: "Moderation",
+    flags: [
+      { bit: VOX_PERMISSIONS.KICK_MEMBERS, label: "Kick Members" },
+      { bit: VOX_PERMISSIONS.BAN_MEMBERS, label: "Ban Members" },
+      { bit: VOX_PERMISSIONS.MODERATE_MEMBERS, label: "Timeout Members" },
+      { bit: VOX_PERMISSIONS.MANAGE_MEMBERS, label: "Manage Members" },
+      { bit: VOX_PERMISSIONS.MANAGE_NICKNAMES, label: "Manage Nicknames" },
+      { bit: VOX_PERMISSIONS.CHANGE_NICKNAME, label: "Change Own Nickname" },
+    ],
+  },
+  {
+    group: "Text & Chat",
+    flags: [
+      { bit: VOX_PERMISSIONS.SEND_MESSAGES, label: "Send Messages" },
+      { bit: VOX_PERMISSIONS.READ_MESSAGE_HISTORY, label: "Read Message History" },
+      { bit: VOX_PERMISSIONS.EMBED_LINKS, label: "Embed Links" },
+      { bit: VOX_PERMISSIONS.ATTACH_FILES, label: "Attach Files" },
+      { bit: VOX_PERMISSIONS.ADD_REACTIONS, label: "Add Reactions" },
+      { bit: VOX_PERMISSIONS.EDIT_OWN_MESSAGES, label: "Edit Own Messages" },
+      { bit: VOX_PERMISSIONS.DELETE_MESSAGES, label: "Delete Messages" },
+      { bit: VOX_PERMISSIONS.MANAGE_MESSAGES, label: "Manage / Pin Messages" },
+      { bit: VOX_PERMISSIONS.MENTION_EVERYONE, label: "Mention @everyone" },
+    ],
+  },
+  {
+    group: "Voice & Video",
+    flags: [
+      { bit: VOX_PERMISSIONS.CONNECT_VOICE, label: "Connect to Voice" },
+      { bit: VOX_PERMISSIONS.SPEAK, label: "Speak in Voice" },
+      { bit: VOX_PERMISSIONS.SHARE_SCREEN, label: "Share Screen" },
+      { bit: VOX_PERMISSIONS.USE_CAMERA, label: "Use Camera" },
+      { bit: VOX_PERMISSIONS.PRIORITY_SPEAKER, label: "Priority Speaker" },
+      { bit: VOX_PERMISSIONS.MUTE_MEMBERS, label: "Mute Voice Members" },
+      { bit: VOX_PERMISSIONS.DEAFEN_MEMBERS, label: "Deafen Voice Members" },
+      { bit: VOX_PERMISSIONS.MOVE_MEMBERS, label: "Move Voice Members" },
+    ],
+  },
 ];
+
+function PermissionMatrix({
+  mask,
+  onChange,
+}: {
+  mask: number;
+  onChange: (nextMask: number) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      {PERMISSION_GROUPS.map((grp) => (
+        <div key={grp.group} className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
+            {grp.group}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+            {grp.flags.map((flag) => {
+              const enabled = (mask & flag.bit) === flag.bit;
+              return (
+                <label
+                  key={flag.bit}
+                  className="flex items-center justify-between gap-2 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)]/50 px-2.5 py-1.5 cursor-pointer"
+                >
+                  <span className="truncate">{flag.label}</span>
+                  <Switch
+                    checked={enabled}
+                    onCheckedChange={(on) => onChange(on ? mask | flag.bit : mask & ~flag.bit)}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function CommunitySettingsModal({
   open,
@@ -135,6 +213,43 @@ export function CommunitySettingsModal({
 
   const perms = details.community.my_permissions;
   const isOwner = user?.id === details.community.owner_id;
+  const canManageServer = hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER);
+  const canManageChannels = hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS);
+  const canManageRoles = hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES);
+  const canKick =
+    hasPermission(perms, VOX_PERMISSIONS.KICK_MEMBERS) ||
+    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+  const canBan =
+    hasPermission(perms, VOX_PERMISSIONS.BAN_MEMBERS) ||
+    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+  const canTimeout =
+    hasPermission(perms, VOX_PERMISSIONS.MODERATE_MEMBERS) ||
+    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+  const canAudit =
+    hasPermission(perms, VOX_PERMISSIONS.VIEW_AUDIT_LOG) ||
+    canManageServer ||
+    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+  const canEmojis = hasPermission(perms, VOX_PERMISSIONS.MANAGE_EMOJIS) || canManageServer;
+  const canInvites = hasPermission(perms, VOX_PERMISSIONS.CREATE_INVITE) || canManageServer;
+
+  const permittedTabs: { id: CommunityTab; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    ...(canManageChannels ? ([{ id: "channels", label: "Channels" }] as const) : []),
+    ...(canManageRoles ? ([{ id: "roles", label: "Roles & RBAC" }] as const) : []),
+    ...(canManageRoles || canKick || canBan || canTimeout
+      ? ([{ id: "members", label: "Members" }] as const)
+      : []),
+    ...(canBan ? ([{ id: "bans", label: "Bans" }] as const) : []),
+    ...(canAudit ? ([{ id: "audit", label: "Audit Log" }] as const) : []),
+    ...(canEmojis ? ([{ id: "emojis", label: "Emojis" }] as const) : []),
+    ...(canInvites ? ([{ id: "invites", label: "Invites" }] as const) : []),
+  ];
+
+  useEffect(() => {
+    if (!permittedTabs.some((t) => t.id === tab)) {
+      setTab("overview");
+    }
+  }, [tab, perms]); // eslint-disable-line react-hooks/exhaustive-deps
   const invites = invitesByCommunity[details.community.id] ?? [];
   const bans = bansByCommunity[details.community.id] ?? [];
   const auditLogs = auditLogsByCommunity[details.community.id] ?? [];
@@ -275,42 +390,17 @@ export function CommunitySettingsModal({
       )}
 
       <div className="flex flex-col sm:flex-row gap-5 min-h-[360px]">
-        <nav className="flex sm:flex-col gap-1 sm:w-44 shrink-0 overflow-x-auto">
-          {(
-            [
-              { id: "overview", label: "Overview" },
-              { id: "channels", label: "Channels" },
-              { id: "roles", label: "Roles & RBAC" },
-              { id: "members", label: "Members" },
-              ...(hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS)
-                ? ([{ id: "bans", label: "Bans" }] as const)
-                : []),
-              ...(hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) ||
-              hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS)
-                ? ([{ id: "audit", label: "Audit Log" }] as const)
-                : []),
-              { id: "emojis", label: "Emojis" },
-              { id: "invites", label: "Invites" },
-            ] satisfies { id: CommunityTab; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setError(null);
-                setTab(item.id);
-              }}
-              className={cn(
-                "rounded-[var(--vox-radius-sm)] px-3 py-2 text-left text-xs font-medium cursor-pointer transition-colors",
-                tab === item.id
-                  ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
-                  : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        <SlidingTabs
+          aria-label="Community settings sections"
+          orientation="vertical"
+          items={permittedTabs}
+          value={tab}
+          onChange={(next) => {
+            setError(null);
+            setTab(next);
+          }}
+          className="sm:w-44 shrink-0 overflow-x-auto"
+        />
 
         <div className="flex-1 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-4">
           {tab === "overview" && (
@@ -471,14 +561,21 @@ export function CommunitySettingsModal({
                     }}
                     className="flex gap-2 items-end"
                   >
-                    <Input
-                      label="New Category"
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder="Community"
-                    />
-                    <Button type="submit" variant="secondary" size="sm">
-                      <FolderPlus className="h-3.5 w-3.5" />
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        label="New Category"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="Community"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 shrink-0 whitespace-nowrap"
+                    >
+                      <FolderPlus className="h-3.5 w-3.5 shrink-0" />
                       <span>Add Category</span>
                     </Button>
                   </form>
@@ -665,25 +762,7 @@ export function CommunitySettingsModal({
                       Create Role
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {PERMISSION_FLAGS.map((flag) => {
-                      const enabled = (newRolePerms & flag.bit) === flag.bit;
-                      return (
-                        <label
-                          key={flag.bit}
-                          className="flex items-center justify-between rounded border border-[var(--vox-border-subtle)] px-2.5 py-1.5"
-                        >
-                          <span>{flag.label}</span>
-                          <Switch
-                            checked={enabled}
-                            onCheckedChange={(on) =>
-                              setNewRolePerms((prev) => (on ? prev | flag.bit : prev & ~flag.bit))
-                            }
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <PermissionMatrix mask={newRolePerms} onChange={setNewRolePerms} />
                 </form>
               )}
 
@@ -736,27 +815,10 @@ export function CommunitySettingsModal({
                       </div>
                       {isEditing && canManageRoles && (
                         <div className="space-y-2 border-t border-[var(--vox-border-subtle)] pt-2">
-                          <div className="grid grid-cols-2 gap-2">
-                            {PERMISSION_FLAGS.map((flag) => {
-                              const enabled = (editingRolePerms & flag.bit) === flag.bit;
-                              return (
-                                <label
-                                  key={flag.bit}
-                                  className="flex items-center justify-between rounded border border-[var(--vox-border-subtle)] px-2.5 py-1.5"
-                                >
-                                  <span>{flag.label}</span>
-                                  <Switch
-                                    checked={enabled}
-                                    onCheckedChange={(on) =>
-                                      setEditingRolePerms((prev) =>
-                                        on ? prev | flag.bit : prev & ~flag.bit,
-                                      )
-                                    }
-                                  />
-                                </label>
-                              );
-                            })}
-                          </div>
+                          <PermissionMatrix
+                            mask={editingRolePerms}
+                            onChange={setEditingRolePerms}
+                          />
                           <div className="flex justify-end">
                             <Button
                               variant="primary"

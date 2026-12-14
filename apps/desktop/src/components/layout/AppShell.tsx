@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import {
   desktopUpdateTaskbarControls,
@@ -18,6 +18,7 @@ import { useEmojiStore } from "../../stores/emojiStore";
 import { useFriendsStore } from "../../stores/friendsStore";
 import { useMessageStore } from "../../stores/messageStore";
 import { useNotificationStore } from "../../stores/notificationStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
 import { AddCommunityModal } from "../communities/AddCommunityModal";
@@ -83,7 +84,52 @@ export function AppShell() {
     selectCommunity,
     selectChannel,
     selectHome,
+    memberListOpen,
+    toggleMemberList,
   } = useUiStore();
+  const { sidebarWidth, memberListWidth, setSidebarWidth, setMemberListWidth } = useThemeStore();
+  const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
+  const memberDragRef = useRef<{ startX: number; startW: number } | null>(null);
+
+  const startSidebarResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    sidebarDragRef.current = { startX: e.clientX, startW: sidebarWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!sidebarDragRef.current) return;
+      const delta = ev.clientX - sidebarDragRef.current.startX;
+      setSidebarWidth(sidebarDragRef.current.startW + delta);
+    };
+    const onUp = () => {
+      sidebarDragRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const startMemberResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    memberDragRef.current = { startX: e.clientX, startW: memberListWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!memberDragRef.current) return;
+      const next = memberDragRef.current.startW - (ev.clientX - memberDragRef.current.startX);
+      if (next < 130) {
+        if (useUiStore.getState().memberListOpen) {
+          toggleMemberList();
+        }
+      } else {
+        setMemberListWidth(next);
+      }
+    };
+    const onUp = () => {
+      memberDragRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -308,7 +354,13 @@ export function AppShell() {
     }
 
     if (user && sfuSession?.mode === "channel" && channel && channel.id === sfuSession.channelId) {
-      return <VoiceStageView channelName={channel.name} />;
+      return (
+        <VoiceStageView
+          channelName={channel.name}
+          channelId={channel.id}
+          communityName={detailsById[activeScope]?.community.name}
+        />
+      );
     }
 
     if (activeScope === "home") {
@@ -331,7 +383,13 @@ export function AppShell() {
     }
 
     if (channel?.kind === "voice") {
-      return <VoiceStageView channelName={channel.name} />;
+      return (
+        <VoiceStageView
+          channelName={channel.name}
+          channelId={channel.id}
+          communityName={detailsById[activeScope]?.community.name}
+        />
+      );
     }
 
     return (
@@ -346,11 +404,29 @@ export function AppShell() {
     <div className="flex h-full w-full overflow-hidden bg-[var(--vox-bg-canvas)] text-[var(--vox-text-primary)]">
       <ServerRail />
       <Sidebar />
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize channel sidebar"
+        onMouseDown={startSidebarResize}
+        onDoubleClick={() => setSidebarWidth(240)}
+        className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vox-accent)]/60 transition-colors"
+      />
 
       <div className="flex flex-1 flex-col min-w-0">
         <ChannelHeader />
         <div className="flex flex-1 min-h-0">
           {renderMainContent()}
+          {memberListOpen && activeScope !== "home" && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize member list"
+              onMouseDown={startMemberResize}
+              onDoubleClick={() => setMemberListWidth(240)}
+              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vox-accent)]/60 transition-colors"
+            />
+          )}
           <MemberList />
         </div>
       </div>

@@ -1,0 +1,27 @@
+{
+  "name": "Vox",
+  "tagline": "Your community's voice, on hardware you own",
+  "version": "0.4.0",
+  "license": "MIT",
+  "author": {
+    "name": "JustyPixels",
+    "github": "https://github.com/JustyPixels",
+    "support": "https://ko-fi.com/justypixels"
+  },
+  "repositories": {
+    "desktop": "https://github.com/JustyPixels/Vox",
+    "server": "https://github.com/JustyPixels/Vox-Server"
+  },
+  "website": "https://justypixels.github.io/Vox/",
+  "logo": "https://justypixels.github.io/Vox/assets/vox-logo.svg",
+  "stack": [
+    "Rust",
+    "Tauri v2",
+    "React 19",
+    "TypeScript",
+    "PostgreSQL 17",
+    "LiveKit SFU",
+    "Coturn",
+    "Caddy"
+  ]
+}

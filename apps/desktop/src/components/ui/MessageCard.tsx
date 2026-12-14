@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import {
   Copy,
   Download,
+  FileAudio,
   FileText,
+  FileVideo,
   MessageSquare,
   Pencil,
   Pin,
   PinOff,
+  Play,
   Reply,
   SmilePlus,
   Trash2,
@@ -15,7 +18,7 @@ import {
 import { cn } from "../../lib/cn";
 import {
   attachmentDownload,
-  attachmentFetchInline,
+  attachmentFetchMediaBytes,
   type AttachmentDto,
   isTauriRuntime,
 } from "../../lib/ipc";
@@ -34,26 +37,60 @@ function formatFileSize(bytes: number): string {
 }
 
 function AttachmentItem({ att }: { att: AttachmentDto }) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [loadingMedia, setLoadingMedia] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const [dlError, setDlError] = useState<string | null>(null);
 
+  const isAudio = att.mime_type.startsWith("audio/");
+  const isVideo = att.mime_type.startsWith("video/");
+  const isPlayable = att.is_inline_image || isAudio || isVideo;
+  const shouldAutoLoad =
+    att.is_inline_image ||
+    (isAudio && att.size_bytes <= 8 * 1024 * 1024) ||
+    (isVideo && att.size_bytes <= 10 * 1024 * 1024);
+
+  const loadInlineMedia = async (signal: { cancelled: boolean }) => {
+    if (!isTauriRuntime()) return;
+    setLoadingMedia(true);
+    setMediaError(null);
+    try {
+      const bytes = await attachmentFetchMediaBytes(att.id);
+      if (signal.cancelled) return;
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      const url = URL.createObjectURL(new Blob([copy.buffer], { type: att.mime_type }));
+      setMediaUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+    } catch (err) {
+      if (!signal.cancelled) {
+        setMediaError(String(err));
+      }
+    } finally {
+      if (!signal.cancelled) setLoadingMedia(false);
+    }
+  };
+
   useEffect(() => {
-    if (!att.is_inline_image || !isTauriRuntime()) return;
-    let cancelled = false;
-    void attachmentFetchInline(att.id)
-      .then((data) => {
-        if (!cancelled) {
-          setPreviewUrl(`data:${data.mime_type};base64,${data.base64_data}`);
-        }
-      })
-      .catch(() => {});
+    if (!shouldAutoLoad || !isTauriRuntime()) return;
+    const signal = { cancelled: false };
+    void loadInlineMedia(signal);
     return () => {
-      cancelled = true;
+      signal.cancelled = true;
     };
-  }, [att.id, att.is_inline_image]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [att.id, shouldAutoLoad]);
+
+  useEffect(() => {
+    return () => {
+      if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+    };
+  }, [mediaUrl]);
 
   const handleDownload = () => {
     if (!isTauriRuntime() || downloading) return;
@@ -65,9 +102,11 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
       .finally(() => setDownloading(false));
   };
 
+  const MediaIcon = isAudio ? FileAudio : isVideo ? FileVideo : FileText;
+
   return (
     <div className="mt-2 max-w-md rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5">
-      {att.is_inline_image && previewUrl && (
+      {att.is_inline_image && mediaUrl && (
         <>
           <button
             type="button"
@@ -75,23 +114,64 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
             className="mb-2 block overflow-hidden rounded-[var(--vox-radius-sm)] cursor-zoom-in"
           >
             <img
-              src={previewUrl}
+              src={mediaUrl}
               alt={att.original_name}
               className="max-h-64 w-auto rounded-[var(--vox-radius-sm)] object-contain"
             />
           </button>
           <ImageLightbox
             open={lightboxOpen}
-            src={previewUrl}
+            src={mediaUrl}
             alt={att.original_name}
             onClose={() => setLightboxOpen(false)}
             onDownload={handleDownload}
           />
         </>
       )}
+
+      {isAudio && mediaUrl && (
+        <audio
+          controls
+          preload="metadata"
+          src={mediaUrl}
+          className="mb-2 h-9 w-full"
+          aria-label={`Play ${att.original_name}`}
+        />
+      )}
+
+      {isVideo && mediaUrl && (
+        <video
+          controls
+          playsInline
+          preload="metadata"
+          src={mediaUrl}
+          className="mb-2 max-h-72 w-full rounded-[var(--vox-radius-sm)] bg-black"
+          aria-label={`Watch ${att.original_name}`}
+        />
+      )}
+
+      {isPlayable && !mediaUrl && !shouldAutoLoad && isTauriRuntime() && (
+        <div className="mb-2 flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-2">
+          <span className="text-[11px] text-[var(--vox-text-secondary)]">
+            {isVideo ? "Video ready to stream in Vox" : "Audio ready to play in Vox"}
+          </span>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={loadingMedia}
+            onClick={() => void loadInlineMedia({ cancelled: false })}
+          >
+            <Play className="h-3 w-3" />
+            <span>{loadingMedia ? "Loading..." : isVideo ? "Watch" : "Play"}</span>
+          </Button>
+        </div>
+      )}
+
+      {mediaError && <p className="mb-1.5 text-[11px] text-rose-400">{mediaError}</p>}
+
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-[var(--vox-accent)]" />
+          <MediaIcon className="h-4 w-4 shrink-0 text-[var(--vox-accent)]" />
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-[var(--vox-text-primary)]">
               {att.original_name}

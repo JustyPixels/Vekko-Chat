@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { isTauriRuntime, profileGetPublic, type PublicUserProfile } from "../../lib/ipc";
+import {
+  isTauriRuntime,
+  profileGetPublic,
+  type ProfileStyleDto,
+  type PublicUserProfile,
+} from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
+import { resolveProfileCardAppearance } from "../../lib/profileStyle";
 import { Avatar, type PresenceStatus } from "./Avatar";
 import { Modal } from "./Modal";
 
@@ -13,6 +19,7 @@ export interface ProfileCardSubject {
   avatarKey?: string;
   bannerKey?: string;
   bio?: string;
+  profileStyle?: ProfileStyleDto;
   status?: string;
   customStatus?: string | null;
 }
@@ -51,8 +58,9 @@ export function UserProfileModal({
   const avatarKey = freshProfile?.avatar_key ?? subject?.avatarKey;
   const bannerKey = freshProfile?.banner_key ?? subject?.bannerKey;
   const bio = freshProfile?.bio ?? subject?.bio;
+  const profileStyle = freshProfile?.profile_style ?? subject?.profileStyle;
   const status = (freshProfile?.status ?? subject?.status ?? "offline") as PresenceStatus;
-  const customStatus = freshProfile?.custom_status ?? subject?.customStatus;
+  const cardAppearance = resolveProfileCardAppearance(profileStyle);
 
   const bannerUrl = useProfileMediaUrl(userId, "banner", bannerKey);
 
@@ -60,8 +68,18 @@ export function UserProfileModal({
     <Modal open={open} onOpenChange={onOpenChange} title={displayName} className="max-w-md">
       {subject && (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
-            <div className="relative h-28 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+          <div
+            style={cardAppearance.inlineStyle}
+            className={`relative overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)] ${cardAppearance.className}`}
+          >
+            {cardAppearance.overlayGradient && (
+              <div
+                aria-hidden="true"
+                style={{ background: cardAppearance.overlayGradient }}
+                className="pointer-events-none absolute inset-0 z-0"
+              />
+            )}
+            <div className="relative z-10 h-28 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
               {bannerUrl && (
                 <img
                   src={bannerUrl}
@@ -70,7 +88,7 @@ export function UserProfileModal({
                 />
               )}
             </div>
-            <div className="px-4 pb-4">
+            <div className="relative z-10 px-4 pb-4">
               <div className="-mt-8 mb-2 flex items-end justify-between">
                 <div className="rounded-full border-4 border-[var(--vox-bg-elevated)] bg-[var(--vox-bg-elevated)]">
                   <Avatar
@@ -86,11 +104,6 @@ export function UserProfileModal({
               <p className="text-xs font-mono text-[var(--vox-text-muted)]">
                 {formatUserHandle(username, tag)}
               </p>
-              {customStatus && (
-                <p className="mt-2 rounded-[var(--vox-radius-sm)] bg-[var(--vox-bg-canvas)]/70 px-2.5 py-1.5 text-xs text-[var(--vox-text-secondary)]">
-                  {customStatus}
-                </p>
-              )}
               <div className="mt-3 border-t border-[var(--vox-border-subtle)] pt-3">
                 <p className="text-xs font-medium text-[var(--vox-text-muted)]">About Me</p>
                 <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--vox-text-secondary)]">

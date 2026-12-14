@@ -9,6 +9,7 @@ export {
   DropdownMenuSeparator,
 } from "./DropdownMenu";
 export { EmojiGifPicker, type EmojiGifPickerProps } from "./EmojiGifPicker";
+export { FormattingGuidePopover } from "./FormattingGuidePopover";
 export { ImageLightbox, type ImageLightboxProps } from "./ImageLightbox";
 export { Input, type InputProps } from "./Input";
 export { LinkEmbedList } from "./LinkEmbedCard";
@@ -17,8 +18,10 @@ export { ConfirmDialog, Modal, type ConfirmDialogProps, type ModalProps } from "
 export { NotificationBadge } from "./NotificationBadge";
 export { RichMessageContent } from "./RichMessageContent";
 export { ServerIcon, type ServerIconProps } from "./ServerIcon";
+export { SlidingTabs, type SlidingTabItem, type SlidingTabsProps } from "./SlidingTabs";
 export { EmptyState, ErrorState, LoadingState } from "./StateViews";
 export { Switch, type SwitchProps } from "./Switch";
+export { TextEditContextMenu } from "./TextEditContextMenu";
 export { Tooltip, VoxTooltipProvider, type TooltipProps } from "./Tooltip";
 export { type ProfileCardSubject, UserProfileModal } from "./UserProfileModal";
 export { VoiceControls, type VoiceControlsProps } from "./VoiceControls";

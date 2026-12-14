@@ -5,6 +5,7 @@ import {
   Clock,
   FileText,
   Hash,
+  HelpCircle,
   Paperclip,
   RefreshCw,
   SendHorizontal,
@@ -25,7 +26,15 @@ import { useCommunityStore } from "../../stores/communityStore";
 import { useMessageStore } from "../../stores/messageStore";
 import { useThemeStore } from "../../stores/themeStore";
 import { useUiStore } from "../../stores/uiStore";
-import { Button, EmojiGifPicker, EmptyState, ErrorState, LoadingState, MessageCard } from "../ui";
+import {
+  Button,
+  EmojiGifPicker,
+  EmptyState,
+  ErrorState,
+  FormattingGuidePopover,
+  LoadingState,
+  MessageCard,
+} from "../ui";
 import { ThreadPanel } from "./ThreadPanel";
 
 export interface MessageViewProps {
@@ -90,6 +99,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
   const [pendingPreviews, setPendingPreviews] = useState<Record<string, string>>({});
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [formatGuideOpen, setFormatGuideOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedNotice, setCopiedNotice] = useState(false);
   const lastTypingSentRef = useRef<number>(0);
@@ -538,6 +548,18 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
             </div>
           )}
 
+          {formatGuideOpen && (
+            <div className="absolute bottom-16 right-4 z-40">
+              <FormattingGuidePopover
+                onInsert={(snippet) => {
+                  setDraft((prev) => (prev ? `${prev} ${snippet}` : snippet));
+                  composerRef.current?.focus();
+                }}
+                onClose={() => setFormatGuideOpen(false)}
+              />
+            </div>
+          )}
+
           {emojiPickerOpen && (
             <div className="absolute bottom-16 right-4 z-40">
               <EmojiGifPicker
@@ -647,8 +669,26 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               type="button"
               size="sm"
               variant="ghost"
+              aria-label="Chat formatting guide"
+              title="Formatting & Modifiers"
+              className="vox-icon-pop-hover"
+              onClick={() => {
+                setEmojiPickerOpen(false);
+                setFormatGuideOpen((o) => !o);
+              }}
+            >
+              <HelpCircle className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
               aria-label="Open emoji and GIF picker"
-              onClick={() => setEmojiPickerOpen((o) => !o)}
+              className="vox-icon-pop-hover"
+              onClick={() => {
+                setFormatGuideOpen(false);
+                setEmojiPickerOpen((o) => !o);
+              }}
             >
               <Smile className="h-4 w-4" />
             </Button>

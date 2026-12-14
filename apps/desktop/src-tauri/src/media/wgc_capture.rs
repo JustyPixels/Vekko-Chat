@@ -34,23 +34,27 @@ pub fn run_wgc_capture(
     win_wgc::run_wgc_capture_impl(target, target_w, target_h, fps, stop, video_channel)
 }
 
-pub(crate) fn scale_bgra_strided_to_rgb(
+pub(crate) fn scale_bgra_strided_to_rgb_into(
     bgra: &[u8],
     src_w: usize,
     src_h: usize,
     row_pitch: usize,
     dst_w: usize,
     dst_h: usize,
-) -> Vec<u8> {
-    let mut rgb = vec![0u8; dst_w * dst_h * 3];
+    rgb: &mut Vec<u8>,
+) {
+    let needed = dst_w * dst_h * 3;
+    if rgb.len() != needed {
+        rgb.resize(needed, 0);
+    }
     if src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0 || row_pitch < src_w * 4 {
-        return rgb;
+        return;
     }
     let min_required = (src_h - 1)
         .saturating_mul(row_pitch)
         .saturating_add(src_w.saturating_mul(4));
     if bgra.len() < min_required {
-        return rgb;
+        return;
     }
 
     for dy in 0..dst_h {
@@ -66,7 +70,30 @@ pub(crate) fn scale_bgra_strided_to_rgb(
             rgb[di + 2] = bgra[si]; // B
         }
     }
+}
+
+#[cfg(test)]
+pub(crate) fn scale_bgra_strided_to_rgb(
+    bgra: &[u8],
+    src_w: usize,
+    src_h: usize,
+    row_pitch: usize,
+    dst_w: usize,
+    dst_h: usize,
+) -> Vec<u8> {
+    let mut rgb = Vec::new();
+    scale_bgra_strided_to_rgb_into(bgra, src_w, src_h, row_pitch, dst_w, dst_h, &mut rgb);
     rgb
+}
+
+pub(crate) fn frame_fingerprint(rgb: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let step = (rgb.len() / 2048).max(64);
+    for &b in rgb.iter().step_by(step) {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
 }
 
 #[cfg(target_os = "windows")]
@@ -108,7 +135,7 @@ mod win_wgc {
     };
     use windows_core::Interface;
 
-    use super::{WgcTarget, scale_bgra_strided_to_rgb};
+    use super::{WgcTarget, frame_fingerprint, scale_bgra_strided_to_rgb_into};
     use crate::media::screen_capture::encode_jpeg_rgb_public;
 
     struct RoGuard(bool);
@@ -232,13 +259,21 @@ mod win_wgc {
             .CreateCaptureSession(&item)
             .map_err(|e| format!("CreateCaptureSession failed: {e}"))?;
         let _ = session.SetIsCursorCaptureEnabled(true);
-        let _ = session.SetIsBorderRequired(false);
+        if let Err(err) = session.SetIsBorderRequired(false) {
+            tracing::debug!(
+                ?err,
+                "WGC SetIsBorderRequired(false) not supported on this OS build"
+            );
+        }
         session
             .StartCapture()
             .map_err(|e| format!("StartCapture failed: {e}"))?;
 
         let frame_interval = Duration::from_nanos(1_000_000_000 / u64::from(fps.max(5)));
         let mut staging_tex: Option<(u32, u32, ID3D11Texture2D)> = None;
+        let mut rgb_buf = vec![0u8; (target_w as usize) * (target_h as usize) * 3];
+        let mut last_hash: Option<u64> = None;
+        let mut last_sent = Instant::now();
 
         while !stop.load(Ordering::Relaxed) {
             let started = Instant::now();
@@ -293,25 +328,32 @@ mod win_wgc {
                                         mapped.pData.cast::<u8>(),
                                         total_bytes,
                                     );
-                                    let rgb = scale_bgra_strided_to_rgb(
+                                    scale_bgra_strided_to_rgb_into(
                                         bgra,
                                         cw as usize,
                                         ch as usize,
                                         row_pitch,
                                         target_w as usize,
                                         target_h as usize,
+                                        &mut rgb_buf,
                                     );
                                     d3d_context.Unmap(staging, 0);
-                                    if let Some(jpg) = encode_jpeg_rgb_public(
-                                        &rgb,
-                                        target_w as u16,
-                                        target_h as u16,
-                                        80,
-                                    ) && video_channel
-                                        .send(InvokeResponseBody::Raw(jpg))
-                                        .is_err()
+                                    let fp = frame_fingerprint(&rgb_buf);
+                                    let changed = last_hash != Some(fp);
+                                    if (changed || last_sent.elapsed() >= Duration::from_secs(1))
+                                        && let Some(jpg) = encode_jpeg_rgb_public(
+                                            &rgb_buf,
+                                            target_w as u16,
+                                            target_h as u16,
+                                            72,
+                                        )
                                     {
-                                        break;
+                                        last_hash = Some(fp);
+                                        last_sent = Instant::now();
+                                        if video_channel.send(InvokeResponseBody::Raw(jpg)).is_err()
+                                        {
+                                            break;
+                                        }
                                     }
                                 } else {
                                     d3d_context.Unmap(staging, 0);

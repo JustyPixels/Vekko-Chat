@@ -1,5 +1,4 @@
 import { useState } from "react";
-import * as Tabs from "@radix-ui/react-tabs";
 import {
   Check,
   MessageSquare,
@@ -30,6 +29,7 @@ import {
   Modal,
   type PresenceStatus,
   type ProfileCardSubject,
+  SlidingTabs,
   UserProfileModal,
 } from "../ui";
 
@@ -440,58 +440,48 @@ export function FriendsView() {
 
   return (
     <div className="flex flex-1 flex-col min-h-0 bg-[var(--vox-bg-surface)] p-5 gap-4">
-      <Tabs.Root value={friendsTab} onValueChange={(v) => setFriendsTab(v as FriendsTab)}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs.List
-            aria-label="Friends filter tabs"
-            className="inline-flex items-center gap-1 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1"
-          >
-            {TAB_ITEMS.map((tab) => (
-              <Tabs.Trigger
-                key={tab.value}
-                value={tab.value}
-                className={cn(
-                  "rounded-[var(--vox-radius-sm)] px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
-                  friendsTab === tab.value
-                    ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                    : "text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)]",
-                )}
-              >
-                {tab.label}
-                {isLive && tab.value === "pending" && incomingRequests.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-[var(--vox-accent)] px-1.5 py-0.2 text-[10px] text-white">
-                    {incomingRequests.length}
-                  </span>
-                )}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SlidingTabs
+          aria-label="Friends filter tabs"
+          items={TAB_ITEMS.map((tab) => ({
+            id: tab.value,
+            label: tab.label,
+            badge:
+              isLive && tab.value === "pending" && incomingRequests.length > 0 ? (
+                <span className="ml-1 rounded-full bg-[var(--vox-accent)] px-1.5 py-0.2 text-[10px] text-white">
+                  {incomingRequests.length}
+                </span>
+              ) : undefined,
+          }))}
+          value={friendsTab}
+          onChange={setFriendsTab}
+          className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1"
+        />
 
-          <div className="flex items-center gap-2">
-            <div className="w-48">
-              <Input
-                aria-label="Search friends"
-                placeholder="Search friends..."
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                leadingIcon={<Search className="h-3.5 w-3.5" />}
-                className="h-8 text-xs"
-              />
-            </div>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setFeedback(null);
-                setAddFriendOpen(true);
-              }}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>Add Friend</span>
-            </Button>
+        <div className="flex items-center gap-2">
+          <div className="w-48">
+            <Input
+              aria-label="Search friends"
+              placeholder="Search friends..."
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              leadingIcon={<Search className="h-3.5 w-3.5" />}
+              className="h-8 text-xs"
+            />
           </div>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setFeedback(null);
+              setAddFriendOpen(true);
+            }}
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            <span>Add Friend</span>
+          </Button>
         </div>
-      </Tabs.Root>
+      </div>
 
       {actionError && (
         <div className="rounded-[var(--vox-radius-sm)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">

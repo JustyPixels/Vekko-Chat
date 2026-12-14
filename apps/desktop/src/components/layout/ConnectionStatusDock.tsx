@@ -3,6 +3,8 @@ import { AlertTriangle, MonitorOff, PhoneOff, Server, ShieldCheck, Wifi } from "
 
 import { cn } from "../../lib/cn";
 import { useAuthStore } from "../../stores/authStore";
+import { useCommunityStore } from "../../stores/communityStore";
+import { useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
 import { Button, Tooltip } from "../ui";
 
@@ -266,7 +268,13 @@ export function ConnectionStatusDock() {
               onClick={() => {
                 setPopoverOpen(false);
                 if (sfuSession?.mode === "channel") {
-                  void leaveVoiceChannel();
+                  void leaveVoiceChannel().then(() => {
+                    const { activeScope, selectChannel } = useUiStore.getState();
+                    const firstText = useCommunityStore
+                      .getState()
+                      .detailsById[activeScope]?.channels.find((c) => c.kind === "text");
+                    if (firstText) selectChannel(firstText.id);
+                  });
                 } else {
                   void hangupCall();
                 }

@@ -118,7 +118,7 @@ describe("App (Phase 2 UI Foundation)", () => {
     fireEvent.click(screen.getByRole("button", { name: /alabaster light/i }));
     expect(document.documentElement.dataset.theme).toBe("light");
 
-    fireEvent.click(screen.getByRole("button", { name: "Diagnostics" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Diagnostics" }));
     await waitFor(() => {
       expect(screen.getByText("pong")).toBeInTheDocument();
     });

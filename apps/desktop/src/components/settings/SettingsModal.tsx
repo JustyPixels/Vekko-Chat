@@ -9,6 +9,7 @@ import {
   Palette,
   RefreshCw,
   Shield,
+  Sparkles,
   Sun,
   Terminal,
   User,
@@ -31,19 +32,33 @@ import {
   isTauriRuntime,
   listenUpdaterProgress,
   pingRustCore,
+  type ProfileStyleDto,
   type ServerAdminOverviewDto,
   type UpdateCheckResult,
   updaterCheck,
   updaterInstall,
 } from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
+import {
+  PROFILE_ANIMATION_OPTIONS,
+  PROFILE_BORDER_OPTIONS,
+  PROFILE_COLOR_SWATCHES,
+  PROFILE_FONT_OPTIONS,
+  PROFILE_OVERLAY_OPTIONS,
+  resolveProfileCardAppearance,
+} from "../../lib/profileStyle";
 import { playUiClickSound } from "../../lib/sounds";
-import { useThemeStore } from "../../stores/themeStore";
+import {
+  type AccentPreset,
+  type AnimationPrefs,
+  type FontScale,
+  useThemeStore,
+} from "../../stores/themeStore";
 import { useAuthStore } from "../../stores/authStore";
 import { useNotificationStore } from "../../stores/notificationStore";
 import { type RoutingPreference, type SettingsTab, useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
-import { Avatar, Button, Input, Modal, type PresenceStatus, Switch } from "../ui";
+import { Avatar, Button, Input, Modal, type PresenceStatus, SlidingTabs, Switch } from "../ui";
 
 type IpcState =
   | { status: "loading" }
@@ -57,6 +72,7 @@ const SETTINGS_NAV: {
   adminOnly?: boolean;
 }[] = [
   { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "animations", label: "Animations", icon: Sparkles },
   { id: "account", label: "Account & Profile", icon: User },
   { id: "voice", label: "Voice & Video", icon: Volume2 },
   { id: "notifications", label: "Notifications", icon: Bell },
@@ -65,17 +81,87 @@ const SETTINGS_NAV: {
   { id: "diagnostics", label: "Diagnostics", icon: Terminal },
 ];
 
+const ACCENT_PRESETS: { id: AccentPreset; label: string; swatch: string }[] = [
+  { id: "indigo", label: "Vox Indigo", swatch: "#585be8" },
+  { id: "emerald", label: "Emerald", swatch: "#10b981" },
+  { id: "amber", label: "Amber", swatch: "#f59e0b" },
+  { id: "rose", label: "Rose", swatch: "#f43f5e" },
+  { id: "cyan", label: "Cyan", swatch: "#06b6d4" },
+];
+
+const ANIMATION_TOGGLES: {
+  key: keyof AnimationPrefs;
+  title: string;
+  description: string;
+}[] = [
+  {
+    key: "animTabSlider",
+    title: "Sliding Tab Indicator",
+    description: "Fluid gliding pill when switching tabs in Friends, Settings, and Pickers.",
+  },
+  {
+    key: "animSwitches",
+    title: "Switch & Toggle Glide",
+    description: "Springy thumb motion on toggle switches.",
+  },
+  {
+    key: "animIcons",
+    title: "Icon Micro-Animations",
+    description: "Subtle hover rotation and pop on interactive toolbar icons.",
+  },
+  {
+    key: "animModals",
+    title: "Modal & Dialog Transitions",
+    description: "Smooth scale-in and backdrop fade for modals.",
+  },
+  {
+    key: "animMessages",
+    title: "Message & Typing Motion",
+    description: "Slide-in for incoming messages and animated typing indicator dots.",
+  },
+  {
+    key: "animProfileEffects",
+    title: "Custom Profile Effects",
+    description: "Per-user shimmer, ambient glow, and border animations on profile cards.",
+  },
+];
+
 export function SettingsModal() {
   const {
     theme,
     density,
     reducedMotion,
     uiSoundsEnabled,
+    accentPreset,
+    fontScale,
+    timeFormat,
+    uiZoom,
+    animTabSlider,
+    animSwitches,
+    animIcons,
+    animModals,
+    animMessages,
+    animProfileEffects,
     setTheme,
     setDensity,
     setReducedMotion,
     setUiSoundsEnabled,
+    setAccentPreset,
+    setFontScale,
+    setTimeFormat,
+    setUiZoom,
+    resetLayout,
+    setAnimationPref,
   } = useThemeStore();
+  const animPrefs: AnimationPrefs = {
+    animTabSlider,
+    animSwitches,
+    animIcons,
+    animModals,
+    animMessages,
+    animProfileEffects,
+  };
+  const [animPreviewTab, setAnimPreviewTab] = useState<"one" | "two" | "three">("one");
   const {
     settingsOpen,
     settingsTab,
@@ -112,6 +198,7 @@ export function SettingsModal() {
   const [profileUsername, setProfileUsername] = useState(authUser?.username ?? "");
   const [profileTag, setProfileTag] = useState(authUser?.tag ?? "");
   const [profileBio, setProfileBio] = useState(authUser?.bio ?? "");
+  const [profileStyle, setProfileStyle] = useState<ProfileStyleDto>(authUser?.profile_style ?? {});
   const [uploadingMediaKind, setUploadingMediaKind] = useState<"avatar" | "banner" | null>(null);
   const [profileStatusMsg, setProfileStatusMsg] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -310,6 +397,7 @@ export function SettingsModal() {
       setProfileUsername(authUser.username);
       setProfileTag(authUser.tag ?? "");
       setProfileBio(authUser.bio ?? "");
+      setProfileStyle(authUser.profile_style ?? {});
     }
   }, [authUser]);
 
@@ -368,6 +456,8 @@ export function SettingsModal() {
     }
   }, [settingsOpen, settingsTab, authUser, loadDevicesAndSettings, loadNotifPrefs, verifyCoreIpc]);
 
+  const previewCardAppearance = resolveProfileCardAppearance(profileStyle);
+
   return (
     <Modal
       open={settingsOpen}
@@ -375,52 +465,44 @@ export function SettingsModal() {
         if (!open) closeSettings();
       }}
       title="Vox Settings"
-      description="Design system controls, preview preferences, and Rust Core diagnostics"
-      className="max-w-3xl"
+      description="Customize appearance, animations, profile style, voice, and desktop behavior"
+      className="max-w-4xl"
     >
-      <div className="flex flex-col sm:flex-row gap-5 min-h-[380px]">
+      <div className="flex flex-col sm:flex-row gap-5 min-h-[420px]">
         {/* Category Rail */}
-        <nav
+        <SlidingTabs
           aria-label="Settings Categories"
-          className="flex sm:flex-col gap-1 sm:w-48 shrink-0 overflow-x-auto"
-        >
-          {SETTINGS_NAV.filter((item) => !item.adminOnly || authUser?.is_server_admin).map(
+          orientation="vertical"
+          items={SETTINGS_NAV.filter((item) => !item.adminOnly || authUser?.is_server_admin).map(
             (item) => {
               const Icon = item.icon;
-              const active = settingsTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    playUiClickSound();
-                    setSettingsTab(item.id);
-                  }}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                    active
-                      ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
-                      : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)]",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </button>
-              );
+              return {
+                id: item.id,
+                label: item.label,
+                icon: <Icon className="h-4 w-4 shrink-0" />,
+              };
             },
           )}
-        </nav>
+          value={settingsTab}
+          onChange={(tab) => {
+            playUiClickSound();
+            setSettingsTab(tab);
+          }}
+          className="sm:w-48 shrink-0 overflow-x-auto"
+        />
 
         {/* Settings Panel */}
-        <div className="flex-1 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
+        <div className="flex-1 min-w-0 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
           {settingsTab === "appearance" && (
             <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold">Theme</h3>
-                <p className="text-xs text-[var(--vox-text-secondary)]">
-                  Switch between Vox Obsidian (dark) and Alabaster (light).
-                </p>
-                <div className="mt-2.5 flex gap-2">
+              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Theme &amp; Accent</h3>
+                  <p className="text-xs text-[var(--vox-text-secondary)]">
+                    Choose Obsidian Dark or Alabaster Light and customize your accent highlight.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <Button
                     variant={theme === "dark" ? "primary" : "secondary"}
                     size="sm"
@@ -438,49 +520,132 @@ export function SettingsModal() {
                     <span>Alabaster Light</span>
                   </Button>
                 </div>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-semibold">Message Density</h3>
-                <div className="mt-2 flex gap-2">
-                  <Button
-                    variant={density === "comfortable" ? "primary" : "secondary"}
-                    size="sm"
-                    onClick={() => setDensity("comfortable")}
-                  >
-                    Comfortable
-                  </Button>
-                  <Button
-                    variant={density === "compact" ? "primary" : "secondary"}
-                    size="sm"
-                    onClick={() => setDensity("compact")}
-                  >
-                    Compact
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-xs text-[var(--vox-text-muted)] mr-1">Accent:</span>
+                  {ACCENT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setAccentPreset(preset.id)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs cursor-pointer transition-colors",
+                        accentPreset === preset.id
+                          ? "border-[var(--vox-accent)] bg-[var(--vox-accent-subtle)] text-[var(--vox-text-primary)] font-medium"
+                          : "border-[var(--vox-border-subtle)] text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: preset.swatch }}
+                        className="h-2.5 w-2.5 rounded-full"
+                      />
+                      <span>{preset.label}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="space-y-3 border-t border-[var(--vox-border-subtle)] pt-4">
-                <h3 className="text-sm font-semibold">Accessibility &amp; Sound Effects</h3>
-                <div className="flex items-center justify-between gap-4">
+              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-medium">Reduce Motion (Disable Animations)</p>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Disables window, tab, message, and typing animations to prevent motion
-                      sickness.
+                    <h3 className="text-sm font-semibold">Zoom &amp; Layout</h3>
+                    <p className="text-xs text-[var(--vox-text-secondary)]">
+                      Scale the entire interface (Ctrl+ / Ctrl- / Ctrl+0) or reset resized panes.
                     </p>
                   </div>
-                  <Switch
-                    aria-label="Reduce Motion"
-                    checked={reducedMotion}
-                    onCheckedChange={(v) => setReducedMotion(v)}
-                  />
+                  <span className="font-mono text-xs font-semibold text-[var(--vox-accent)]">
+                    {Math.round(uiZoom * 100)}%
+                  </span>
                 </div>
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    aria-label="Interface zoom percentage"
+                    min={0.75}
+                    max={1.4}
+                    step={0.05}
+                    value={uiZoom}
+                    onChange={(e) => setUiZoom(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <Button size="sm" variant="secondary" onClick={() => setUiZoom(1)}>
+                    100%
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={resetLayout}>
+                    Reset Panes
+                  </Button>
+                </div>
+              </div>
+
+              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+                <h3 className="text-sm font-semibold">Readability &amp; Feedback</h3>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                      Text Size
+                    </p>
+                    <div className="flex gap-1">
+                      {(["sm", "md", "lg"] as FontScale[]).map((sz) => (
+                        <Button
+                          key={sz}
+                          size="sm"
+                          variant={fontScale === sz ? "primary" : "secondary"}
+                          onClick={() => setFontScale(sz)}
+                        >
+                          {sz.toUpperCase()}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                      Message Density
+                    </p>
+                    <div className="flex gap-1">
+                      <Button
+                        variant={density === "comfortable" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setDensity("comfortable")}
+                      >
+                        Cozy
+                      </Button>
+                      <Button
+                        variant={density === "compact" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setDensity("compact")}
+                      >
+                        Compact
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                      Time Format
+                    </p>
+                    <div className="flex gap-1">
+                      <Button
+                        variant={timeFormat === "24h" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setTimeFormat("24h")}
+                      >
+                        24h
+                      </Button>
+                      <Button
+                        variant={timeFormat === "12h" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setTimeFormat("12h")}
+                      >
+                        12h
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 border-t border-[var(--vox-border-subtle)] pt-3">
                   <div>
                     <p className="text-xs font-medium">UI &amp; Voice Sound Effects</p>
                     <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Play synthesized chimes for mute, deafen, camera, screen share, and messages.
+                      Play chimes for mute, deafen, camera, screen share, and messages.
                     </p>
                   </div>
                   <Switch
@@ -489,6 +654,60 @@ export function SettingsModal() {
                     onCheckedChange={(v) => setUiSoundsEnabled(v)}
                   />
                 </div>
+              </div>
+            </div>
+          )}
+
+          {settingsTab === "animations" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+                <div>
+                  <h3 className="text-sm font-semibold">Reduce Motion (Master Toggle)</h3>
+                  <p className="text-xs text-[var(--vox-text-secondary)]">
+                    Disables all animations across Vox at once to prevent motion sickness.
+                  </p>
+                </div>
+                <Switch
+                  aria-label="Reduce Motion"
+                  checked={reducedMotion}
+                  onCheckedChange={(v) => setReducedMotion(v)}
+                />
+              </div>
+
+              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-2">
+                <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                  Live Tab Slider Preview
+                </p>
+                <SlidingTabs
+                  aria-label="Animation preview tabs"
+                  items={[
+                    { id: "one", label: "Online" },
+                    { id: "two", label: "All Friends" },
+                    { id: "three", label: "Pending" },
+                  ]}
+                  value={animPreviewTab}
+                  onChange={setAnimPreviewTab}
+                  className="inline-flex rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1"
+                />
+              </div>
+
+              <div className="divide-y divide-[var(--vox-border-subtle)] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60">
+                {ANIMATION_TOGGLES.map((item) => (
+                  <div key={item.key} className="flex items-center justify-between gap-4 p-3">
+                    <div>
+                      <p className="text-xs font-medium">{item.title}</p>
+                      <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                        {item.description}
+                      </p>
+                    </div>
+                    <Switch
+                      aria-label={item.title}
+                      disabled={reducedMotion}
+                      checked={!reducedMotion && animPrefs[item.key]}
+                      onCheckedChange={(v) => setAnimationPref(item.key, v)}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -510,8 +729,21 @@ export function SettingsModal() {
                     </div>
 
                     {/* Live Profile Card Preview */}
-                    <div className="overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
-                      <div className="relative h-24 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+                    <div
+                      style={previewCardAppearance.inlineStyle}
+                      className={cn(
+                        "relative overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)]",
+                        previewCardAppearance.className,
+                      )}
+                    >
+                      {previewCardAppearance.overlayGradient && (
+                        <div
+                          aria-hidden="true"
+                          style={{ background: previewCardAppearance.overlayGradient }}
+                          className="pointer-events-none absolute inset-0 z-0"
+                        />
+                      )}
+                      <div className="relative z-10 h-24 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
                         {myBannerUrl && (
                           <img
                             src={myBannerUrl}
@@ -520,7 +752,7 @@ export function SettingsModal() {
                           />
                         )}
                       </div>
-                      <div className="px-3.5 pb-3.5">
+                      <div className="relative z-10 px-3.5 pb-3.5">
                         <div className="-mt-7 mb-2 flex items-end justify-between gap-2">
                           <div className="rounded-full border-4 border-[var(--vox-bg-elevated)] bg-[var(--vox-bg-elevated)]">
                             <Avatar
@@ -655,6 +887,116 @@ export function SettingsModal() {
                       />
                     </label>
 
+                    {/* Profile Style Customization */}
+                    <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3 space-y-3">
+                      <p className="text-xs font-semibold text-[var(--vox-text-primary)]">
+                        Profile Card Style (visible on your profile)
+                      </p>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        <label className="text-xs space-y-1">
+                          <span className="text-[var(--vox-text-secondary)]">Font</span>
+                          <select
+                            value={profileStyle.font ?? "default"}
+                            onChange={(e) =>
+                              setProfileStyle((prev) => ({ ...prev, font: e.target.value }))
+                            }
+                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                          >
+                            {PROFILE_FONT_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="text-xs space-y-1">
+                          <span className="text-[var(--vox-text-secondary)]">Border Style</span>
+                          <select
+                            value={profileStyle.border_style ?? "default"}
+                            onChange={(e) =>
+                              setProfileStyle((prev) => ({ ...prev, border_style: e.target.value }))
+                            }
+                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                          >
+                            {PROFILE_BORDER_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="text-xs space-y-1">
+                          <span className="text-[var(--vox-text-secondary)]">Card Overlay</span>
+                          <select
+                            value={profileStyle.overlay ?? "none"}
+                            onChange={(e) =>
+                              setProfileStyle((prev) => ({ ...prev, overlay: e.target.value }))
+                            }
+                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                          >
+                            {PROFILE_OVERLAY_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="text-xs space-y-1">
+                          <span className="text-[var(--vox-text-secondary)]">
+                            Profile Animation
+                          </span>
+                          <select
+                            value={profileStyle.animation ?? "none"}
+                            onChange={(e) =>
+                              setProfileStyle((prev) => ({ ...prev, animation: e.target.value }))
+                            }
+                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                          >
+                            {PROFILE_ANIMATION_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-[var(--vox-text-secondary)]">
+                          Border Accent:
+                        </span>
+                        {PROFILE_COLOR_SWATCHES.map((swatch) => (
+                          <button
+                            key={swatch}
+                            type="button"
+                            aria-label={`Profile border color ${swatch}`}
+                            onClick={() =>
+                              setProfileStyle((prev) => ({ ...prev, border_color: swatch }))
+                            }
+                            style={{ backgroundColor: swatch }}
+                            className={cn(
+                              "h-5 w-5 rounded-full cursor-pointer transition-transform",
+                              profileStyle.border_color === swatch
+                                ? "ring-2 ring-white scale-110"
+                                : "opacity-80 hover:opacity-100",
+                            )}
+                          />
+                        ))}
+                        <input
+                          type="color"
+                          aria-label="Custom profile border color"
+                          value={profileStyle.border_color ?? "#585be8"}
+                          onChange={(e) =>
+                            setProfileStyle((prev) => ({ ...prev, border_color: e.target.value }))
+                          }
+                          className="h-6 w-8 cursor-pointer rounded border border-[var(--vox-border-subtle)] bg-transparent p-0.5"
+                        />
+                      </div>
+                    </div>
+
                     <div className="flex items-center justify-between gap-2">
                       {profileStatusMsg ? (
                         <p className="text-xs text-[var(--vox-accent)]">{profileStatusMsg}</p>
@@ -671,6 +1013,7 @@ export function SettingsModal() {
                             username: profileUsername,
                             tag: profileTag || undefined,
                             bio: profileBio,
+                            profile_style: profileStyle,
                           })
                             .then(() => setProfileStatusMsg("Profile saved."))
                             .catch((e) => setProfileStatusMsg(formatError(e, "Update failed")));

@@ -18,6 +18,42 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  html[data-font-scale="sm"] {
+    font-size: 14px;
+  }
+
+  html[data-font-scale="md"] {
+    font-size: 16px;
+  }
+
+  html[data-font-scale="lg"] {
+    font-size: 17.5px;
+  }
+
+  html[data-accent-preset="emerald"] {
+    --vox-accent: #10b981;
+    --vox-accent-hover: #34d399;
+    --vox-accent-subtle: rgba(16, 185, 129, 0.16);
+  }
+
+  html[data-accent-preset="amber"] {
+    --vox-accent: #f59e0b;
+    --vox-accent-hover: #fbbf24;
+    --vox-accent-subtle: rgba(245, 158, 11, 0.16);
+  }
+
+  html[data-accent-preset="rose"] {
+    --vox-accent: #f43f5e;
+    --vox-accent-hover: #fb7185;
+    --vox-accent-subtle: rgba(244, 63, 94, 0.16);
+  }
+
+  html[data-accent-preset="cyan"] {
+    --vox-accent: #06b6d4;
+    --vox-accent-hover: #22d3ee;
+    --vox-accent-subtle: rgba(6, 182, 212, 0.16);
+  }
+
   *:focus-visible {
     outline: 2px solid var(--vox-accent);
     outline-offset: 2px;
@@ -56,14 +92,15 @@
   }
 }
 
+/* Keep transform independent from Tailwind's translate(-50%, -50%) so modals stay centered from frame 0 */
 @keyframes vox-modal-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.96);
+    transform: scale(0.96) translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
@@ -89,6 +126,18 @@
   }
 }
 
+@keyframes vox-water-ripple {
+  0% {
+    transform: scaleX(1.09) scaleY(0.92);
+  }
+  55% {
+    transform: scaleX(0.97) scaleY(1.03);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
 @keyframes vox-typing-dot {
   0%,
   80%,
@@ -102,11 +151,49 @@
   }
 }
 
-.vox-animate-backdrop {
+@keyframes vox-profile-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes vox-profile-float {
+  0%,
+  100% {
+    box-shadow: 0 10px 30px -10px var(--vox-profile-glow, rgba(88, 91, 232, 0.35));
+  }
+  50% {
+    box-shadow: 0 14px 36px -6px var(--vox-profile-glow, rgba(88, 91, 232, 0.6));
+  }
+}
+
+@keyframes vox-profile-pulse {
+  0%,
+  100% {
+    border-color: var(--vox-profile-glow, var(--vox-accent));
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.65);
+  }
+}
+
+@keyframes vox-profile-prism {
+  0% {
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    filter: hue-rotate(360deg);
+  }
+}
+
+[data-anim-modals="true"] .vox-animate-backdrop {
   animation: vox-fade-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.vox-animate-modal {
+[data-anim-modals="true"] .vox-animate-modal {
   animation: vox-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -114,8 +201,74 @@
   animation: vox-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.vox-animate-msg {
+[data-anim-messages="true"] .vox-animate-msg {
   animation: vox-msg-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-anim-tab-slider="true"] .vox-water-pill {
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 240ms cubic-bezier(0.34, 1.38, 0.64, 1),
+    height 240ms cubic-bezier(0.34, 1.38, 0.64, 1),
+    opacity 150ms ease;
+}
+
+[data-anim-tab-slider="true"] .vox-water-pill[data-splashing="true"] {
+  animation: vox-water-ripple 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-anim-switches="true"] .vox-switch-thumb {
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    width 150ms ease;
+}
+
+[data-anim-icons="true"] .vox-icon-spin-hover:hover svg {
+  transform: rotate(30deg);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-anim-icons="true"] .vox-icon-pop-hover:hover svg {
+  transform: scale(1.14);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-anim-icons="true"] .vox-icon-wiggle-hover:hover svg {
+  transform: rotate(-10deg) scale(1.08);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-anim-profile-effects="true"] .vox-profile-anim-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.09) 48%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: vox-profile-shimmer 4.5s linear infinite;
+}
+
+[data-anim-profile-effects="true"] .vox-profile-anim-float_glow {
+  animation: vox-profile-float 3.2s ease-in-out infinite;
+}
+
+[data-anim-profile-effects="true"] .vox-profile-anim-pulse_border {
+  animation: vox-profile-pulse 2.4s ease-in-out infinite;
+}
+
+[data-anim-profile-effects="true"] .vox-profile-anim-prism::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(88, 91, 232, 0.25), rgba(16, 185, 129, 0.2));
+  mix-blend-mode: screen;
+  animation: vox-profile-prism 8s linear infinite;
 }
 
 .vox-typing-dot {

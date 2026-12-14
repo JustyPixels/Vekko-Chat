@@ -127,9 +127,15 @@ export async function startNativeScreenShare(opts: NativeScreenShareOptions): Pr
       let current: Uint8Array | null = bytes;
       while (current && activeDrawing) {
         pendingFrame = null;
-        const copy = new Uint8Array(current.byteLength);
-        copy.set(current);
-        const blob = new Blob([copy.buffer], { type: "image/jpeg" });
+        let blobPart: BlobPart;
+        if (current.byteOffset === 0 && current.byteLength === current.buffer.byteLength) {
+          blobPart = current as Uint8Array<ArrayBuffer>;
+        } else {
+          const copy = new Uint8Array(current.byteLength);
+          copy.set(current);
+          blobPart = copy.buffer;
+        }
+        const blob = new Blob([blobPart], { type: "image/jpeg" });
         await decodeAndDrawBlob(blob, ctx2d, width, height);
         if (videoTrack && activeDrawing) {
           (videoTrack as unknown as { requestFrame?: () => void }).requestFrame?.();

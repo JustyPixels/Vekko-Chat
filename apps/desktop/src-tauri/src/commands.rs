@@ -1690,8 +1690,8 @@ pub async fn attachment_fetch_inline(
         )
         .await?;
 
-    if bytes.len() > 10 * 1024 * 1024 {
-        return Err(String::from("Inline preview exceeds 10 MiB limit."));
+    if bytes.len() > 25 * 1024 * 1024 {
+        return Err(String::from("Inline preview exceeds 25 MiB limit."));
     }
 
     let size_bytes = i64::try_from(bytes.len()).unwrap_or(i64::MAX);
@@ -1703,6 +1703,41 @@ pub async fn attachment_fetch_inline(
         size_bytes,
         base64_data,
     })
+}
+
+#[tauri::command]
+pub async fn attachment_fetch_media_bytes(
+    state: tauri::State<'_, DesktopState>,
+    attachment_id: Uuid,
+) -> Result<tauri::ipc::Response, String> {
+    let session = require_active_session(&state).await?;
+    let (_original_name, _mime_type, bytes) = state
+        .http
+        .download_attachment_bytes(
+            &session.server_url,
+            &session.access_token,
+            attachment_id,
+            true,
+        )
+        .await?;
+
+    if bytes.len() > 25 * 1024 * 1024 {
+        return Err(String::from("Inline media preview exceeds 25 MiB limit."));
+    }
+
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn gifs_search(
+    state: tauri::State<'_, DesktopState>,
+    query: Option<String>,
+) -> Result<vox_protocol::GifSearchResponse, String> {
+    let session = require_active_session(&state).await?;
+    state
+        .http
+        .search_gifs(&session.server_url, &session.access_token, query.as_deref())
+        .await
 }
 
 fn sanitize_local_filename(raw: &str) -> String {

@@ -31,7 +31,7 @@ export function Switch({
     >
       <RadixSwitch.Thumb
         className={cn(
-          "pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform",
+          "vox-switch-thumb pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform",
           checked ? "translate-x-4.5" : "translate-x-0.5",
         )}
       />

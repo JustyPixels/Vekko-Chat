@@ -9,12 +9,12 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.3.6 · Signed Checksums",
+    badge: "v0.4.0 · Signed Checksums",
     messages: [
       {
         author: "Vox Bot",
         time: "22:00",
-        text: "Vox v0.3.6 is live with the new Vox mascot identity, cobalt-indigo theme, channel categories, moderation tools, and automatic startup updates.",
+        text: "Vox v0.4.0 is live with server folders, custom profile styles, inline audio/video playback, full Unicode emojis, GIF search, resizable panes, and lower screen-share CPU usage.",
       },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
@@ -70,8 +70,8 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.3.6_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.3.6_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vox_0.4.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vox_0.4.0_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
@@ -196,3 +196,163 @@ if (copyBtn) {
 }
 
 renderTerminal("linux");
+
+/* Precision Vertical Scroll Ruler + Dynamic Section Reveals */
+(() => {
+  const ruler = document.getElementById("scroll-ruler");
+  const ticksEl = document.getElementById("ruler-ticks");
+  const sectionsEl = document.getElementById("ruler-sections");
+  const viewportEl = document.getElementById("ruler-viewport");
+  const pctEl = document.getElementById("ruler-pct");
+  const cursorEl = document.getElementById("ruler-cursor");
+
+  const sectionAnchors = [
+    { id: "top", label: "HERO" },
+    { id: "routing", label: "ROUTING" },
+    { id: "self-host", label: "SELF-HOST" },
+    { id: "security", label: "SECURITY" },
+    { id: "download", label: "DOWNLOAD" },
+  ];
+
+  if (ticksEl) {
+    for (let i = 0; i <= 100; i += 1) {
+      const topPct = `${i}%`;
+      const tick = document.createElement("div");
+      const isMajor = i % 5 === 0;
+      tick.className = `ruler-tick ${isMajor ? "major" : "minor"}`;
+      tick.style.top = topPct;
+      ticksEl.appendChild(tick);
+
+      if (isMajor && i < 100) {
+        const num = document.createElement("span");
+        num.className = "ruler-num";
+        num.style.top = topPct;
+        num.textContent = String(i);
+        ticksEl.appendChild(num);
+      }
+    }
+  }
+
+  const sectionButtons = [];
+  if (sectionsEl) {
+    for (const sec of sectionAnchors) {
+      const target = document.getElementById(sec.id);
+      if (!target) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ruler-sec-btn";
+      btn.textContent = sec.label;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        target.scrollIntoView({ behavior: "smooth" });
+      });
+      sectionsEl.appendChild(btn);
+      sectionButtons.push({ btn, target });
+    }
+  }
+
+  const layoutSectionMarkers = () => {
+    const docHeight = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+    for (const item of sectionButtons) {
+      const top = item.target.getBoundingClientRect().top + window.scrollY;
+      const pct = Math.min(97, Math.max(2, (top / docHeight) * 100));
+      item.btn.style.top = `${pct}%`;
+    }
+  };
+
+  const updateRuler = () => {
+    if (!ruler || !viewportEl || !pctEl || !cursorEl) return;
+    const scrollHeight = document.documentElement.scrollHeight;
+    const winHeight = window.innerHeight;
+    const maxScroll = Math.max(1, scrollHeight - winHeight);
+    const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    const trackH = ruler.clientHeight;
+
+    const vpRatio = Math.min(1, winHeight / Math.max(1, scrollHeight));
+    const vpHeight = Math.max(44, Math.round(trackH * vpRatio));
+    const vpTop = Math.round(progress * Math.max(0, trackH - vpHeight));
+
+    viewportEl.style.top = `${vpTop}px`;
+    viewportEl.style.height = `${vpHeight}px`;
+
+    const cursorY = Math.round(progress * Math.max(0, trackH - 2));
+    cursorEl.style.top = `${cursorY}px`;
+
+    const pctInt = Math.round(progress * 100);
+    pctEl.textContent = `${String(pctInt).padStart(3, "0")}%`;
+    ruler.setAttribute("aria-valuenow", String(pctInt));
+
+    let activeIndex = 0;
+    const probe = window.scrollY + winHeight * 0.35;
+    sectionButtons.forEach((item, idx) => {
+      const top = item.target.getBoundingClientRect().top + window.scrollY;
+      if (top <= probe) activeIndex = idx;
+    });
+    sectionButtons.forEach((item, idx) => {
+      item.btn.classList.toggle("active", idx === activeIndex);
+    });
+  };
+
+  if (ruler) {
+    let dragging = false;
+    const scrubToClientY = (clientY) => {
+      const rect = ruler.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: ratio * maxScroll, behavior: "auto" });
+    };
+
+    ruler.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      ruler.setPointerCapture(e.pointerId);
+      scrubToClientY(e.clientY);
+    });
+    ruler.addEventListener("pointermove", (e) => {
+      if (dragging) scrubToClientY(e.clientY);
+    });
+    ruler.addEventListener("pointerup", (e) => {
+      if (dragging) {
+        dragging = false;
+        ruler.releasePointerCapture(e.pointerId);
+      }
+    });
+    ruler.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        window.scrollBy({ top: window.innerHeight * 0.25, behavior: "smooth" });
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        window.scrollBy({ top: -window.innerHeight * 0.25, behavior: "smooth" });
+      }
+    });
+  }
+
+  window.addEventListener("scroll", updateRuler, { passive: true });
+  window.addEventListener("resize", () => {
+    layoutSectionMarkers();
+    updateRuler();
+  });
+  layoutSectionMarkers();
+  updateRuler();
+
+  const revealTargets = document.querySelectorAll("main > section");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08 },
+    );
+    revealTargets.forEach((el, idx) => {
+      if (idx > 0) {
+        el.classList.add("section-reveal");
+        observer.observe(el);
+      }
+    });
+  }
+})();

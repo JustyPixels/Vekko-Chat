@@ -1,0 +1,13 @@
+/* TEAM */
+  Creator & Maintainer: JustyPixels
+  GitHub: https://github.com/JustyPixels
+  Support: https://ko-fi.com/justypixels
+
+/* PROJECT */
+  Name: Vox
+  Version: 0.4.0
+  License: MIT
+  Repositories:
+    - https://github.com/JustyPixels/Vox
+    - https://github.com/JustyPixels/Vox-Server
+  Built with: Rust, Tauri v2, React 19, Tailwind CSS, PostgreSQL 17, LiveKit, Coturn, Caddy

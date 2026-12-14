@@ -1,0 +1,9 @@
+# ai.txt — AI & LLM crawler guidance for Vox
+User-Agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /identity.json
+
+Project: Vox
+License: MIT
+Source: https://github.com/JustyPixels/Vox

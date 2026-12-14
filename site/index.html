@@ -11,6 +11,9 @@
     <link rel="icon" href="assets/vox-logo.svg" type="image/svg+xml" />
     <link rel="icon" href="assets/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="author" href="humans.txt" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="sitemap.xml" />
+    <link rel="alternate" type="text/plain" title="LLMs Guide" href="llms.txt" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -25,7 +28,7 @@
         <a class="brand" href="#top">
           <img src="assets/vox-logo.svg" alt="Vox mascot" width="32" height="32" />
           <span>Vox</span>
-          <span class="version-pill">v0.3.6</span>
+          <span class="version-pill">v0.4.0</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary">
@@ -70,13 +73,13 @@
           <div class="hero-cta">
             <a
               class="btn btn-primary btn-lg"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.3.6/Vox_0.3.6_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.0/Vox_0.4.0_x64-setup.exe"
             >
               Download for Windows (x64)
             </a>
             <a
               class="btn btn-secondary btn-lg"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.3.6/Vox_0.3.6_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.0/Vox_0.4.0_x64-portable.zip"
             >
               Portable ZIP
             </a>
@@ -327,7 +330,7 @@
 
       <section id="download" class="section container">
         <div class="section-head">
-          <p class="kicker">Release v0.3.6</p>
+          <p class="kicker">Release v0.4.0</p>
           <h2>Download Vox or deploy your own server</h2>
         </div>
 
@@ -335,7 +338,7 @@
           <div class="dl-card featured">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Installer</span>
-              <span class="dl-ver">v0.3.6</span>
+              <span class="dl-ver">v0.4.0</span>
             </div>
             <h3>Vox Setup (NSIS)</h3>
             <p>
@@ -344,16 +347,16 @@
             </p>
             <a
               class="btn btn-primary"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.3.6/Vox_0.3.6_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.0/Vox_0.4.0_x64-setup.exe"
             >
-              Download Vox_0.3.6_x64-setup.exe
+              Download Vox_0.4.0_x64-setup.exe
             </a>
           </div>
 
           <div class="dl-card">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Portable</span>
-              <span class="dl-ver">v0.3.6</span>
+              <span class="dl-ver">v0.4.0</span>
             </div>
             <h3>Vox Portable ZIP</h3>
             <p>
@@ -361,16 +364,16 @@
             </p>
             <a
               class="btn btn-secondary"
-              href="https://github.com/JustyPixels/Vox/releases/download/v0.3.6/Vox_0.3.6_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vox/releases/download/v0.4.0/Vox_0.4.0_x64-portable.zip"
             >
-              Download Vox_0.3.6_x64-portable.zip
+              Download Vox_0.4.0_x64-portable.zip
             </a>
           </div>
 
           <div class="dl-card">
             <div class="dl-head">
               <span class="dl-os">Linux VPS · Docker</span>
-              <span class="dl-ver">v0.3.6</span>
+              <span class="dl-ver">v0.4.0</span>
             </div>
             <h3>Vox Server Bundle</h3>
             <p>
@@ -378,18 +381,18 @@
             </p>
             <a
               class="btn btn-secondary"
-              href="https://github.com/JustyPixels/Vox-Server/releases/tag/v0.3.6"
+              href="https://github.com/JustyPixels/Vox-Server/releases/tag/v0.4.0"
               target="_blank"
               rel="noopener noreferrer"
             >
-              View Vox-Server v0.3.6
+              View Vox-Server v0.4.0
             </a>
           </div>
         </div>
 
         <p class="checksum-note">
           Verify every download against
-          <a href="https://github.com/JustyPixels/Vox/releases/download/v0.3.6/SHA256SUMS.txt">
+          <a href="https://github.com/JustyPixels/Vox/releases/download/v0.4.0/SHA256SUMS.txt">
             SHA256SUMS.txt
           </a>
           before running.
@@ -450,6 +453,27 @@
         </div>
       </div>
     </footer>
+
+    <aside
+      id="scroll-ruler"
+      class="scroll-ruler"
+      role="scrollbar"
+      aria-label="Page scroll ruler"
+      aria-orientation="vertical"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      tabindex="0"
+    >
+      <div class="ruler-ticks" id="ruler-ticks" aria-hidden="true"></div>
+      <div class="ruler-sections" id="ruler-sections"></div>
+      <div class="ruler-viewport" id="ruler-viewport" aria-hidden="true">
+        <span class="ruler-pct" id="ruler-pct">000%</span>
+      </div>
+      <div class="ruler-cursor" id="ruler-cursor" aria-hidden="true">
+        <span class="ruler-crosshair">+</span>
+      </div>
+    </aside>
 
     <script type="module" src="app.js"></script>
   </body>

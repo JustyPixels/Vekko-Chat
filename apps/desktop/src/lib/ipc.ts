@@ -27,6 +27,14 @@ export interface ServerProbeResult {
   info: ServerInfoResponse;
 }
 
+export interface ProfileStyleDto {
+  font?: "default" | "serif" | "mono" | "display" | "rounded" | string;
+  border_style?: "default" | "accent" | "glow" | "gradient" | "double" | string;
+  border_color?: string;
+  overlay?: "none" | "midnight" | "aurora" | "sunset" | "forest" | "glass" | string;
+  animation?: "none" | "shimmer" | "float_glow" | "pulse_border" | "prism" | string;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -36,6 +44,7 @@ export interface UserProfile {
   avatar_key?: string;
   banner_key?: string;
   bio?: string;
+  profile_style?: ProfileStyleDto;
   email_verified: boolean;
   status: string;
   custom_status?: string;
@@ -50,6 +59,7 @@ export interface PublicUserProfile {
   avatar_key?: string;
   banner_key?: string;
   bio?: string;
+  profile_style?: ProfileStyleDto;
   status: string;
   custom_status?: string;
 }
@@ -213,6 +223,7 @@ export async function profileUpdate(request: {
   tag?: string;
   display_name?: string;
   bio?: string;
+  profile_style?: ProfileStyleDto;
   status?: string;
   custom_status?: string;
 }): Promise<UserProfile> {
@@ -282,7 +293,21 @@ export const VOX_PERMISSIONS = {
   SPEAK: 1 << 12,
   SHARE_SCREEN: 1 << 13,
   USE_CAMERA: 1 << 14,
+  MUTE_MEMBERS: 1 << 15,
+  DEAFEN_MEMBERS: 1 << 16,
+  MOVE_MEMBERS: 1 << 17,
   ATTACH_FILES: 1 << 18,
+  KICK_MEMBERS: 1 << 19,
+  BAN_MEMBERS: 1 << 20,
+  MODERATE_MEMBERS: 1 << 21,
+  VIEW_AUDIT_LOG: 1 << 22,
+  MANAGE_EMOJIS: 1 << 23,
+  MANAGE_NICKNAMES: 1 << 24,
+  CHANGE_NICKNAME: 1 << 25,
+  ADD_REACTIONS: 1 << 26,
+  READ_MESSAGE_HISTORY: 1 << 27,
+  EMBED_LINKS: 1 << 28,
+  PRIORITY_SPEAKER: 1 << 29,
 } as const;
 
 export function hasPermission(mask: number, perm: number): boolean {
@@ -336,6 +361,7 @@ export interface MemberDto {
   avatar_key?: string;
   banner_key?: string;
   bio?: string;
+  profile_style?: ProfileStyleDto;
   nickname?: string;
   status: string;
   custom_status?: string;
@@ -1519,6 +1545,34 @@ export async function attachmentUpload(
 export async function attachmentFetchInline(attachmentId: string): Promise<AttachmentDataDto> {
   requireTauri();
   return invoke<AttachmentDataDto>("attachment_fetch_inline", { attachmentId });
+}
+
+export async function attachmentFetchMediaBytes(attachmentId: string): Promise<Uint8Array> {
+  requireTauri();
+  const data = await invoke<ArrayBuffer | number[]>("attachment_fetch_media_bytes", {
+    attachmentId,
+  });
+  return data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data);
+}
+
+export interface GifItemDto {
+  id: string;
+  title: string;
+  preview_url: string;
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+export interface GifSearchResponse {
+  provider: string;
+  configured: boolean;
+  items: GifItemDto[];
+}
+
+export async function gifsSearch(query?: string): Promise<GifSearchResponse> {
+  requireTauri();
+  return invoke<GifSearchResponse>("gifs_search", { query: query ?? null });
 }
 
 export async function attachmentDownload(attachmentId: string): Promise<string> {

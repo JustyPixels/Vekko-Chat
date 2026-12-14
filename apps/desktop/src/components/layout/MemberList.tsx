@@ -7,6 +7,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
 import { useFriendsStore } from "../../stores/friendsStore";
 import { useMessageStore } from "../../stores/messageStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { useUiStore } from "../../stores/uiStore";
 import {
   Avatar,
@@ -25,6 +26,7 @@ export function MemberList() {
   const { presenceByUserId, sendRequest, blockUser } = useFriendsStore();
   const { openDm } = useMessageStore();
   const { activeScope, memberListOpen, openDmWithPeer, selectDm } = useUiStore();
+  const { memberListWidth } = useThemeStore();
   const [selectedProfile, setSelectedProfile] = useState<ProfileCardSubject | null>(null);
 
   if (!memberListOpen || activeScope === "home") {
@@ -38,7 +40,8 @@ export function MemberList() {
     return (
       <aside
         aria-label="Community Members"
-        className="hidden lg:flex w-60 shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-3"
+        style={{ width: memberListWidth }}
+        className="flex shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-3"
       >
         <h2 className="px-2 pb-1 text-xs font-medium text-[var(--vox-text-muted)]">
           Members · {details.members.length}
@@ -49,8 +52,6 @@ export function MemberList() {
             const effectiveStatus = (livePresence?.status ??
               member.status ??
               "offline") as PresenceStatus;
-            const effectiveCustom =
-              livePresence !== undefined ? livePresence.custom_status : member.custom_status;
             const row = (
               <button
                 type="button"
@@ -63,8 +64,8 @@ export function MemberList() {
                     avatarKey: member.avatar_key,
                     bannerKey: member.banner_key,
                     bio: member.bio,
+                    profileStyle: member.profile_style,
                     status: effectiveStatus,
-                    customStatus: effectiveCustom,
                   })
                 }
                 className="flex w-full items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2 py-1.5 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left"
@@ -85,11 +86,6 @@ export function MemberList() {
                       </span>
                     )}
                   </div>
-                  {effectiveCustom && (
-                    <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
-                      {effectiveCustom}
-                    </p>
-                  )}
                 </div>
               </button>
             );
@@ -124,8 +120,8 @@ export function MemberList() {
                           avatarKey: member.avatar_key,
                           bannerKey: member.banner_key,
                           bio: member.bio,
+                          profileStyle: member.profile_style,
                           status: effectiveStatus,
-                          customStatus: effectiveCustom,
                         })
                       }
                     >
@@ -177,7 +173,8 @@ export function MemberList() {
   return (
     <aside
       aria-label="Community Members"
-      className="hidden lg:flex w-60 shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-4"
+      style={{ width: memberListWidth }}
+      className="flex shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-4"
     >
       {GROUP_ORDER.map((group) => {
         const members = community.members.filter((m) => m.roleGroup === group);

@@ -1,0 +1,5 @@
+Contact: https://github.com/JustyPixels/Vox/security/advisories/new
+Expires: 2027-12-14T00:00:00.000Z
+Preferred-Languages: en, pt
+Policy: https://github.com/JustyPixels/Vox/blob/main/SECURITY.md
+Canonical: https://justypixels.github.io/Vox/.well-known/security.txt

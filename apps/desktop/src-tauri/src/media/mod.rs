@@ -1,5 +1,6 @@
 pub mod app_audio;
 pub mod audio;
+pub mod capture_border;
 pub mod codec;
 pub mod dsp;
 pub mod p2p;

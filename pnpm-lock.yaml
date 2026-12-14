@@ -56,6 +56,9 @@ importers:
       tailwind-merge:
         specifier: ^3.0.2
         version: 3.7.3
+      unicode-emoji-json:
+        specifier: ^0.9.0
+        version: 0.9.0
       zustand:
         specifier: ^5.0.3
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
@@ -2168,6 +2171,9 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
+  unicode-emoji-json@0.9.0:
+    resolution: {integrity: sha512-HdrQW/7SdbXUsTd8uTATv7LvQJkCSgbAgRCDCtOhQ6xn3EAx+xZHQtRniOXWJK3ywIqPegkNhP4U4EbuFsiQng==}
+
   update-browserslist-db@1.4.0:
     resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
     hasBin: true
@@ -4232,6 +4238,8 @@ snapshots:
       - supports-color
 
   typescript@5.9.3: {}
+
+  unicode-emoji-json@0.9.0: {}
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:

@@ -6,7 +6,9 @@ import { cn } from "../../lib/cn";
 export function ContextMenu({ children, items }: { children: ReactNode; items: ReactNode }) {
   return (
     <RadixContextMenu.Root>
-      <RadixContextMenu.Trigger asChild>{children}</RadixContextMenu.Trigger>
+      <RadixContextMenu.Trigger asChild data-vox-custom-context="true">
+        {children}
+      </RadixContextMenu.Trigger>
       <RadixContextMenu.Portal>
         <RadixContextMenu.Content className="z-50 min-w-[170px] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-1.5 shadow-[var(--vox-shadow-lg)]">
           {items}
