@@ -579,10 +579,12 @@ class P2pWebRtcClient {
 
     if (stream) {
       const scrVideo = stream.getVideoTracks()[0];
+      const scrAudio = stream.getAudioTracks()[0];
+      const endTarget = scrVideo ?? scrAudio;
+      if (onEnded && endTarget) {
+        endTarget.addEventListener("ended", onEnded, { once: true });
+      }
       if (scrVideo) {
-        if (onEnded) {
-          scrVideo.addEventListener("ended", onEnded, { once: true });
-        }
         this.videoTracks.set("local:screen_share", {
           key: "local:screen_share",
           participantIdentity: this.myUserId ?? "local",

@@ -2279,6 +2279,121 @@ pub async fn admin_test_smtp(
         .await
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ClipboardFileDto {
+    pub name: String,
+    pub mime_type: String,
+    pub bytes: Vec<u8>,
+}
+
+fn infer_clipboard_mime_type(path: &std::path::Path) -> &'static str {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase());
+    match ext.as_deref() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("bmp") => "image/bmp",
+        Some("mp3") => "audio/mpeg",
+        Some("wav") => "audio/wav",
+        Some("ogg" | "opus") => "audio/ogg",
+        Some("flac") => "audio/flac",
+        Some("m4a") => "audio/mp4",
+        Some("mp4" | "m4v") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("mov") => "video/quicktime",
+        Some("mkv") => "video/x-matroska",
+        Some("pdf") => "application/pdf",
+        Some("txt" | "log" | "md") => "text/plain",
+        Some("json") => "application/json",
+        Some("zip") => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
+#[tauri::command]
+pub async fn clipboard_read_files() -> Result<Vec<ClipboardFileDto>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::ffi::OsString;
+        use std::os::windows::ffi::OsStringExt;
+        use windows::Win32::System::DataExchange::{
+            CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+        };
+        use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
+
+        const CF_HDROP_FORMAT: u32 = 15;
+        const MAX_CLIPBOARD_FILES: u32 = 8;
+        const MAX_FILE_BYTES: u64 = 25 * 1024 * 1024;
+
+        struct ClipboardGuard;
+        impl Drop for ClipboardGuard {
+            fn drop(&mut self) {
+                unsafe {
+                    let _ = CloseClipboard();
+                }
+            }
+        }
+
+        if unsafe { IsClipboardFormatAvailable(CF_HDROP_FORMAT) }.is_err() {
+            return Ok(Vec::new());
+        }
+        if unsafe { OpenClipboard(None) }.is_err() {
+            return Ok(Vec::new());
+        }
+        let _guard = ClipboardGuard;
+
+        let Ok(handle) = (unsafe { GetClipboardData(CF_HDROP_FORMAT) }) else {
+            return Ok(Vec::new());
+        };
+        let hdrop = HDROP(handle.0);
+        let count = unsafe { DragQueryFileW(hdrop, u32::MAX, None) }.min(MAX_CLIPBOARD_FILES);
+        let mut results = Vec::new();
+        for idx in 0..count {
+            let len = unsafe { DragQueryFileW(hdrop, idx, None) };
+            if len == 0 {
+                continue;
+            }
+            let mut buf = vec![0u16; (len + 1) as usize];
+            let copied = unsafe { DragQueryFileW(hdrop, idx, Some(&mut buf)) };
+            if copied == 0 {
+                continue;
+            }
+            let path_os = OsString::from_wide(&buf[..copied as usize]);
+            let path = std::path::PathBuf::from(path_os);
+            let Ok(meta) = std::fs::metadata(&path) else {
+                continue;
+            };
+            if !meta.is_file() || meta.len() > MAX_FILE_BYTES {
+                continue;
+            }
+            let Ok(bytes) = std::fs::read(&path) else {
+                continue;
+            };
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("pasted-file")
+                .to_string();
+            let mime_type = infer_clipboard_mime_type(&path).to_string();
+            results.push(ClipboardFileDto {
+                name,
+                mime_type,
+                bytes,
+            });
+        }
+        Ok(results)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(Vec::new())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

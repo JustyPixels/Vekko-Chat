@@ -368,19 +368,22 @@ class LiveKitSfuClient {
     await this.unpublishBySource("screen_share");
     const { Track } = await import("livekit-client");
     const videoTrack = stream.getVideoTracks()[0];
-    if (!videoTrack) {
+    const audioTrack = stream.getAudioTracks()[0];
+    if (!videoTrack && !audioTrack) {
       stream.getTracks().forEach((t) => t.stop());
-      throw new Error("No video track returned by screen share.");
+      throw new Error("No video or audio track returned by screen share.");
     }
-    if (opts?.onEnded) {
-      videoTrack.addEventListener("ended", () => opts.onEnded?.(), { once: true });
+    const endTarget = videoTrack ?? audioTrack;
+    if (opts?.onEnded && endTarget) {
+      endTarget.addEventListener("ended", () => opts.onEnded?.(), { once: true });
     }
     this.activeScreenStream = stream;
-    await this.room.localParticipant.publishTrack(videoTrack, {
-      source: Track.Source.ScreenShare,
-      simulcast: false,
-    });
-    const audioTrack = stream.getAudioTracks()[0];
+    if (videoTrack) {
+      await this.room.localParticipant.publishTrack(videoTrack, {
+        source: Track.Source.ScreenShare,
+        simulcast: false,
+      });
+    }
     if (audioTrack) {
       await this.room.localParticipant.publishTrack(audioTrack, {
         source: Track.Source.ScreenShareAudio,

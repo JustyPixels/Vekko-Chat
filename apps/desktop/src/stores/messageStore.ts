@@ -51,6 +51,7 @@ interface MessageState {
   searchQueryActive: string;
   searchLoading: boolean;
   highlightedMessageId: string | null;
+  highlightOrigin: "notification" | "search" | null;
   gatewayStatus: GatewayStatusPayload["status"];
   resyncRequired: boolean;
   loadingChannelId: string | null;
@@ -83,7 +84,7 @@ interface MessageState {
     hasAttachments?: boolean;
   }) => Promise<void>;
   clearSearch: () => void;
-  setHighlightedMessageId: (id: string | null) => void;
+  setHighlightedMessageId: (id: string | null, origin?: "notification" | "search" | null) => void;
   retryOutbox: (item: OutboxMessageDto) => Promise<void>;
   flushOutbox: () => Promise<void>;
   discardOutbox: (channelId: string, clientNonce: string) => Promise<void>;
@@ -140,6 +141,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   searchQueryActive: "",
   searchLoading: false,
   highlightedMessageId: null,
+  highlightOrigin: null,
   gatewayStatus: "disconnected",
   resyncRequired: false,
   loadingChannelId: null,
@@ -338,7 +340,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
 
   clearSearch: () => set({ searchResults: [], searchQueryActive: "", searchLoading: false }),
 
-  setHighlightedMessageId: (id) => set({ highlightedMessageId: id }),
+  setHighlightedMessageId: (id, origin = null) =>
+    set({ highlightedMessageId: id, highlightOrigin: id ? origin : null }),
 
   retryOutbox: async (item) => {
     try {
@@ -698,6 +701,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       searchQueryActive: "",
       searchLoading: false,
       highlightedMessageId: null,
+      highlightOrigin: null,
       gatewayStatus: "disconnected",
       resyncRequired: false,
       loadingChannelId: null,

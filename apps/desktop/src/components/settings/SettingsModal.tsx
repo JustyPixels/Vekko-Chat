@@ -1403,9 +1403,16 @@ export function SettingsModal() {
                       }
                       className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
                     >
+                      <option value="audio_only">Audio Only</option>
+                      <option value="360p15">360p · 15 fps</option>
                       <option value="720p30">720p · 30 fps</option>
+                      <option value="720p60">720p · 60 fps</option>
                       <option value="1080p30">1080p · 30 fps</option>
                       <option value="1080p60">1080p · 60 fps</option>
+                      <option value="1440p30">1440p · 30 fps</option>
+                      <option value="1440p60">1440p · 60 fps</option>
+                      <option value="2160p30">4K (2160p) · 30 fps</option>
+                      <option value="2160p60">4K (2160p) · 60 fps</option>
                     </select>
                   </label>
                 </div>

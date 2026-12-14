@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   AlertCircle,
@@ -17,7 +17,9 @@ import { formatSlowmodeLabel } from "../../lib/communityMedia";
 import {
   type AttachmentDto,
   attachmentUpload,
+  clipboardReadFiles,
   hasPermission,
+  isTauriRuntime,
   VOX_PERMISSIONS,
 } from "../../lib/ipc";
 import { playMessageSendSound } from "../../lib/sounds";
@@ -67,6 +69,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     outboxByChannel,
     typingByChannel,
     highlightedMessageId,
+    highlightOrigin,
     gatewayStatus,
     loadingChannelId,
     loadMessages,
@@ -128,7 +131,10 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
   }, [isLive, pruneExpiredTyping]);
 
   const previewMessages = previewMessagesByChannel[channelId] ?? [];
-  const liveMessages = liveMessagesByChannel[channelId] ?? [];
+  const liveMessages = useMemo(
+    () => liveMessagesByChannel[channelId] ?? [],
+    [liveMessagesByChannel, channelId],
+  );
   const outboxItems = outboxByChannel[channelId] ?? [];
   const typingUsers = typingByChannel[channelId] ?? [];
   const hasMore = Boolean(hasMoreByChannel[channelId]);
@@ -158,15 +164,38 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     if (!highlightedMessageId) return;
     const container = scrollContainerRef.current;
     if (!container) return;
-    const target = container.querySelector<HTMLElement>(
-      `[data-message-id="${highlightedMessageId}"]`,
-    );
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const idx = liveMessages.findIndex((m) => m.id === highlightedMessageId);
+    if (isLive && idx < 0) {
+      // Wait for channel history fetch to populate liveMessages before scrolling/clearing.
+      return;
     }
-    const timer = window.setTimeout(() => setHighlightedMessageId(null), 2600);
-    return () => window.clearTimeout(timer);
-  }, [highlightedMessageId, setHighlightedMessageId]);
+
+    if (useVirtualizedList && idx >= 0) {
+      virtualizer.scrollToIndex(idx, { align: "center" });
+    }
+    const raf = window.requestAnimationFrame(() => {
+      const target = container.querySelector<HTMLElement>(
+        `[data-message-id="${highlightedMessageId}"]`,
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    const timer = window.setTimeout(() => setHighlightedMessageId(null), 4500);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [
+    highlightedMessageId,
+    channelId,
+    isLive,
+    liveMessages,
+    useVirtualizedList,
+    virtualizer,
+    setHighlightedMessageId,
+  ]);
 
   const replyPreview = isLive
     ? liveMessages.find((m) => m.id === replyToId)
@@ -183,34 +212,106 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     }
   };
 
-  const handleFilesSelected = async (files: FileList | File[] | null) => {
-    if (!files || files.length === 0 || !isLive) return;
-    setActionError(null);
-    setUploadingAttachment(true);
-    try {
-      for (const file of Array.from(files)) {
-        const buf = await file.arrayBuffer();
-        const uploaded = await attachmentUpload(
-          channelId,
-          file.name || `pasted-${Date.now()}.png`,
-          new Uint8Array(buf),
-          file.type || undefined,
-        );
-        if (file.type.startsWith("image/")) {
-          const previewUrl = URL.createObjectURL(file);
-          setPendingPreviews((prev) => ({ ...prev, [uploaded.id]: previewUrl }));
+  const handleFilesSelected = useCallback(
+    async (files: FileList | File[] | null) => {
+      if (!files || files.length === 0 || !isLive) return;
+      setActionError(null);
+      setUploadingAttachment(true);
+      try {
+        for (const file of Array.from(files)) {
+          const buf = await file.arrayBuffer();
+          const uploaded = await attachmentUpload(
+            channelId,
+            file.name || `pasted-${Date.now()}.bin`,
+            new Uint8Array(buf),
+            file.type || undefined,
+          );
+          if (file.type.startsWith("image/")) {
+            const previewUrl = URL.createObjectURL(file);
+            setPendingPreviews((prev) => ({ ...prev, [uploaded.id]: previewUrl }));
+          }
+          setPendingAttachments((prev) => [...prev, uploaded]);
         }
-        setPendingAttachments((prev) => [...prev, uploaded]);
+      } catch (err) {
+        setActionError(String(err));
+      } finally {
+        setUploadingAttachment(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
       }
-    } catch (err) {
-      setActionError(String(err));
-    } finally {
-      setUploadingAttachment(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+    },
+    [channelId, isLive],
+  );
+
+  const handlePasteClipboard = useCallback(
+    (clipboardData: DataTransfer | null, preventDefault: () => void) => {
+      if (!isLive) return;
+      const seen = new Set<string>();
+      const collected: File[] = [];
+
+      if (clipboardData) {
+        for (const file of Array.from(clipboardData.files ?? [])) {
+          const key = `${file.name}:${file.size}:${file.type}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            collected.push(file);
+          }
+        }
+        for (const item of Array.from(clipboardData.items ?? [])) {
+          if (item.kind === "file") {
+            const f = item.getAsFile();
+            if (f) {
+              const key = `${f.name}:${f.size}:${f.type}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                collected.push(f);
+              }
+            }
+          }
+        }
       }
-    }
-  };
+
+      if (collected.length > 0) {
+        preventDefault();
+        void handleFilesSelected(collected);
+        return;
+      }
+
+      const plainText = clipboardData?.getData("text/plain") ?? "";
+      if (!plainText && isTauriRuntime()) {
+        void clipboardReadFiles().then((dtos) => {
+          if (dtos.length === 0) return;
+          const explorerFiles = dtos.map(
+            (dto) => new File([new Uint8Array(dto.bytes)], dto.name, { type: dto.mime_type }),
+          );
+          void handleFilesSelected(explorerFiles);
+        });
+      }
+    },
+    [isLive, handleFilesSelected],
+  );
+
+  useEffect(() => {
+    if (!isLive) return;
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const active = document.activeElement;
+      if (active === composerRef.current) return;
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        (active instanceof HTMLElement && active.isContentEditable)
+      ) {
+        return;
+      }
+      if (useUiStore.getState().settingsOpen || useUiStore.getState().quickSwitcherOpen) {
+        return;
+      }
+      handlePasteClipboard(e.clipboardData, () => e.preventDefault());
+    };
+    window.addEventListener("paste", onWindowPaste);
+    return () => window.removeEventListener("paste", onWindowPaste);
+  }, [isLive, handlePasteClipboard]);
 
   const handleSend = () => {
     const trimmed = draft.trim();
@@ -268,6 +369,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
       edited={msg.edited_at != null}
       pinned={msg.pinned_at != null}
       highlighted={highlightedMessageId === msg.id}
+      highlightOrigin={highlightedMessageId === msg.id ? highlightOrigin : null}
       threadReplyCount={msg.thread_reply_count ?? 0}
       compact={compactMode}
       canEdit={user != null && msg.author_id === user.id}
@@ -636,20 +738,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                   handleSend();
                 }
               }}
-              onPaste={(e) => {
-                if (!isLive || !e.clipboardData) return;
-                const imageFiles: File[] = [];
-                for (const item of Array.from(e.clipboardData.items)) {
-                  if (item.kind === "file" && item.type.startsWith("image/")) {
-                    const f = item.getAsFile();
-                    if (f) imageFiles.push(f);
-                  }
-                }
-                if (imageFiles.length > 0) {
-                  e.preventDefault();
-                  void handleFilesSelected(imageFiles);
-                }
-              }}
+              onPaste={(e) => handlePasteClipboard(e.clipboardData, () => e.preventDefault())}
               placeholder={
                 uploadingAttachment ? "Uploading attachment..." : `Message ${channelLabel}`
               }

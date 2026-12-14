@@ -28,6 +28,7 @@ import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "./ContextMen
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { ImageLightbox } from "./ImageLightbox";
 import { LinkEmbedList } from "./LinkEmbedCard";
+import { VoxAudioPlayer, VoxVideoPlayer } from "./MediaPlayers";
 import { RichMessageContent } from "./RichMessageContent";
 
 function formatFileSize(bytes: number): string {
@@ -129,25 +130,10 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
         </>
       )}
 
-      {isAudio && mediaUrl && (
-        <audio
-          controls
-          preload="metadata"
-          src={mediaUrl}
-          className="mb-2 h-9 w-full"
-          aria-label={`Play ${att.original_name}`}
-        />
-      )}
+      {isAudio && mediaUrl && <VoxAudioPlayer src={mediaUrl} label={`Play ${att.original_name}`} />}
 
       {isVideo && mediaUrl && (
-        <video
-          controls
-          playsInline
-          preload="metadata"
-          src={mediaUrl}
-          className="mb-2 max-h-72 w-full rounded-[var(--vox-radius-sm)] bg-black"
-          aria-label={`Watch ${att.original_name}`}
-        />
+        <VoxVideoPlayer src={mediaUrl} label={`Watch ${att.original_name}`} />
       )}
 
       {isPlayable && !mediaUrl && !shouldAutoLoad && isTauriRuntime() && (
@@ -219,6 +205,7 @@ export interface MessageCardProps {
   edited?: boolean;
   pinned?: boolean;
   highlighted?: boolean;
+  highlightOrigin?: "notification" | "search" | null;
   threadReplyCount?: number;
   replyTo?: { authorName: string; snippet: string };
   reactions?: MessageReaction[];
@@ -249,6 +236,7 @@ export function MessageCard({
   edited = false,
   pinned = false,
   highlighted = false,
+  highlightOrigin = null,
   threadReplyCount = 0,
   replyTo,
   reactions = [],
@@ -281,11 +269,17 @@ export function MessageCard({
     <article
       data-message-id={id}
       className={cn(
-        "group relative flex gap-3 rounded-[var(--vox-radius-sm)] px-3 hover:bg-[var(--vox-bg-hover)] transition-colors",
+        "group relative flex gap-3 rounded-[var(--vox-radius-sm)] px-3 hover:bg-[var(--vox-bg-hover)] transition-all duration-300",
         compact ? "py-1.5" : "py-2.5",
-        highlighted && "bg-[var(--vox-accent-subtle)]/40 ring-1 ring-[var(--vox-accent)]/50",
+        highlighted &&
+          "bg-[var(--vox-accent)]/15 ring-2 ring-[var(--vox-accent)]/75 shadow-[0_0_24px_-8px_var(--vox-accent)] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-1 before:rounded-full before:bg-[var(--vox-accent)]",
       )}
     >
+      {highlighted && (
+        <span className="pointer-events-none absolute right-3 -top-2.5 z-10 rounded-full border border-[var(--vox-accent)]/60 bg-[var(--vox-bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--vox-accent)] shadow-sm">
+          {highlightOrigin === "notification" ? "From notification" : "Highlighted"}
+        </span>
+      )}
       <div className="pt-0.5">
         <Avatar
           name={authorName}

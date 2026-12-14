@@ -319,6 +319,7 @@ pub fn run() {
             commands::admin_get_overview,
             commands::admin_list_audit_logs,
             commands::admin_test_smtp,
+            commands::clipboard_read_files,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {

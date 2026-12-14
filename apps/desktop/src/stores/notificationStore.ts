@@ -18,6 +18,8 @@ export interface LiveNotificationItem {
   read: boolean;
   kind: "message" | "dm" | "mention" | "friend_request" | "call";
   channelId?: string;
+  messageId?: string;
+  communityId?: string | null;
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferencesDto = {
@@ -41,6 +43,7 @@ export interface NotificationEvalDecision {
   notifyOs: boolean;
   playSound: boolean;
   recordInApp: boolean;
+  showToast?: boolean;
   item?: Omit<LiveNotificationItem, "id" | "timestamp" | "read">;
 }
 
@@ -82,11 +85,14 @@ export function evaluateNotificationRule(
       notifyOs: preferences.desktop_notifications && !isDnd && !isFocusedActiveChannel,
       playSound: preferences.notification_sounds && !isDnd && !isFocusedActiveChannel,
       recordInApp: true,
+      showToast: !isDnd && !isFocusedActiveChannel,
       item: {
         title,
         body: bodyText,
         kind: isDm ? "dm" : isMention ? "mention" : "message",
         channelId: msg.channel_id,
+        messageId: msg.id,
+        communityId: msg.community_id ?? null,
       },
     };
   }
@@ -100,6 +106,7 @@ export function evaluateNotificationRule(
       notifyOs: preferences.desktop_notifications && !isDnd,
       playSound: preferences.notification_sounds && !isDnd,
       recordInApp: true,
+      showToast: !isDnd,
       item: {
         title: "New Friend Request",
         body: `${req.display_name} (@${req.username}) sent you a friend request.`,
@@ -136,6 +143,7 @@ function playNotificationChime() {
 interface NotificationStoreState {
   preferences: NotificationPreferencesDto;
   items: LiveNotificationItem[];
+  toasts: LiveNotificationItem[];
   loading: boolean;
 
   loadPreferences: () => Promise<void>;
@@ -144,6 +152,7 @@ interface NotificationStoreState {
   toggleMuteChannel: (channelId: string) => Promise<void>;
   markRead: (id: string) => void;
   markAllRead: () => void;
+  dismissToast: (id: string) => void;
   handleGatewayEvent: (
     event: GatewayServerEvent,
     ctx: Omit<NotificationEvalContext, "preferences">,
@@ -155,6 +164,7 @@ interface NotificationStoreState {
 export const useNotificationStore = create<NotificationStoreState>((set, get) => ({
   preferences: DEFAULT_NOTIFICATION_PREFERENCES,
   items: [],
+  toasts: [],
   loading: false,
 
   loadPreferences: async () => {
@@ -207,6 +217,11 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
       items: s.items.map((item) => ({ ...item, read: true })),
     })),
 
+  dismissToast: (id) =>
+    set((s) => ({
+      toasts: s.toasts.filter((t) => t.id !== id),
+    })),
+
   handleGatewayEvent: (event, ctx) => {
     const decision = evaluateNotificationRule(event, {
       ...ctx,
@@ -225,7 +240,13 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
       };
       set((s) => ({
         items: [newItem, ...s.items].slice(0, 100),
+        toasts: decision.showToast ? [newItem, ...s.toasts].slice(0, 3) : s.toasts,
       }));
+      if (decision.showToast && typeof window !== "undefined") {
+        window.setTimeout(() => {
+          useNotificationStore.getState().dismissToast(newItem.id);
+        }, 6500);
+      }
     }
 
     if (decision.playSound && event.t !== "CALL_INCOMING") {
@@ -248,6 +269,7 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
     set({
       preferences: DEFAULT_NOTIFICATION_PREFERENCES,
       items: [],
+      toasts: [],
       loading: false,
     }),
 }));

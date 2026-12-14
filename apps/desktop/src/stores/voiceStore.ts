@@ -120,6 +120,8 @@ interface VoiceState {
     sourceId: string;
     resolution: string;
     shareAudio: boolean;
+    sourceWidth?: number;
+    sourceHeight?: number;
   }) => Promise<void>;
   stopScreenShare: () => Promise<void>;
   refreshDiagnostics: () => Promise<void>;
@@ -659,7 +661,20 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       sourceId: selection.sourceId,
       resolution: selection.resolution,
       shareAudio: selection.shareAudio,
+      sourceWidth: selection.sourceWidth,
+      sourceHeight: selection.sourceHeight,
     });
+
+    if (
+      settings.screen_resolution !== selection.resolution ||
+      settings.screen_share_audio !== selection.shareAudio
+    ) {
+      void get().updateSettings({
+        ...settings,
+        screen_resolution: selection.resolution,
+        screen_share_audio: selection.shareAudio,
+      });
+    }
 
     const screenOpts = {
       resolution: selection.resolution,

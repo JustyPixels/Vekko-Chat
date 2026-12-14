@@ -153,4 +153,28 @@ describe("notificationStore & rules", () => {
     useNotificationStore.getState().markAllRead();
     expect(useNotificationStore.getState().items[0].read).toBe(true);
   });
+
+  it("captures messageId, communityId, and queues clickable toast when not focused in target channel", () => {
+    useNotificationStore.getState().handleGatewayEvent(
+      {
+        t: "MESSAGE_CREATE",
+        d: sampleMessage({ id: "msg-99", channel_id: "ch-42", community_id: "comm-7" }),
+      },
+      {
+        currentUserId: "user-1",
+        userStatus: "online",
+        activeChannelId: "ch-other",
+        windowFocused: true,
+      },
+    );
+
+    const { items, toasts } = useNotificationStore.getState();
+    expect(items[0].messageId).toBe("msg-99");
+    expect(items[0].communityId).toBe("comm-7");
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].messageId).toBe("msg-99");
+
+    useNotificationStore.getState().dismissToast(toasts[0].id);
+    expect(useNotificationStore.getState().toasts).toHaveLength(0);
+  });
 });

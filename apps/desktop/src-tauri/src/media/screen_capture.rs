@@ -57,11 +57,21 @@ impl ScreenCaptureManager {
         let stop = Arc::new(AtomicBool::new(false));
         *self.active_stop.lock().await = Some(Arc::clone(&stop));
 
+        let (clamped_w, clamped_h, clamped_fps) = if width == 0 || height == 0 {
+            (0, 0, 0)
+        } else {
+            (
+                width.clamp(320, 3840),
+                height.clamp(180, 2160),
+                fps.clamp(5, 60),
+            )
+        };
+
         start_capture_impl(
             source_id,
-            width.clamp(320, 1920),
-            height.clamp(180, 1080),
-            fps.clamp(5, 60),
+            clamped_w,
+            clamped_h,
+            clamped_fps,
             share_audio,
             stop,
             video_channel,
@@ -517,6 +527,32 @@ mod win_capture {
         audio_channel: Channel<InvokeResponseBody>,
     ) -> Result<(), String> {
         let mut target_pid: Option<u32> = None;
+        let audio_only = target_w == 0 || target_h == 0;
+
+        if audio_only {
+            if let Some(rest) = source_id.strip_prefix("window:") {
+                let mut parts = rest.split(':');
+                let _hwnd_val: isize = parts
+                    .next()
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| String::from("Invalid window handle"))?;
+                let pid_val: u32 = parts
+                    .next()
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| String::from("Invalid window PID"))?;
+                target_pid = Some(pid_val);
+            } else if !source_id.starts_with("screen:") {
+                return Err(String::from("Unsupported capture source ID"));
+            }
+
+            return start_loopback_audio(
+                target_pid,
+                stop,
+                Box::new(move |pcm_bytes| {
+                    let _ = audio_channel.send(InvokeResponseBody::Raw(pcm_bytes));
+                }),
+            );
+        }
 
         if let Some(rest) = source_id.strip_prefix("screen:") {
             let mon_idx: usize = rest

@@ -5,18 +5,70 @@ export interface NativeScreenShareOptions {
   sourceId: string;
   resolution: string;
   shareAudio: boolean;
+  sourceWidth?: number;
+  sourceHeight?: number;
 }
 
-function parseResolutionAndFps(resolution: string): { width: number; height: number; fps: number } {
-  switch (resolution) {
-    case "720p30":
-      return { width: 1280, height: 720, fps: 30 };
-    case "1080p60":
-      return { width: 1920, height: 1080, fps: 60 };
-    case "1080p30":
-    default:
-      return { width: 1920, height: 1080, fps: 30 };
+export interface ParsedScreenConfig {
+  width: number;
+  height: number;
+  fps: number;
+  audioOnly: boolean;
+}
+
+export function parseResolutionAndFps(
+  resolution: string,
+  sourceWidth?: number,
+  sourceHeight?: number,
+): ParsedScreenConfig {
+  if (resolution === "audio_only") {
+    return { width: 0, height: 0, fps: 0, audioOnly: true };
   }
+  const match = /^(\d+)p(\d+)$/.exec(resolution.trim());
+  const tier = match ? Number(match[1]) : 1080;
+  const rawFps = match ? Number(match[2]) : 30;
+  const fps = rawFps === 15 || rawFps === 30 || rawFps === 60 ? rawFps : 30;
+
+  let maxW = 1920;
+  let maxH = 1080;
+  if (tier <= 360) {
+    maxW = 640;
+    maxH = 360;
+  } else if (tier <= 720) {
+    maxW = 1280;
+    maxH = 720;
+  } else if (tier <= 1080) {
+    maxW = 1920;
+    maxH = 1080;
+  } else if (tier <= 1440) {
+    maxW = 2560;
+    maxH = 1440;
+  } else {
+    maxW = 3840;
+    maxH = 2160;
+  }
+
+  if (sourceWidth && sourceHeight && sourceWidth > 0 && sourceHeight > 0) {
+    const sw = Math.max(2, sourceWidth);
+    const sh = Math.max(2, sourceHeight);
+    if (sw <= maxW && sh <= maxH) {
+      return {
+        width: Math.max(2, sw & ~1),
+        height: Math.max(2, sh & ~1),
+        fps,
+        audioOnly: false,
+      };
+    }
+    const scale = Math.min(maxW / sw, maxH / sh);
+    return {
+      width: Math.max(2, Math.floor(sw * scale) & ~1),
+      height: Math.max(2, Math.floor(sh * scale) & ~1),
+      fps,
+      audioOnly: false,
+    };
+  }
+
+  return { width: maxW, height: maxH, fps, audioOnly: false };
 }
 
 function toUint8Array(payload: unknown): Uint8Array | null {
@@ -36,6 +88,28 @@ let activeAudioCtx: AudioContext | null = null;
 let activeCanvas: HTMLCanvasElement | null = null;
 let activeDrawing = false;
 
+function drawContained(
+  ctx2d: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  dstW: number,
+  dstH: number,
+) {
+  ctx2d.fillStyle = "#0b0d12";
+  ctx2d.fillRect(0, 0, dstW, dstH);
+  if (srcW <= 0 || srcH <= 0) {
+    ctx2d.drawImage(source, 0, 0, dstW, dstH);
+    return;
+  }
+  const scale = Math.min(dstW / srcW, dstH / srcH);
+  const drawW = Math.round(srcW * scale);
+  const drawH = Math.round(srcH * scale);
+  const dx = Math.floor((dstW - drawW) / 2);
+  const dy = Math.floor((dstH - drawH) / 2);
+  ctx2d.drawImage(source, dx, dy, drawW, drawH);
+}
+
 async function decodeAndDrawBlob(
   blob: Blob,
   ctx2d: CanvasRenderingContext2D,
@@ -46,7 +120,7 @@ async function decodeAndDrawBlob(
     try {
       const bitmap = await createImageBitmap(blob);
       if (activeDrawing) {
-        ctx2d.drawImage(bitmap, 0, 0, width, height);
+        drawContained(ctx2d, bitmap, bitmap.width, bitmap.height, width, height);
       }
       bitmap.close();
       return;
@@ -61,7 +135,7 @@ async function decodeAndDrawBlob(
       const img = new Image();
       img.onload = () => {
         if (activeDrawing) {
-          ctx2d.drawImage(img, 0, 0, width, height);
+          drawContained(ctx2d, img, img.naturalWidth, img.naturalHeight, width, height);
         }
         resolve();
       };
@@ -79,42 +153,55 @@ export async function startNativeScreenShare(opts: NativeScreenShareOptions): Pr
   }
 
   await stopNativeScreenShare();
-  const { width, height, fps } = parseResolutionAndFps(opts.resolution);
+  const { width, height, fps, audioOnly } = parseResolutionAndFps(
+    opts.resolution,
+    opts.sourceWidth,
+    opts.sourceHeight,
+  );
+  const wantAudio = audioOnly || opts.shareAudio;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  // WebView2/Chromium captureStream() requires the canvas to be attached to the DOM
-  // and painted to reliably produce non-blank frames for WebRTC / LiveKit encoders.
-  canvas.style.position = "fixed";
-  canvas.style.left = "-99999px";
-  canvas.style.top = "-99999px";
-  canvas.style.width = "1px";
-  canvas.style.height = "1px";
-  canvas.style.opacity = "0.01";
-  canvas.style.pointerEvents = "none";
-  canvas.style.zIndex = "-1";
-  document.body.appendChild(canvas);
-  activeCanvas = canvas;
+  let stream: MediaStream;
+  let videoTrack: MediaStreamTrack | undefined;
+  let ctx2d: CanvasRenderingContext2D | null = null;
 
-  const ctx2d = canvas.getContext("2d");
-  if (!ctx2d) {
-    await stopNativeScreenShare();
-    throw new Error("Could not initialize offscreen canvas for screen capture.");
+  if (audioOnly) {
+    stream = new MediaStream();
+  } else {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    // WebView2/Chromium captureStream() requires the canvas to be attached to the DOM
+    // and painted to reliably produce non-blank frames for WebRTC / LiveKit encoders.
+    canvas.style.position = "fixed";
+    canvas.style.left = "-99999px";
+    canvas.style.top = "-99999px";
+    canvas.style.width = "1px";
+    canvas.style.height = "1px";
+    canvas.style.opacity = "0.01";
+    canvas.style.pointerEvents = "none";
+    canvas.style.zIndex = "-1";
+    document.body.appendChild(canvas);
+    activeCanvas = canvas;
+
+    ctx2d = canvas.getContext("2d");
+    if (!ctx2d) {
+      await stopNativeScreenShare();
+      throw new Error("Could not initialize offscreen canvas for screen capture.");
+    }
+
+    ctx2d.fillStyle = "#0b0d12";
+    ctx2d.fillRect(0, 0, width, height);
+
+    stream = canvas.captureStream(fps);
+    videoTrack = stream.getVideoTracks()[0];
   }
-
-  ctx2d.fillStyle = "#0b0d12";
-  ctx2d.fillRect(0, 0, width, height);
-
-  const stream = canvas.captureStream(fps);
-  const videoTrack = stream.getVideoTracks()[0];
   activeDrawing = true;
 
   let decoding = false;
   let pendingFrame: Uint8Array | null = null;
 
   const drawFrame = async (rawPayload: unknown) => {
-    if (!activeDrawing) return;
+    if (!activeDrawing || !ctx2d || audioOnly) return;
     const bytes = toUint8Array(rawPayload);
     if (!bytes || bytes.byteLength === 0) return;
 
@@ -152,7 +239,7 @@ export async function startNativeScreenShare(opts: NativeScreenShareOptions): Pr
   let audioDest: MediaStreamAudioDestinationNode | null = null;
   let nextStartTime = 0;
 
-  if (opts.shareAudio && typeof window !== "undefined" && window.AudioContext) {
+  if (wantAudio && typeof window !== "undefined" && window.AudioContext) {
     const audioCtx = new window.AudioContext({ sampleRate: 48_000 });
     if (audioCtx.state === "suspended") {
       await audioCtx.resume().catch(() => {});
@@ -202,12 +289,12 @@ export async function startNativeScreenShare(opts: NativeScreenShareOptions): Pr
       width,
       height,
       fps,
-      shareAudio: opts.shareAudio,
+      shareAudio: wantAudio,
     },
     (buf) => {
       void drawFrame(buf);
     },
-    opts.shareAudio ? handleAudioChunk : undefined,
+    wantAudio ? handleAudioChunk : undefined,
   );
 
   if (videoTrack) {

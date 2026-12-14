@@ -1,8 +1,9 @@
 import { BellOff, CheckCheck } from "lucide-react";
 
 import { cn } from "../../lib/cn";
+import { navigateToNotification } from "../../lib/notificationJump";
 import { useAuthStore } from "../../stores/authStore";
-import { useNotificationStore } from "../../stores/notificationStore";
+import { type LiveNotificationItem, useNotificationStore } from "../../stores/notificationStore";
 import { useUiStore } from "../../stores/uiStore";
 import { Button, EmptyState, ErrorState, LoadingState } from "../ui";
 
@@ -10,11 +11,7 @@ export function NotificationsView() {
   const { user } = useAuthStore();
   const isLive = user != null;
   const { viewMode, setViewMode, notifications, markAllNotificationsRead } = useUiStore();
-  const {
-    items: liveItems,
-    markRead: markLiveRead,
-    markAllRead: markAllLiveRead,
-  } = useNotificationStore();
+  const { items: liveItems, markAllRead: markAllLiveRead } = useNotificationStore();
 
   if (!isLive && viewMode === "loading") {
     return <LoadingState label="Loading notifications..." />;
@@ -70,13 +67,13 @@ export function NotificationsView() {
             <div
               key={notif.id}
               onClick={() => {
-                if (isLive && !notif.read) {
-                  markLiveRead(notif.id);
+                if (isLive) {
+                  void navigateToNotification(notif as LiveNotificationItem);
                 }
               }}
               className={cn(
                 "rounded-[var(--vox-radius-md)] border p-3.5 transition-colors",
-                isLive && !notif.read ? "cursor-pointer" : "",
+                isLive ? "cursor-pointer hover:border-[var(--vox-accent)]/70" : "",
                 notif.read
                   ? "border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/40"
                   : "border-[var(--vox-accent)]/50 bg-[var(--vox-accent-subtle)]",

@@ -1736,6 +1736,17 @@ export async function listenUpdaterProgress(
   return listen<UpdaterProgressEvent>("vox://updater-progress", (event) => handler(event.payload));
 }
 
+export interface ClipboardFileDto {
+  name: string;
+  mime_type: string;
+  bytes: number[];
+}
+
+export async function clipboardReadFiles(): Promise<ClipboardFileDto[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<ClipboardFileDto[]>("clipboard_read_files");
+}
+
 export async function listenHotkeyAction(
   handler: (payload: HotkeyActionEvent) => void,
 ): Promise<UnlistenFn> {

@@ -86,6 +86,25 @@ pub(crate) fn scale_bgra_strided_to_rgb(
     rgb
 }
 
+pub(crate) fn compute_capped_output_size(
+    src_w: u32,
+    src_h: u32,
+    max_w: u32,
+    max_h: u32,
+) -> (u32, u32) {
+    let sw = src_w.max(2);
+    let sh = src_h.max(2);
+    let mw = max_w.max(2);
+    let mh = max_h.max(2);
+    if sw <= mw && sh <= mh {
+        return ((sw & !1).max(2), (sh & !1).max(2));
+    }
+    let scale = (mw as f64 / sw as f64).min(mh as f64 / sh as f64);
+    let out_w = ((sw as f64 * scale).floor() as u32).clamp(2, mw);
+    let out_h = ((sh as f64 * scale).floor() as u32).clamp(2, mh);
+    ((out_w & !1).max(2), (out_h & !1).max(2))
+}
+
 pub(crate) fn frame_fingerprint(rgb: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let step = (rgb.len() / 2048).max(64);
@@ -135,7 +154,9 @@ mod win_wgc {
     };
     use windows_core::Interface;
 
-    use super::{WgcTarget, frame_fingerprint, scale_bgra_strided_to_rgb_into};
+    use super::{
+        WgcTarget, compute_capped_output_size, frame_fingerprint, scale_bgra_strided_to_rgb_into,
+    };
     use crate::media::screen_capture::encode_jpeg_rgb_public;
 
     struct RoGuard(bool);
@@ -271,9 +292,10 @@ mod win_wgc {
 
         let frame_interval = Duration::from_nanos(1_000_000_000 / u64::from(fps.max(5)));
         let mut staging_tex: Option<(u32, u32, ID3D11Texture2D)> = None;
-        let mut rgb_buf = vec![0u8; (target_w as usize) * (target_h as usize) * 3];
+        let mut rgb_buf = Vec::<u8>::new();
         let mut last_hash: Option<u64> = None;
         let mut last_sent = Instant::now();
+        let mut last_recreate = Instant::now() - Duration::from_secs(1);
 
         while !stop.load(Ordering::Relaxed) {
             let started = Instant::now();
@@ -283,11 +305,9 @@ mod win_wgc {
                     && content_size.Width > 0
                     && content_size.Height > 0
                 {
-                    let cw = content_size.Width as u32;
-                    let ch = content_size.Height as u32;
-
-                    if content_size.Width != pool_size.Width
-                        || content_size.Height != pool_size.Height
+                    if (content_size.Width != pool_size.Width
+                        || content_size.Height != pool_size.Height)
+                        && last_recreate.elapsed() >= Duration::from_millis(180)
                     {
                         pool_size = SizeInt32 {
                             Width: content_size.Width,
@@ -299,64 +319,88 @@ mod win_wgc {
                             2,
                             pool_size,
                         );
-                        staging_tex = None;
+                        last_recreate = Instant::now();
                     }
 
-                    let need_new = staging_tex
-                        .as_ref()
-                        .is_none_or(|(w, h, _)| *w != cw || *h != ch);
-                    if need_new && let Ok(new_tex) = create_staging_texture(&d3d_device, cw, ch) {
-                        staging_tex = Some((cw, ch, new_tex));
-                    }
-
-                    if let Some((_, _, ref staging)) = staging_tex
-                        && let Ok(surface) = frame.Surface()
+                    if let Ok(surface) = frame.Surface()
                         && let Ok(access) = surface.cast::<IDirect3DDxgiInterfaceAccess>()
                         && let Ok(src_tex) = unsafe { access.GetInterface::<ID3D11Texture2D>() }
                     {
+                        let mut src_desc = D3D11_TEXTURE2D_DESC::default();
                         unsafe {
-                            d3d_context.CopyResource(staging, &src_tex);
-                            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-                            if d3d_context
-                                .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
-                                .is_ok()
-                            {
-                                let row_pitch = mapped.RowPitch as usize;
-                                let total_bytes = row_pitch.saturating_mul(ch as usize);
-                                if !mapped.pData.is_null() && total_bytes > 0 {
-                                    let bgra = std::slice::from_raw_parts(
-                                        mapped.pData.cast::<u8>(),
-                                        total_bytes,
-                                    );
-                                    scale_bgra_strided_to_rgb_into(
-                                        bgra,
-                                        cw as usize,
-                                        ch as usize,
-                                        row_pitch,
-                                        target_w as usize,
-                                        target_h as usize,
-                                        &mut rgb_buf,
-                                    );
-                                    d3d_context.Unmap(staging, 0);
-                                    let fp = frame_fingerprint(&rgb_buf);
-                                    let changed = last_hash != Some(fp);
-                                    if (changed || last_sent.elapsed() >= Duration::from_secs(1))
-                                        && let Some(jpg) = encode_jpeg_rgb_public(
-                                            &rgb_buf,
-                                            target_w as u16,
-                                            target_h as u16,
-                                            72,
-                                        )
+                            src_tex.GetDesc(&mut src_desc);
+                        }
+                        let tex_w = src_desc.Width.max(1);
+                        let tex_h = src_desc.Height.max(1);
+                        let copy_w = (content_size.Width.max(1) as u32).min(tex_w);
+                        let copy_h = (content_size.Height.max(1) as u32).min(tex_h);
+
+                        // Staging texture MUST match src_tex dimensions for CopyResource;
+                        // mismatched sizes cause D3D11 CopyResource to fail and leave VRAM garbage.
+                        let need_new = staging_tex
+                            .as_ref()
+                            .is_none_or(|(w, h, _)| *w != tex_w || *h != tex_h);
+                        if need_new {
+                            staging_tex = create_staging_texture(&d3d_device, tex_w, tex_h)
+                                .ok()
+                                .map(|tex| (tex_w, tex_h, tex));
+                        }
+
+                        if let Some((_, _, ref staging)) = staging_tex {
+                            unsafe {
+                                d3d_context.CopyResource(staging, &src_tex);
+                                let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+                                if d3d_context
+                                    .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+                                    .is_ok()
+                                {
+                                    let row_pitch = mapped.RowPitch as usize;
+                                    let min_row_bytes = (copy_w as usize).saturating_mul(4);
+                                    let total_bytes = row_pitch.saturating_mul(copy_h as usize);
+                                    if !mapped.pData.is_null()
+                                        && row_pitch >= min_row_bytes
+                                        && total_bytes > 0
                                     {
-                                        last_hash = Some(fp);
-                                        last_sent = Instant::now();
-                                        if video_channel.send(InvokeResponseBody::Raw(jpg)).is_err()
+                                        let bgra = std::slice::from_raw_parts(
+                                            mapped.pData.cast::<u8>(),
+                                            total_bytes,
+                                        );
+                                        let (out_w, out_h) = compute_capped_output_size(
+                                            copy_w, copy_h, target_w, target_h,
+                                        );
+                                        scale_bgra_strided_to_rgb_into(
+                                            bgra,
+                                            copy_w as usize,
+                                            copy_h as usize,
+                                            row_pitch,
+                                            out_w as usize,
+                                            out_h as usize,
+                                            &mut rgb_buf,
+                                        );
+                                        d3d_context.Unmap(staging, 0);
+                                        let fp = frame_fingerprint(&rgb_buf);
+                                        let changed = last_hash != Some(fp);
+                                        if (changed
+                                            || last_sent.elapsed() >= Duration::from_secs(1))
+                                            && let Some(jpg) = encode_jpeg_rgb_public(
+                                                &rgb_buf,
+                                                out_w as u16,
+                                                out_h as u16,
+                                                74,
+                                            )
                                         {
-                                            break;
+                                            last_hash = Some(fp);
+                                            last_sent = Instant::now();
+                                            if video_channel
+                                                .send(InvokeResponseBody::Raw(jpg))
+                                                .is_err()
+                                            {
+                                                break;
+                                            }
                                         }
+                                    } else {
+                                        d3d_context.Unmap(staging, 0);
                                     }
-                                } else {
-                                    d3d_context.Unmap(staging, 0);
                                 }
                             }
                         }
@@ -379,7 +423,24 @@ mod win_wgc {
 
 #[cfg(test)]
 mod tests {
-    use super::scale_bgra_strided_to_rgb;
+    use super::{compute_capped_output_size, scale_bgra_strided_to_rgb};
+
+    #[test]
+    fn compute_capped_output_size_never_upscales_and_preserves_aspect() {
+        assert_eq!(
+            compute_capped_output_size(1920, 1080, 3840, 2160),
+            (1920, 1080)
+        );
+        assert_eq!(
+            compute_capped_output_size(2560, 1440, 1920, 1080),
+            (1920, 1080)
+        );
+        assert_eq!(compute_capped_output_size(1280, 720, 640, 360), (640, 360));
+        assert_eq!(
+            compute_capped_output_size(1001, 501, 1920, 1080),
+            (1000, 500)
+        );
+    }
 
     #[test]
     fn strided_bgra_scaling_handles_row_pitch_padding() {

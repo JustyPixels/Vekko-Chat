@@ -29,6 +29,7 @@ import { IncomingCallModal } from "./IncomingCallModal";
 import { MemberList } from "./MemberList";
 import { MessageView } from "./MessageView";
 import { NotificationsView } from "./NotificationsView";
+import { NotificationToastStack } from "./NotificationToastStack";
 import { QuickSwitcherModal } from "./QuickSwitcherModal";
 import { ServerRail } from "./ServerRail";
 import { Sidebar } from "./Sidebar";
@@ -432,6 +433,7 @@ export function AppShell() {
       </div>
 
       <IncomingCallModal />
+      <NotificationToastStack />
       <QuickSwitcherModal />
       <SettingsModal />
       <AddCommunityModal open={addCommunityModalOpen} onOpenChange={setAddCommunityModalOpen} />
