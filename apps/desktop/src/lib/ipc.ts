@@ -1647,9 +1647,29 @@ export async function screenStopCapture(): Promise<void> {
   return invoke("screen_stop_capture");
 }
 
-export async function notificationsSendOs(title: string, body: string): Promise<void> {
+export interface NotificationClickPayload {
+  kind: string;
+  channel_id?: string | null;
+  community_id?: string | null;
+  message_id?: string | null;
+}
+
+export async function notificationsSendOs(
+  title: string,
+  body: string,
+  payload?: NotificationClickPayload,
+): Promise<void> {
   if (!isTauriRuntime()) return;
-  return invoke("notifications_send_os", { title, body });
+  return invoke("notifications_send_os", { title, body, payload: payload ?? null });
+}
+
+export async function listenNotificationClicked(
+  handler: (payload: NotificationClickPayload) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<NotificationClickPayload>("vox://notification-clicked", (event) =>
+    handler(event.payload),
+  );
 }
 
 export interface DesktopSettingsDto {

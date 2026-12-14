@@ -120,6 +120,7 @@ interface CommunityState {
   fetchInvites: (communityId: string) => Promise<void>;
   createInvite: (communityId: string, maxUses?: number) => Promise<InviteDto>;
   joinByInvite: (code: string) => Promise<CommunityDetails>;
+  syncMemberProfile: (profile: import("../lib/ipc").UserProfile) => void;
   reset: () => void;
 }
 
@@ -344,6 +345,38 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
     });
     return details;
   },
+
+  syncMemberProfile: (profile) =>
+    set((state) => {
+      let changed = false;
+      const nextDetails: Record<string, CommunityDetails> = {};
+      for (const [cid, details] of Object.entries(state.detailsById)) {
+        const hasMember = details.members.some((m) => m.user_id === profile.id);
+        if (!hasMember) {
+          nextDetails[cid] = details;
+          continue;
+        }
+        changed = true;
+        nextDetails[cid] = {
+          ...details,
+          members: details.members.map((m) =>
+            m.user_id === profile.id
+              ? {
+                  ...m,
+                  username: profile.username,
+                  tag: profile.tag ?? m.tag,
+                  display_name: profile.display_name,
+                  avatar_key: profile.avatar_key ?? undefined,
+                  banner_key: profile.banner_key ?? undefined,
+                  bio: profile.bio ?? undefined,
+                  profile_style: profile.profile_style ?? m.profile_style,
+                }
+              : m,
+          ),
+        };
+      }
+      return changed ? { detailsById: nextDetails } : state;
+    }),
 
   reset: () =>
     set({

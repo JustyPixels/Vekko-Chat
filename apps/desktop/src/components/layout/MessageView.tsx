@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { formatSlowmodeLabel } from "../../lib/communityMedia";
+import { formatDayDivider, formatMessageTime, getCalendarDayKey } from "../../lib/dateFormat";
 import {
   type AttachmentDto,
   attachmentUpload,
@@ -42,12 +43,6 @@ import { ThreadPanel } from "./ThreadPanel";
 export interface MessageViewProps {
   channelId: string;
   channelLabel: string;
-}
-
-function formatMessageTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 export function MessageView({ channelId, channelLabel }: MessageViewProps) {
@@ -112,6 +107,19 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
   const prevMsgCountRef = useRef<number>(0);
 
   const activeCommunityId = activeScope !== "home" ? activeScope : null;
+  const memberAvatarByUserId = useMemo(() => {
+    const map: Record<string, string> = {};
+    if (user?.avatar_key) {
+      map[user.id] = user.avatar_key;
+    }
+    const members = activeCommunityId ? (detailsById[activeCommunityId]?.members ?? []) : [];
+    for (const m of members) {
+      if (m.avatar_key) {
+        map[m.user_id] = m.avatar_key;
+      }
+    }
+    return map;
+  }, [activeCommunityId, detailsById, user]);
   const myPerms = activeCommunityId
     ? (detailsById[activeCommunityId]?.community.my_permissions ?? 0)
     : 0;
@@ -357,12 +365,22 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     );
   }
 
+  const renderDayDivider = (iso: string) => (
+    <div className="my-3 flex items-center gap-3 px-2 select-none" aria-hidden="true">
+      <div className="h-px flex-1 bg-[var(--vox-border-subtle)]" />
+      <span className="text-[11px] font-medium text-[var(--vox-text-muted)]">
+        {formatDayDivider(iso)}
+      </span>
+      <div className="h-px flex-1 bg-[var(--vox-border-subtle)]" />
+    </div>
+  );
+
   const renderLiveMessage = (msg: (typeof liveMessages)[number]) => (
     <MessageCard
       id={msg.id}
       communityId={msg.community_id}
       authorId={msg.author_id}
-      authorAvatarKey={msg.author_avatar_key}
+      authorAvatarKey={msg.author_avatar_key ?? memberAvatarByUserId[msg.author_id]}
       authorName={msg.author_display_name}
       timestamp={formatMessageTime(msg.created_at)}
       content={msg.content}
@@ -463,6 +481,11 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                   >
                     {virtualizer.getVirtualItems().map((virtualItem) => {
                       const msg = liveMessages[virtualItem.index];
+                      const prev =
+                        virtualItem.index > 0 ? liveMessages[virtualItem.index - 1] : null;
+                      const showDivider =
+                        !prev ||
+                        getCalendarDayKey(prev.created_at) !== getCalendarDayKey(msg.created_at);
                       return (
                         <div
                           key={msg.id}
@@ -476,17 +499,25 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                             transform: `translateY(${virtualItem.start}px)`,
                           }}
                         >
+                          {showDivider && renderDayDivider(msg.created_at)}
                           {renderLiveMessage(msg)}
                         </div>
                       );
                     })}
                   </div>
                 ) : (
-                  liveMessages.map((msg) => (
-                    <div key={msg.id} className="vox-animate-msg">
-                      {renderLiveMessage(msg)}
-                    </div>
-                  ))
+                  liveMessages.map((msg, idx) => {
+                    const prev = idx > 0 ? liveMessages[idx - 1] : null;
+                    const showDivider =
+                      !prev ||
+                      getCalendarDayKey(prev.created_at) !== getCalendarDayKey(msg.created_at);
+                    return (
+                      <div key={msg.id} className="vox-animate-msg">
+                        {showDivider && renderDayDivider(msg.created_at)}
+                        {renderLiveMessage(msg)}
+                      </div>
+                    );
+                  })
                 )}
 
                 {outboxItems.map((item) => (

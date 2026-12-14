@@ -7,6 +7,7 @@ mod gateway_client;
 mod logging;
 mod media;
 mod messaging_client;
+mod notifications;
 mod ptt;
 mod secrets;
 mod storage;
@@ -35,6 +36,7 @@ use crate::{
 pub struct ActiveSession {
     pub server_url: String,
     pub access_token: String,
+    pub expires_at: std::time::Instant,
     pub user: UserProfile,
 }
 
@@ -43,6 +45,7 @@ pub struct DesktopState {
     pub storage: ClientStorage,
     pub http: AuthHttpClient,
     pub session: RwLock<Option<ActiveSession>>,
+    pub refresh_lock: tokio::sync::Mutex<()>,
     pub gateway: RwLock<Option<GatewayHandle>>,
     pub media: Arc<NativeMediaEngine>,
     pub screen_capture: Arc<ScreenCaptureManager>,
@@ -102,6 +105,7 @@ pub fn run() {
                 storage,
                 http,
                 session: RwLock::new(None),
+                refresh_lock: tokio::sync::Mutex::new(()),
                 gateway: RwLock::new(None),
                 media: Arc::new(NativeMediaEngine::new()),
                 screen_capture: Arc::new(ScreenCaptureManager::new()),
@@ -113,8 +117,20 @@ pub fn run() {
             if let Err(err) = tray::init_tray(app.handle()) {
                 tracing::warn!(%err, "system tray initialization skipped");
             }
+            notifications::init_windows_aumid();
             taskbar::init_taskbar(app.handle());
             updater::cleanup_previous_binary();
+            let keepalive_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+                loop {
+                    ticker.tick().await;
+                    let state = keepalive_handle.state::<DesktopState>();
+                    if state.session.read().await.is_some() {
+                        let _ = commands::refresh_active_session_if_needed(&state, false).await;
+                    }
+                }
+            });
             let _ = ptt::sync_global_shortcuts(
                 app.handle(),
                 None,

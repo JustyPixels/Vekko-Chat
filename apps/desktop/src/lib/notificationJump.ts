@@ -6,7 +6,6 @@ import { useUiStore } from "../stores/uiStore";
 export async function navigateToNotification(item: LiveNotificationItem): Promise<void> {
   const notifStore = useNotificationStore.getState();
   notifStore.markRead(item.id);
-  notifStore.dismissToast(item.id);
 
   const ui = useUiStore.getState();
   if (item.kind === "friend_request") {

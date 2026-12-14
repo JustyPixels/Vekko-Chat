@@ -16,6 +16,8 @@ import { isTauriRuntime } from "../../lib/ipc";
 import type { SfuVideoTrackInfo } from "../../lib/sfuClient";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
+import { useFriendsStore } from "../../stores/friendsStore";
+import { useMessageStore } from "../../stores/messageStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useVoiceStore } from "../../stores/voiceStore";
 import { Avatar, Button, VoiceControls } from "../ui";
@@ -106,6 +108,7 @@ interface StageParticipant {
 
 function ParticipantStageCard({
   participant,
+  avatarKey,
   isSelf,
   speaking,
   cameraTrack,
@@ -115,6 +118,7 @@ function ParticipantStageCard({
   onToggleSpotlight,
 }: {
   participant: StageParticipant;
+  avatarKey?: string | null;
   isSelf: boolean;
   speaking: boolean;
   cameraTrack?: SfuVideoTrackInfo;
@@ -134,12 +138,18 @@ function ParticipantStageCard({
       onDoubleClick={() => {
         if (cameraTrack) toggleFullscreen();
       }}
-      className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-[var(--vox-radius-lg)] border bg-[var(--vox-bg-elevated)] transition-[border-color,box-shadow] ${
-        spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+      className={`group relative flex flex-col items-center justify-center overflow-hidden transition-[border-color,box-shadow] ${
+        isFullscreen
+          ? "h-screen w-screen max-w-none rounded-none border-0 bg-black"
+          : `rounded-[var(--vox-radius-lg)] border bg-[var(--vox-bg-elevated)] ${
+              spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+            }`
       } ${
-        speaking && !participant.muted
+        speaking && !participant.muted && !isFullscreen
           ? "border-emerald-400 ring-2 ring-emerald-400/35"
-          : "border-[var(--vox-border-subtle)]"
+          : isFullscreen
+            ? ""
+            : "border-[var(--vox-border-subtle)]"
       }`}
     >
       {cameraTrack ? (
@@ -210,6 +220,8 @@ function ParticipantStageCard({
         <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 p-4">
           <Avatar
             name={participant.display_name}
+            userId={participant.user_id}
+            avatarKey={avatarKey ?? undefined}
             size="lg"
             isSpeaking={speaking && !participant.muted}
           />
@@ -273,8 +285,12 @@ function ScreenTile({
     <div
       ref={tileRef}
       onDoubleClick={toggleFullscreen}
-      className={`group relative overflow-hidden rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-black transition-colors ${
-        spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+      className={`group relative overflow-hidden bg-black transition-colors ${
+        isFullscreen
+          ? "flex h-screen w-screen max-w-none items-center justify-center rounded-none border-0"
+          : `rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] ${
+              spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+            }`
       }`}
     >
       <TrackVideo info={info} contain videoRefExternal={videoRef} />
@@ -351,6 +367,8 @@ export function VoiceStageView({
 }) {
   const { user } = useAuthStore();
   const { detailsById } = useCommunityStore();
+  const { friends } = useFriendsStore();
+  const { dms } = useMessageStore();
   const {
     currentUser,
     activeScope,
@@ -423,6 +441,18 @@ export function VoiceStageView({
           vt.source === "camera" && (vt.participantIdentity === userId || (isSelf && vt.isLocal)),
       );
 
+    const resolveAvatarKey = (userId: string): string | null | undefined => {
+      if (user && userId === user.id) return user.avatar_key;
+      for (const details of Object.values(detailsById)) {
+        const member = details.members.find((m) => m.user_id === userId);
+        if (member?.avatar_key) return member.avatar_key;
+      }
+      const friend = friends.find((f) => f.user_id === userId);
+      if (friend?.avatar_key) return friend.avatar_key;
+      const dm = dms.find((d) => d.peer_user_id === userId);
+      return dm?.peer_avatar_key;
+    };
+
     const spotlightedScreen = screenTracks.find((s) => s.key === spotlightKey) ?? null;
     const spotlightedCamParticipant = participants.find(
       (p) =>
@@ -451,6 +481,7 @@ export function VoiceStageView({
             <div className="flex w-full justify-center">
               <ParticipantStageCard
                 participant={spotlightedCamParticipant}
+                avatarKey={resolveAvatarKey(spotlightedCamParticipant.user_id)}
                 isSelf={user?.id === spotlightedCamParticipant.user_id}
                 speaking={
                   activeSpeakerIds.includes(spotlightedCamParticipant.user_id) ||
@@ -492,6 +523,7 @@ export function VoiceStageView({
                   <ParticipantStageCard
                     key={p.user_id}
                     participant={p}
+                    avatarKey={resolveAvatarKey(p.user_id)}
                     isSelf={isSelf}
                     speaking={speaking}
                     cameraTrack={cam}

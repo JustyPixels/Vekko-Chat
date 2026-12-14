@@ -1,7 +1,6 @@
 use base64::Engine as _;
 use serde::Serialize;
 use tauri::Manager;
-use tauri_plugin_notification::NotificationExt;
 use uuid::Uuid;
 use vox_protocol::{
     AppRuntimeInfo, AttachmentDataDto, AttachmentDto, AudioDeviceListDto, AuthTokensResponse,
@@ -183,10 +182,14 @@ async fn store_active_session(
         .save_server_profile(server_url, server_name, Some(&user_id_str))
         .await;
 
+    let expires_at = std::time::Instant::now()
+        + std::time::Duration::from_secs(tokens.expires_in_seconds.max(60));
+
     let mut guard = state.session.write().await;
     *guard = Some(ActiveSession {
         server_url: server_url.to_string(),
         access_token: tokens.access_token,
+        expires_at,
         user: tokens.user.clone(),
     });
 
@@ -308,13 +311,86 @@ pub async fn auth_reset_password(
     state.http.reset_password(&server_url, &request).await
 }
 
-async fn require_active_session(state: &DesktopState) -> Result<ActiveSession, String> {
-    state
+pub(crate) async fn refresh_active_session_if_needed(
+    state: &DesktopState,
+    force: bool,
+) -> Result<ActiveSession, String> {
+    let current = state
         .session
         .read()
         .await
         .clone()
-        .ok_or_else(|| String::from("Not signed in to a Vox server."))
+        .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
+
+    let refresh_margin = std::time::Duration::from_secs(90);
+    let now = std::time::Instant::now();
+    if !force && now + refresh_margin < current.expires_at {
+        return Ok(current);
+    }
+
+    let _refresh_guard = state.refresh_lock.lock().await;
+    let latest = state
+        .session
+        .read()
+        .await
+        .clone()
+        .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
+    let now_after_lock = std::time::Instant::now();
+    if !force && now_after_lock + refresh_margin < latest.expires_at {
+        return Ok(latest);
+    }
+    if force && latest.access_token != current.access_token {
+        return Ok(latest);
+    }
+
+    let refresh_token = match KeyringSecretStore::load_refresh_token(&latest.server_url)? {
+        Some(rt) => rt,
+        None => {
+            if now_after_lock < latest.expires_at {
+                return Ok(latest);
+            }
+            return Err(String::from(
+                "Session expired and no refresh token is available. Please sign in again.",
+            ));
+        }
+    };
+
+    match state
+        .http
+        .refresh_with_status(&latest.server_url, &refresh_token)
+        .await
+    {
+        Ok(tokens) => {
+            let _ =
+                KeyringSecretStore::save_refresh_token(&latest.server_url, &tokens.refresh_token);
+            let expires_at = std::time::Instant::now()
+                + std::time::Duration::from_secs(tokens.expires_in_seconds.max(60));
+            let updated = ActiveSession {
+                server_url: latest.server_url.clone(),
+                access_token: tokens.access_token,
+                expires_at,
+                user: tokens.user,
+            };
+            *state.session.write().await = Some(updated.clone());
+            Ok(updated)
+        }
+        Err((status, err)) => {
+            if matches!(status, Some(401 | 403)) {
+                let _ = KeyringSecretStore::delete_refresh_token(&latest.server_url);
+                *state.session.write().await = None;
+                return Err(format!("Session expired: {err}. Please sign in again."));
+            }
+            if now_after_lock < latest.expires_at {
+                Ok(latest)
+            } else {
+                Err(err)
+            }
+        }
+    }
+}
+
+async fn require_active_session(state: &DesktopState) -> Result<ActiveSession, String> {
+    refresh_active_session_if_needed(state, false).await
 }
 
 #[tauri::command]
@@ -1858,13 +1934,9 @@ pub fn notifications_send_os(
     app: tauri::AppHandle,
     title: String,
     body: String,
+    payload: Option<crate::notifications::NotificationClickPayload>,
 ) -> Result<(), String> {
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|e| format!("Failed showing OS notification: {e}"))
+    crate::notifications::show_os_notification(&app, title, body, payload)
 }
 
 #[tauri::command]

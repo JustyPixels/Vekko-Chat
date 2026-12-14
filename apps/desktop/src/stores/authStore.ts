@@ -182,18 +182,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   updateMyProfile: async (patch) => {
     const updated = await profileUpdate(patch);
     set({ user: updated });
+    const [{ useCommunityStore }, { useMessageStore }] = await Promise.all([
+      import("./communityStore"),
+      import("./messageStore"),
+    ]);
+    useCommunityStore.getState().syncMemberProfile(updated);
+    useMessageStore.getState().syncAuthorProfile(updated);
     return updated;
   },
 
   uploadProfileMedia: async (kind, fileName, bytes) => {
     const updated = await profileUploadMedia(kind, fileName, bytes);
     set({ user: updated });
+    const [{ useCommunityStore }, { useMessageStore }] = await Promise.all([
+      import("./communityStore"),
+      import("./messageStore"),
+    ]);
+    useCommunityStore.getState().syncMemberProfile(updated);
+    useMessageStore.getState().syncAuthorProfile(updated);
     return updated;
   },
 
   deleteProfileMedia: async (kind) => {
     const updated = await profileDeleteMedia(kind);
     set({ user: updated });
+    const [{ useCommunityStore }, { useMessageStore }] = await Promise.all([
+      import("./communityStore"),
+      import("./messageStore"),
+    ]);
+    useCommunityStore.getState().syncMemberProfile(updated);
+    useMessageStore.getState().syncAuthorProfile(updated);
     return updated;
   },
 

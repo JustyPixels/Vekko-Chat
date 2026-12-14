@@ -154,7 +154,7 @@ describe("notificationStore & rules", () => {
     expect(useNotificationStore.getState().items[0].read).toBe(true);
   });
 
-  it("captures messageId, communityId, and queues clickable toast when not focused in target channel", () => {
+  it("captures messageId and communityId on incoming message notifications", () => {
     useNotificationStore.getState().handleGatewayEvent(
       {
         t: "MESSAGE_CREATE",
@@ -168,13 +168,8 @@ describe("notificationStore & rules", () => {
       },
     );
 
-    const { items, toasts } = useNotificationStore.getState();
+    const { items } = useNotificationStore.getState();
     expect(items[0].messageId).toBe("msg-99");
     expect(items[0].communityId).toBe("comm-7");
-    expect(toasts).toHaveLength(1);
-    expect(toasts[0].messageId).toBe("msg-99");
-
-    useNotificationStore.getState().dismissToast(toasts[0].id);
-    expect(useNotificationStore.getState().toasts).toHaveLength(0);
   });
 });

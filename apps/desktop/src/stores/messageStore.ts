@@ -107,6 +107,11 @@ interface MessageState {
   applyGatewayEvent: (event: GatewayServerEvent, currentUserId?: string) => void;
   setGatewayStatus: (status: GatewayStatusPayload) => void;
   pruneExpiredTyping: () => void;
+  syncAuthorProfile: (profile: {
+    id: string;
+    display_name: string;
+    avatar_key?: string | null;
+  }) => void;
   reset: () => void;
 }
 
@@ -682,6 +687,30 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       return { typingByChannel: next };
     });
   },
+
+  syncAuthorProfile: (profile) =>
+    set((s) => {
+      let changed = false;
+      const nextByChannel: Record<string, MessageDto[]> = {};
+      for (const [cid, list] of Object.entries(s.messagesByChannel)) {
+        const hasAuthor = list.some((m) => m.author_id === profile.id);
+        if (!hasAuthor) {
+          nextByChannel[cid] = list;
+          continue;
+        }
+        changed = true;
+        nextByChannel[cid] = list.map((m) =>
+          m.author_id === profile.id
+            ? {
+                ...m,
+                author_display_name: profile.display_name,
+                author_avatar_key: profile.avatar_key ?? undefined,
+              }
+            : m,
+        );
+      }
+      return changed ? { messagesByChannel: nextByChannel } : s;
+    }),
 
   reset: () => {
     set({

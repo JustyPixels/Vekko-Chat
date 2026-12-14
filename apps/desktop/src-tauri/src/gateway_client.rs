@@ -14,7 +14,7 @@ use tokio_tungstenite::{
 };
 use vox_protocol::{GatewayClientFrame, GatewayResumeData, GatewayServerEvent, GatewayServerFrame};
 
-use crate::{DesktopState, secrets::KeyringSecretStore};
+use crate::DesktopState;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct GatewayStatusPayload {
@@ -72,17 +72,12 @@ pub(crate) fn compute_reconnect_backoff_ms(attempt: u32, jitter_unit: f64) -> u6
     ((base_ms as f64) * factor).round().clamp(500.0, 37_500.0) as u64
 }
 
-async fn try_refresh_gateway_token(app: &AppHandle, server_url: &str) -> Option<String> {
-    let refresh_token = KeyringSecretStore::load_refresh_token(server_url).ok()??;
+async fn try_refresh_gateway_token(app: &AppHandle, _server_url: &str) -> Option<String> {
     let state = app.state::<DesktopState>();
-    let tokens = state.http.refresh(server_url, &refresh_token).await.ok()?;
-    let _ = KeyringSecretStore::save_refresh_token(server_url, &tokens.refresh_token);
-    let new_access = tokens.access_token.clone();
-    if let Some(active) = state.session.write().await.as_mut() {
-        active.access_token = new_access.clone();
-        active.user = tokens.user;
-    }
-    Some(new_access)
+    crate::commands::refresh_active_session_if_needed(&state, true)
+        .await
+        .ok()
+        .map(|s| s.access_token)
 }
 
 pub fn spawn_gateway(

@@ -221,7 +221,11 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
   return (
     <div
       ref={containerRef}
-      className="group relative mb-2 overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-black"
+      className={
+        isFullscreen
+          ? "group relative flex h-screen w-screen items-center justify-center overflow-hidden bg-black"
+          : "group relative mb-2 overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-black"
+      }
     >
       <video
         ref={videoRef}
@@ -235,7 +239,11 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
         onEnded={() => setPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-        className="max-h-72 w-full cursor-pointer object-contain"
+        className={
+          isFullscreen
+            ? "h-full w-full cursor-pointer object-contain"
+            : "max-h-72 w-full cursor-pointer object-contain"
+        }
       />
 
       {!playing && (

@@ -220,12 +220,22 @@ export function Sidebar() {
           />
           {participants.map((p) => {
             const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+            const memberAvatarKey =
+              p.user_id === authUser.id
+                ? authUser.avatar_key
+                : serverDetails?.members.find((m) => m.user_id === p.user_id)?.avatar_key;
             return (
               <div
                 key={p.user_id}
                 className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vox-text-secondary)] bg-[var(--vox-bg-elevated)]/60"
               >
-                <Avatar name={p.display_name} size="xs" isSpeaking={speaking && !p.muted} />
+                <Avatar
+                  name={p.display_name}
+                  userId={p.user_id}
+                  avatarKey={memberAvatarKey}
+                  size="xs"
+                  isSpeaking={speaking && !p.muted}
+                />
                 <span className="truncate flex-1">{p.display_name}</span>
                 {p.muted && <MicOff className="h-3 w-3 shrink-0 text-[var(--vox-danger)]" />}
               </div>

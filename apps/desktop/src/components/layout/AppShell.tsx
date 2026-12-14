@@ -8,9 +8,11 @@ import {
   listenGatewayEvent,
   listenGatewayStatus,
   listenHotkeyAction,
+  listenNotificationClicked,
   listenPttState,
   listenVoiceDiagnostics,
 } from "../../lib/ipc";
+import { navigateToNotification } from "../../lib/notificationJump";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
@@ -29,7 +31,6 @@ import { IncomingCallModal } from "./IncomingCallModal";
 import { MemberList } from "./MemberList";
 import { MessageView } from "./MessageView";
 import { NotificationsView } from "./NotificationsView";
-import { NotificationToastStack } from "./NotificationToastStack";
 import { QuickSwitcherModal } from "./QuickSwitcherModal";
 import { ServerRail } from "./ServerRail";
 import { Sidebar } from "./Sidebar";
@@ -179,6 +180,34 @@ export function AppShell() {
       unlistenHotkey?.();
     };
   }, [user]);
+
+  useEffect(() => {
+    let unlistenNotif: (() => void) | undefined;
+    void listenNotificationClicked((payload) => {
+      void navigateToNotification({
+        id: payload.message_id ?? payload.channel_id ?? "os-notif",
+        title: "",
+        body: "",
+        timestamp: "",
+        read: false,
+        kind:
+          payload.kind === "dm" ||
+          payload.kind === "mention" ||
+          payload.kind === "friend_request" ||
+          payload.kind === "call"
+            ? payload.kind
+            : "message",
+        channelId: payload.channel_id ?? undefined,
+        communityId: payload.community_id ?? null,
+        messageId: payload.message_id ?? undefined,
+      });
+    }).then((fn) => {
+      unlistenNotif = fn;
+    });
+    return () => {
+      unlistenNotif?.();
+    };
+  }, []);
 
   useEffect(() => {
     const inCall = Boolean(user && (activeCall || sfuSession));
@@ -433,7 +462,6 @@ export function AppShell() {
       </div>
 
       <IncomingCallModal />
-      <NotificationToastStack />
       <QuickSwitcherModal />
       <SettingsModal />
       <AddCommunityModal open={addCommunityModalOpen} onOpenChange={setAddCommunityModalOpen} />
