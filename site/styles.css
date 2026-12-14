@@ -983,7 +983,7 @@ h1 {
 .ruler-sec-btn {
   position: absolute;
   right: 48px;
-  transform: translate(12px, -50%);
+  transform: translate(0, -50%);
   pointer-events: none;
   opacity: 0;
   border: 0;
@@ -997,15 +997,11 @@ h1 {
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    color 0.15s var(--ease),
-    opacity 0.25s var(--ease),
-    transform 0.25s var(--ease);
+  transition: color 0.15s var(--ease);
 }
 
 .ruler-sec-btn.docked {
   opacity: 1;
-  transform: translate(0, -50%);
   pointer-events: auto;
 }
 
@@ -1016,46 +1012,31 @@ h1 {
 
 .ruler-word {
   display: inline-block;
-  transition: opacity 160ms ease;
 }
 
-.ruler-word.departed {
-  opacity: 0;
+.rw-ch,
+.rb-ch {
+  display: inline-block;
+  white-space: pre;
 }
 
-@keyframes ruler-dock-pulse {
-  0% {
-    color: #ffffff;
-    text-shadow: 0 0 12px rgba(88, 91, 232, 0.95);
-    transform: translate(0, -50%) scale(1.16);
-  }
-  100% {
-    color: var(--accent-bright);
-    text-shadow: none;
-    transform: translate(0, -50%) scale(1);
-  }
+.ruler-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-.ruler-sec-btn.landed {
-  animation: ruler-dock-pulse 360ms var(--ease);
-}
-
-.ruler-flyer {
+.rf-ch {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 70;
-  pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #e4e7ff;
-  text-shadow: 0 0 14px rgba(88, 91, 232, 0.85);
-  white-space: nowrap;
   transform-origin: top left;
+  pointer-events: none;
+  white-space: pre;
   will-change: transform, opacity;
+  display: none;
 }
 
 .ruler-viewport {

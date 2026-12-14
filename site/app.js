@@ -212,13 +212,16 @@ renderTerminal("linux");
     { id: "self-host" },
     { id: "security" },
     { id: "download" },
-    { id: "support" },
   ];
 
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   if (ticksEl) {
     for (let i = 0; i <= 100; i += 1) {
@@ -239,120 +242,124 @@ renderTerminal("linux");
     }
   }
 
-  const sectionButtons = [];
+  const flightLayer = document.createElement("div");
+  flightLayer.id = "ruler-flight-layer";
+  flightLayer.className = "ruler-flight-layer";
+  flightLayer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(flightLayer);
+
+  const sectionItems = [];
   if (sectionsEl) {
     for (const sec of sectionAnchors) {
       const target = document.getElementById(sec.id);
       const wordEl = document.querySelector(`[data-ruler-word="${sec.id}"]`);
       if (!target || !wordEl) continue;
+
       const text = wordEl.textContent?.trim() || sec.id;
+      const computed = window.getComputedStyle(wordEl);
+
+      // Split source word into individual character spans
+      wordEl.textContent = "";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "ruler-sec-btn";
-      btn.textContent = text;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         target.scrollIntoView({ behavior: "smooth" });
       });
+
+      const chars = [];
+      for (const ch of Array.from(text)) {
+        const srcSpan = document.createElement("span");
+        srcSpan.className = "rw-ch";
+        srcSpan.textContent = ch;
+        wordEl.appendChild(srcSpan);
+
+        const destSpan = document.createElement("span");
+        destSpan.className = "rb-ch";
+        destSpan.textContent = ch === " " ? " " : ch.toUpperCase();
+        btn.appendChild(destSpan);
+
+        const flySpan = document.createElement("span");
+        flySpan.className = "rf-ch";
+        flySpan.textContent = ch;
+        flySpan.style.fontFamily = computed.fontFamily;
+        flySpan.style.fontSize = computed.fontSize;
+        flySpan.style.fontWeight = computed.fontWeight;
+        flySpan.style.lineHeight = computed.lineHeight;
+        flySpan.style.color = computed.color;
+        flightLayer.appendChild(flySpan);
+
+        chars.push({
+          ch,
+          srcSpan,
+          destSpan,
+          flySpan,
+          homeLeft: 0,
+          homeDocTop: 0,
+          destLeft: 0,
+          destTop: 0,
+          destScale: 0.25,
+        });
+      }
+
       sectionsEl.appendChild(btn);
-      sectionButtons.push({
+      sectionItems.push({
+        id: sec.id,
         btn,
         target,
         wordEl,
-        text,
-        docked: false,
-        activeAnim: null,
-        activeFlyer: null,
+        chars,
+        startScrollY: 0,
+        endScrollY: 280,
       });
     }
   }
 
-  const flyWord = (item, reverse, onComplete) => {
-    if (item.activeAnim) {
-      item.activeAnim.cancel();
-      item.activeAnim = null;
-    }
-    if (item.activeFlyer) {
-      item.activeFlyer.remove();
-      item.activeFlyer = null;
-    }
+  const measureAll = () => {
+    const scrollHeight = document.documentElement.scrollHeight;
+    const winHeight = window.innerHeight;
+    const maxScroll = Math.max(1, scrollHeight - winHeight);
+    const scrollY = window.scrollY;
 
-    if (reducedMotion || window.innerWidth < 960 || typeof Element.prototype.animate !== "function") {
-      onComplete();
-      return;
-    }
-
-    const fromRect = item.wordEl.getBoundingClientRect();
-    const toRect = item.btn.getBoundingClientRect();
-
-    const startX = reverse ? toRect.left : fromRect.left;
-    const startY = reverse ? toRect.top : Math.max(8, fromRect.top);
-    const endX = reverse ? fromRect.left : toRect.left;
-    const endY = reverse ? Math.max(8, fromRect.top) : toRect.top;
-
-    // Gentle upward arc halfway between the real word and the ruler
-    const midX = (startX + endX) * 0.5;
-    const midY = Math.min(startY, endY) - 28;
-
-    const flyer = document.createElement("span");
-    flyer.className = "ruler-flyer";
-    flyer.textContent = item.text;
-    document.body.appendChild(flyer);
-    item.activeFlyer = flyer;
-
-    const anim = flyer.animate(
-      [
-        {
-          transform: `translate3d(${Math.round(startX)}px, ${Math.round(startY)}px, 0) scale(${reverse ? 0.85 : 1.1})`,
-          opacity: reverse ? 1 : 0.95,
-        },
-        {
-          transform: `translate3d(${Math.round(midX)}px, ${Math.round(midY)}px, 0) scale(1.04) rotate(${reverse ? "3deg" : "-3deg"})`,
-          opacity: 1,
-          offset: 0.48,
-        },
-        {
-          transform: `translate3d(${Math.round(endX)}px, ${Math.round(endY)}px, 0) scale(${reverse ? 1.05 : 0.86})`,
-          opacity: reverse ? 0.85 : 1,
-        },
-      ],
-      {
-        duration: 520,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "forwards",
-      },
-    );
-
-    item.activeAnim = anim;
-    anim.onfinish = () => {
-      flyer.remove();
-      if (item.activeFlyer === flyer) item.activeFlyer = null;
-      if (item.activeAnim === anim) item.activeAnim = null;
-      onComplete();
-    };
-    anim.oncancel = () => {
-      flyer.remove();
-      if (item.activeFlyer === flyer) item.activeFlyer = null;
-      if (item.activeAnim === anim) item.activeAnim = null;
-    };
-  };
-
-  const layoutSectionMarkers = () => {
-    const docHeight = Math.max(document.documentElement.scrollHeight, window.innerHeight);
-    for (const item of sectionButtons) {
-      const top = item.target.getBoundingClientRect().top + window.scrollY;
-      const pct = Math.min(97, Math.max(3, (top / docHeight) * 100));
+    for (const item of sectionItems) {
+      const secDocTop = item.target.getBoundingClientRect().top + scrollY;
+      const pct = Math.min(97, Math.max(3, (secDocTop / Math.max(scrollHeight, winHeight)) * 100));
       item.btn.style.top = `${pct}%`;
+
+      const wordRect = item.wordEl.getBoundingClientRect();
+      const wordDocTop = wordRect.top + scrollY;
+      const srcFontPx = parseFloat(window.getComputedStyle(item.wordEl).fontSize) || 32;
+      const destFontPx = parseFloat(window.getComputedStyle(item.btn).fontSize) || 9;
+      const destScale = destFontPx / srcFontPx;
+
+      if (item.id === "top") {
+        item.startScrollY = 0;
+        item.endScrollY = 280;
+      } else {
+        item.startScrollY = Math.max(0, wordDocTop - winHeight * 0.45);
+        item.endScrollY = Math.min(maxScroll, Math.max(item.startScrollY + 220, wordDocTop - 68));
+      }
+
+      for (const c of item.chars) {
+        const sr = c.srcSpan.getBoundingClientRect();
+        const dr = c.destSpan.getBoundingClientRect();
+        c.homeLeft = sr.left;
+        c.homeDocTop = sr.top + scrollY;
+        c.destLeft = dr.left;
+        c.destTop = dr.top;
+        c.destScale = destScale;
+      }
     }
   };
 
-  let initialized = false;
   const updateRuler = () => {
     if (!ruler || !viewportEl || !pctEl || !cursorEl) return;
     const scrollHeight = document.documentElement.scrollHeight;
     const winHeight = window.innerHeight;
     const maxScroll = Math.max(1, scrollHeight - winHeight);
-    const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    const scrollY = window.scrollY;
+    const progress = clamp01(scrollY / maxScroll);
     const trackH = ruler.clientHeight;
 
     const vpRatio = Math.min(1, winHeight / Math.max(1, scrollHeight));
@@ -370,46 +377,74 @@ renderTerminal("linux");
     ruler.setAttribute("aria-valuenow", String(pctInt));
 
     let activeIndex = 0;
-    const probe = window.scrollY + winHeight * 0.35;
-    sectionButtons.forEach((item, idx) => {
-      const top = item.target.getBoundingClientRect().top + window.scrollY;
+    const probe = scrollY + winHeight * 0.35;
+    sectionItems.forEach((item, idx) => {
+      const top = item.target.getBoundingClientRect().top + scrollY;
       if (top <= probe) activeIndex = idx;
     });
 
-    sectionButtons.forEach((item, idx) => {
-      item.btn.classList.toggle("active", idx === activeIndex);
-      const rect = item.wordEl.getBoundingClientRect();
-      // Hysteresis around the upper viewport exit zone so words fly before leaving the screen
-      const shouldDock = item.docked ? rect.top <= 180 : rect.top < 150;
+    const disableFlight = reducedMotion || window.innerWidth < 960;
+    const staggerSpan = 0.48;
+    const charDur = 1 - staggerSpan;
 
-      if (!initialized) {
-        item.docked = shouldDock;
-        item.btn.classList.toggle("docked", shouldDock);
-        item.wordEl.classList.toggle("departed", shouldDock);
+    sectionItems.forEach((item, idx) => {
+      item.btn.classList.toggle("active", idx === activeIndex);
+      const span = Math.max(1, item.endScrollY - item.startScrollY);
+      const p = clamp01((scrollY - item.startScrollY) / span);
+
+      if (disableFlight) {
+        item.btn.classList.toggle("docked", p >= 1);
+        for (const c of item.chars) {
+          c.srcSpan.style.opacity = "1";
+          c.flySpan.style.display = "none";
+        }
         return;
       }
 
-      if (shouldDock !== item.docked) {
-        item.docked = shouldDock;
-        if (shouldDock) {
-          item.wordEl.classList.add("departed");
-          flyWord(item, false, () => {
-            if (item.docked) {
-              item.btn.classList.add("docked", "landed");
-              window.setTimeout(() => item.btn.classList.remove("landed"), 380);
-            }
-          });
+      if (p <= 0) {
+        item.btn.classList.remove("docked");
+        for (const c of item.chars) {
+          c.srcSpan.style.opacity = "1";
+          c.flySpan.style.display = "none";
+        }
+        return;
+      }
+
+      if (p >= 1) {
+        item.btn.classList.add("docked");
+        for (const c of item.chars) {
+          c.srcSpan.style.opacity = "0";
+          c.flySpan.style.display = "none";
+        }
+        return;
+      }
+
+      // Mid-transition: freeze cleanly at exact scroll progress p
+      item.btn.classList.remove("docked");
+      const n = item.chars.length;
+      for (let k = 0; k < n; k += 1) {
+        const c = item.chars[k];
+        // Rightmost character peels off first toward the right-edge ruler
+        const order = n - 1 - k;
+        const charStart = n > 1 ? (order / (n - 1)) * staggerSpan : 0;
+        const rawT = clamp01((p - charStart) / charDur);
+
+        if (rawT <= 0) {
+          c.srcSpan.style.opacity = "1";
+          c.flySpan.style.display = "none";
         } else {
-          item.btn.classList.remove("docked", "landed");
-          flyWord(item, true, () => {
-            if (!item.docked) {
-              item.wordEl.classList.remove("departed");
-            }
-          });
+          c.srcSpan.style.opacity = "0";
+          const t = easeInOutCubic(rawT);
+          const homeY = c.homeDocTop - scrollY;
+          const x = lerp(c.homeLeft, c.destLeft, t);
+          const y = lerp(homeY, c.destTop, t) - Math.sin(t * Math.PI) * 18;
+          const scale = lerp(1, c.destScale, t);
+          c.flySpan.style.display = "block";
+          c.flySpan.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          c.flySpan.style.opacity = String(c.ch === " " ? 0 : 1);
         }
       }
     });
-    initialized = true;
   };
 
   if (ruler) {
@@ -446,12 +481,32 @@ renderTerminal("linux");
     });
   }
 
-  window.addEventListener("scroll", updateRuler, { passive: true });
+  let rafPending = false;
+  const scheduleRulerUpdate = () => {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      updateRuler();
+    });
+  };
+
+  window.addEventListener("scroll", scheduleRulerUpdate, { passive: true });
   window.addEventListener("resize", () => {
-    layoutSectionMarkers();
+    measureAll();
     updateRuler();
   });
-  layoutSectionMarkers();
+  window.addEventListener("load", () => {
+    measureAll();
+    updateRuler();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measureAll();
+      updateRuler();
+    });
+  }
+  measureAll();
   updateRuler();
 
   const revealTargets = document.querySelectorAll("main > section");
