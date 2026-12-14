@@ -1014,6 +1014,32 @@ h1 {
   color: var(--accent-bright);
 }
 
+.ruler-word {
+  display: inline-block;
+  transition: opacity 160ms ease;
+}
+
+.ruler-word.departed {
+  opacity: 0;
+}
+
+@keyframes ruler-dock-pulse {
+  0% {
+    color: #ffffff;
+    text-shadow: 0 0 12px rgba(88, 91, 232, 0.95);
+    transform: translate(0, -50%) scale(1.16);
+  }
+  100% {
+    color: var(--accent-bright);
+    text-shadow: none;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+
+.ruler-sec-btn.landed {
+  animation: ruler-dock-pulse 360ms var(--ease);
+}
+
 .ruler-flyer {
   position: fixed;
   top: 0;
@@ -1021,17 +1047,15 @@ h1 {
   z-index: 70;
   pointer-events: none;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c7cbff;
-  text-shadow: 0 0 12px rgba(88, 91, 232, 0.75);
+  color: #e4e7ff;
+  text-shadow: 0 0 14px rgba(88, 91, 232, 0.85);
   white-space: nowrap;
+  transform-origin: top left;
   will-change: transform, opacity;
-  transition:
-    transform 420ms var(--ease),
-    opacity 420ms ease;
 }
 
 .ruler-viewport {

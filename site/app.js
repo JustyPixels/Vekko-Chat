@@ -207,12 +207,12 @@ renderTerminal("linux");
   const cursorEl = document.getElementById("ruler-cursor");
 
   const sectionAnchors = [
-    { id: "top", label: "VOX" },
-    { id: "routing", label: "HYBRID VOICE" },
-    { id: "self-host", label: "SELF-HOSTING" },
-    { id: "security", label: "SECURITY" },
-    { id: "download", label: "DOWNLOAD" },
-    { id: "support", label: "SUPPORT VOX" },
+    { id: "top" },
+    { id: "routing" },
+    { id: "self-host" },
+    { id: "security" },
+    { id: "download" },
+    { id: "support" },
   ];
 
   const reducedMotion =
@@ -243,9 +243,9 @@ renderTerminal("linux");
   if (sectionsEl) {
     for (const sec of sectionAnchors) {
       const target = document.getElementById(sec.id);
-      if (!target) continue;
-      const sourceEl = document.querySelector(`[data-ruler-source="${sec.id}"]`) || target;
-      const text = sourceEl.getAttribute("data-ruler-text") || sec.label;
+      const wordEl = document.querySelector(`[data-ruler-word="${sec.id}"]`);
+      if (!target || !wordEl) continue;
+      const text = wordEl.textContent?.trim() || sec.id;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "ruler-sec-btn";
@@ -255,37 +255,86 @@ renderTerminal("linux");
         target.scrollIntoView({ behavior: "smooth" });
       });
       sectionsEl.appendChild(btn);
-      sectionButtons.push({ btn, target, sourceEl, text, docked: false });
+      sectionButtons.push({
+        btn,
+        target,
+        wordEl,
+        text,
+        docked: false,
+        activeAnim: null,
+        activeFlyer: null,
+      });
     }
   }
 
-  const spawnFlyer = (text, fromRect, toRect, reverse, onDone) => {
-    if (reducedMotion || window.innerWidth < 960) {
-      onDone();
+  const flyWord = (item, reverse, onComplete) => {
+    if (item.activeAnim) {
+      item.activeAnim.cancel();
+      item.activeAnim = null;
+    }
+    if (item.activeFlyer) {
+      item.activeFlyer.remove();
+      item.activeFlyer = null;
+    }
+
+    if (reducedMotion || window.innerWidth < 960 || typeof Element.prototype.animate !== "function") {
+      onComplete();
       return;
     }
+
+    const fromRect = item.wordEl.getBoundingClientRect();
+    const toRect = item.btn.getBoundingClientRect();
+
+    const startX = reverse ? toRect.left : fromRect.left;
+    const startY = reverse ? toRect.top : Math.max(8, fromRect.top);
+    const endX = reverse ? fromRect.left : toRect.left;
+    const endY = reverse ? Math.max(8, fromRect.top) : toRect.top;
+
+    // Gentle upward arc halfway between the real word and the ruler
+    const midX = (startX + endX) * 0.5;
+    const midY = Math.min(startY, endY) - 28;
+
     const flyer = document.createElement("span");
     flyer.className = "ruler-flyer";
-    flyer.textContent = text;
-    const startX = reverse ? toRect.left : fromRect.left;
-    const startY = reverse ? toRect.top : Math.max(72, fromRect.top);
-    const endX = reverse ? fromRect.left : toRect.left;
-    const endY = reverse ? Math.max(72, fromRect.top) : toRect.top;
-    flyer.style.transform = `translate3d(${Math.round(startX)}px, ${Math.round(startY)}px, 0) scale(${reverse ? 0.9 : 1.15})`;
-    flyer.style.opacity = reverse ? "0.95" : "0.9";
+    flyer.textContent = item.text;
     document.body.appendChild(flyer);
+    item.activeFlyer = flyer;
 
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        flyer.style.transform = `translate3d(${Math.round(endX)}px, ${Math.round(endY)}px, 0) scale(${reverse ? 1.05 : 0.85})`;
-        flyer.style.opacity = reverse ? "0" : "1";
-      });
-    });
+    const anim = flyer.animate(
+      [
+        {
+          transform: `translate3d(${Math.round(startX)}px, ${Math.round(startY)}px, 0) scale(${reverse ? 0.85 : 1.1})`,
+          opacity: reverse ? 1 : 0.95,
+        },
+        {
+          transform: `translate3d(${Math.round(midX)}px, ${Math.round(midY)}px, 0) scale(1.04) rotate(${reverse ? "3deg" : "-3deg"})`,
+          opacity: 1,
+          offset: 0.48,
+        },
+        {
+          transform: `translate3d(${Math.round(endX)}px, ${Math.round(endY)}px, 0) scale(${reverse ? 1.05 : 0.86})`,
+          opacity: reverse ? 0.85 : 1,
+        },
+      ],
+      {
+        duration: 520,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards",
+      },
+    );
 
-    window.setTimeout(() => {
+    item.activeAnim = anim;
+    anim.onfinish = () => {
       flyer.remove();
-      onDone();
-    }, 430);
+      if (item.activeFlyer === flyer) item.activeFlyer = null;
+      if (item.activeAnim === anim) item.activeAnim = null;
+      onComplete();
+    };
+    anim.oncancel = () => {
+      flyer.remove();
+      if (item.activeFlyer === flyer) item.activeFlyer = null;
+      if (item.activeAnim === anim) item.activeAnim = null;
+    };
   };
 
   const layoutSectionMarkers = () => {
@@ -297,6 +346,7 @@ renderTerminal("linux");
     }
   };
 
+  let initialized = false;
   const updateRuler = () => {
     if (!ruler || !viewportEl || !pctEl || !cursorEl) return;
     const scrollHeight = document.documentElement.scrollHeight;
@@ -325,23 +375,41 @@ renderTerminal("linux");
       const top = item.target.getBoundingClientRect().top + window.scrollY;
       if (top <= probe) activeIndex = idx;
     });
+
     sectionButtons.forEach((item, idx) => {
       item.btn.classList.toggle("active", idx === activeIndex);
-      const srcRect = item.sourceEl.getBoundingClientRect();
-      const shouldDock = srcRect.bottom < 86;
+      const rect = item.wordEl.getBoundingClientRect();
+      // Hysteresis around the upper viewport exit zone so words fly before leaving the screen
+      const shouldDock = item.docked ? rect.top <= 180 : rect.top < 150;
+
+      if (!initialized) {
+        item.docked = shouldDock;
+        item.btn.classList.toggle("docked", shouldDock);
+        item.wordEl.classList.toggle("departed", shouldDock);
+        return;
+      }
+
       if (shouldDock !== item.docked) {
         item.docked = shouldDock;
-        const btnRect = item.btn.getBoundingClientRect();
         if (shouldDock) {
-          spawnFlyer(item.text, srcRect, btnRect, false, () => {
-            if (item.docked) item.btn.classList.add("docked");
+          item.wordEl.classList.add("departed");
+          flyWord(item, false, () => {
+            if (item.docked) {
+              item.btn.classList.add("docked", "landed");
+              window.setTimeout(() => item.btn.classList.remove("landed"), 380);
+            }
           });
         } else {
-          item.btn.classList.remove("docked");
-          spawnFlyer(item.text, srcRect, btnRect, true, () => {});
+          item.btn.classList.remove("docked", "landed");
+          flyWord(item, true, () => {
+            if (!item.docked) {
+              item.wordEl.classList.remove("departed");
+            }
+          });
         }
       }
     });
+    initialized = true;
   };
 
   if (ruler) {
