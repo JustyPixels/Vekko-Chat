@@ -3,10 +3,10 @@
   <h1>Vox</h1>
   <p>Private, self-hosted voice, video, and text chat.</p>
   <p>
-    <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-14b8a6?style=for-the-badge" alt="Website" /></a>
+    <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-494cd1?style=for-the-badge" alt="Website" /></a>
     <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.3.6"><img src="https://img.shields.io/badge/Release-v0.3.6-0f172a?style=for-the-badge&logo=github" alt="Release v0.3.6" /></a>
     <a href="https://github.com/JustyPixels/Vox-Server"><img src="https://img.shields.io/badge/Server_Repo-Vox--Server-1e293b?style=for-the-badge&logo=docker" alt="Vox Server" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=for-the-badge" alt="MIT License" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
   <p>
