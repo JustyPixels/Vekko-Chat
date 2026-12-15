@@ -309,6 +309,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
     set({ error: null });
     const tokenResp = await voiceJoinChannel(channelId);
+    if (tokenResp.sfu_backend === "vox_str0m") {
+      await voiceLeaveChannel(channelId).catch(() => {});
+      const msg =
+        "Server is running experimental Vox str0m SFU (Phase 1 foundation). Audio transport lands in SFU Phase 2.";
+      set({ error: msg });
+      throw new Error(msg);
+    }
     const { muted, deafened } = get();
     set({
       cameraOn: false,

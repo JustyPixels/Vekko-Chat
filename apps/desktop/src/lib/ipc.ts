@@ -1453,6 +1453,7 @@ export interface SfuTokenResponse {
   can_subscribe: boolean;
   can_publish_video?: boolean;
   can_share_screen?: boolean;
+  sfu_backend?: "livekit" | "vox_str0m";
   channel_id?: string | null;
   call_id?: string | null;
 }
