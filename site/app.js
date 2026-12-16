@@ -223,6 +223,24 @@ renderTerminal("linux");
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+  const getDocumentTop = (el) => {
+    let top = 0;
+    let cur = el;
+    while (cur instanceof HTMLElement) {
+      top += cur.offsetTop;
+      cur = cur.offsetParent;
+    }
+    return top;
+  };
+
+  const getSectionScrollTop = (target, isTop) => {
+    if (isTop) return 0;
+    const topbar = document.querySelector(".topbar");
+    const topbarH = topbar ? topbar.getBoundingClientRect().height : 64;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(maxScroll, Math.max(0, getDocumentTop(target) - topbarH - 8));
+  };
+
   if (ticksEl) {
     for (let i = 0; i <= 100; i += 1) {
       const topPct = `${i}%`;
@@ -257,9 +275,15 @@ renderTerminal("linux");
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `ruler-sec-btn${sec.isTop ? " is-top" : ""}`;
+      btn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+      });
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        target.scrollIntoView({ behavior: "smooth" });
+        window.scrollTo({
+          top: getSectionScrollTop(target, sec.isTop),
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
       });
 
       if (sec.isTop) {
@@ -373,13 +397,14 @@ renderTerminal("linux");
   const measureAll = () => {
     const scrollHeight = document.documentElement.scrollHeight;
     const winHeight = window.innerHeight;
+    const maxScroll = Math.max(1, scrollHeight - winHeight);
     const scrollY = window.scrollY;
 
     for (const item of sectionItems) {
-      const targetRect = item.target.getBoundingClientRect();
-      item.secDocTop = targetRect.top + scrollY;
-      item.secDocBottom = targetRect.bottom + scrollY;
-      const pct = Math.min(94, Math.max(4, (item.secDocTop / Math.max(scrollHeight, winHeight)) * 100));
+      item.secDocTop = getDocumentTop(item.target);
+      item.secDocBottom = item.secDocTop + item.target.offsetHeight;
+      const scrollTarget = getSectionScrollTop(item.target, item.isTop);
+      const pct = item.isTop ? 4 : Math.min(94, Math.max(8, (scrollTarget / maxScroll) * 100));
       item.btn.style.top = `${pct}%`;
 
       if (item.isTop && item.wordEl) {
@@ -586,6 +611,7 @@ renderTerminal("linux");
     };
 
     ruler.addEventListener("pointerdown", (e) => {
+      if (e.target instanceof Element && e.target.closest(".ruler-sec-btn")) return;
       dragging = true;
       ruler.setPointerCapture(e.pointerId);
       scrubToClientY(e.clientY);

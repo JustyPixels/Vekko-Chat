@@ -72,6 +72,10 @@ code {
   border-bottom: 1px solid var(--border);
 }
 
+section[id] {
+  scroll-margin-top: 76px;
+}
+
 .topbar-inner {
   display: flex;
   align-items: center;
