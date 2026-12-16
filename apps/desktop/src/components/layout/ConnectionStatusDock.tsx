@@ -111,7 +111,9 @@ export function ConnectionStatusDock() {
             : "text-[var(--vox-danger)]";
 
   const transportLabel = isSfu
-    ? "LiveKit SFU"
+    ? sfuSession?.backend === "vox_str0m"
+      ? "Vox str0m SFU"
+      : "LiveKit SFU"
     : diagnostics?.relay_only
       ? "Direct P2P (TURN Relay)"
       : "Direct P2P WebRTC";

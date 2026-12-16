@@ -298,6 +298,7 @@ pub fn run() {
             commands::voice_get_diagnostics,
             commands::voice_join_channel,
             commands::voice_leave_channel,
+            commands::sfu_send_signal,
             commands::voice_set_channel_media_state,
             commands::voice_list_community_states,
             commands::call_mint_sfu_token,

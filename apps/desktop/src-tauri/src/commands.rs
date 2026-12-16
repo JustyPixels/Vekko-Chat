@@ -1771,6 +1771,15 @@ pub async fn voice_leave_channel(
 }
 
 #[tauri::command]
+pub async fn sfu_send_signal(
+    state: tauri::State<'_, DesktopState>,
+    signal: vox_protocol::SfuSignalMessage,
+) -> Result<(), String> {
+    let gw = require_gateway_handle(&state).await?;
+    gw.send(GatewayClientFrame::SfuSignal { d: signal }).await
+}
+
+#[tauri::command]
 pub async fn voice_set_channel_media_state(
     state: tauri::State<'_, DesktopState>,
     channel_id: Uuid,
