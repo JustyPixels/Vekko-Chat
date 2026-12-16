@@ -66,6 +66,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     highlightedMessageId,
     highlightOrigin,
     gatewayStatus,
+    gatewayDetail,
     loadingChannelId,
     loadMessages,
     loadOlderMessages,
@@ -439,9 +440,12 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               · Sign in to a Vox server to send and receive messages.
             </div>
           ) : (
-            gatewayStatus !== "connected" && (
+            (gatewayStatus === "disconnected" || gatewayStatus === "reconnecting") && (
               <div className="mb-4 flex items-center justify-between gap-2 rounded-[var(--vox-radius-md)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-300">
-                <span>Gateway {gatewayStatus}. Messages will queue until reconnected.</span>
+                <span>
+                  Gateway {gatewayStatus}. Messages will queue until reconnected.
+                  {gatewayDetail ? ` (${gatewayDetail})` : ""}
+                </span>
               </div>
             )
           )}

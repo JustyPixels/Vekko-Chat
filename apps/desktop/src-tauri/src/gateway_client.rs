@@ -145,6 +145,7 @@ pub fn spawn_gateway(
             };
             request.headers_mut().insert(AUTHORIZATION, auth_value);
 
+            let mut last_error: Option<String> = None;
             match connect_async(request).await {
                 Ok((ws_stream, _)) => {
                     let (mut write, mut read) = ws_stream.split();
@@ -203,8 +204,8 @@ pub fn spawn_gateway(
                             maybe_msg = read.next() => {
                                 match maybe_msg {
                                     Some(Ok(WsMessage::Text(text))) => {
-                                        if let Ok(frame) = serde_json::from_str::<GatewayServerFrame>(&text) {
-                                            match frame {
+                                        match serde_json::from_str::<GatewayServerFrame>(&text) {
+                                            Ok(frame) => match frame {
                                                 GatewayServerFrame::Hello { d } => {
                                                     heartbeat_interval_ms = d.heartbeat_interval_ms.max(5_000);
                                                     heartbeat_timer = tokio::time::interval(Duration::from_millis(heartbeat_interval_ms));
@@ -224,6 +225,9 @@ pub fn spawn_gateway(
                                                     last_seq = 0;
                                                     emit_status(&app, "connected", d.resync_required, Some(d.reason));
                                                 }
+                                            },
+                                            Err(err) => {
+                                                tracing::warn!(%err, "failed to decode gateway server frame");
                                             }
                                         }
                                     }
@@ -247,7 +251,8 @@ pub fn spawn_gateway(
                     {
                         current_token = refreshed;
                     }
-                    tracing::warn!(?err, "gateway connection failed");
+                    tracing::warn!(%ws_url, ?err, "gateway connection failed");
+                    last_error = Some(err.to_string());
                 }
             }
 
@@ -256,7 +261,7 @@ pub fn spawn_gateway(
                 break;
             }
 
-            emit_status(&app, "reconnecting", false, None);
+            emit_status(&app, "reconnecting", false, last_error);
             let jitter = f64::from(vox_protocol::new_id().as_bytes()[0]) / 255.0;
             let delay_ms = compute_reconnect_backoff_ms(attempt, jitter);
             tokio::select! {

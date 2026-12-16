@@ -338,33 +338,50 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       },
     });
 
-    await activeSfu.connect(
-      backend === "vox_str0m" ? tokenResp.room_name : tokenResp.livekit_url,
-      tokenResp.token,
-      {
-      canPublish: tokenResp.can_publish,
-      muted: muted || !tokenResp.can_publish,
-      deafened,
-      onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
-      onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
-      onConnectionState: (connectionState) =>
-        set((s) => (s.sfuSession ? { sfuSession: { ...s.sfuSession, connectionState } } : s)),
-      onPingSample: (rttMs) => get().recordPingSample(rttMs),
-      onDisconnected: () =>
-        set((s) =>
-          s.sfuSession?.channelId === channelId
-            ? {
+    try {
+      await activeSfu.connect(
+        backend === "vox_str0m" ? tokenResp.room_name : tokenResp.livekit_url,
+        tokenResp.token,
+        {
+          canPublish: tokenResp.can_publish,
+          muted: muted || !tokenResp.can_publish,
+          deafened,
+          onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
+          onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
+          onConnectionState: (connectionState) =>
+            set((s) => (s.sfuSession ? { sfuSession: { ...s.sfuSession, connectionState } } : s)),
+          onPingSample: (rttMs) => get().recordPingSample(rttMs),
+          onDisconnected: () => {
+            if (get().sfuSession?.channelId === channelId) {
+              void voiceLeaveChannel(channelId).catch(() => {});
+              void activeSfu.disconnect().catch(() => {});
+              set({
                 sfuSession: null,
                 videoTracks: [],
                 cameraOn: false,
                 screenSharing: false,
                 pingHistory: [],
                 currentPingMs: null,
-              }
-            : s,
-        ),
-      onError: (msg) => set({ error: msg }),
-    });
+              });
+            }
+          },
+          onError: (msg) => set({ error: msg }),
+        },
+      );
+    } catch (err) {
+      await voiceLeaveChannel(channelId).catch(() => {});
+      await activeSfu.disconnect().catch(() => {});
+      set({
+        sfuSession: null,
+        videoTracks: [],
+        cameraOn: false,
+        screenSharing: false,
+        pingHistory: [],
+        currentPingMs: null,
+        error: formatError(err, "Failed to connect to voice channel."),
+      });
+      throw err;
+    }
   },
 
   leaveVoiceChannel: async () => {

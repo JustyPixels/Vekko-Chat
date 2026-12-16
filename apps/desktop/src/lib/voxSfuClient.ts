@@ -166,6 +166,11 @@ export class VoxSfuClient {
       this.options?.onConnectionState?.(state);
       if (state === "failed" || state === "closed") {
         if (!this.disconnecting) {
+          if (state === "failed") {
+            this.options?.onError?.(
+              "Voice media connection failed (check UDP 7884 firewall / server public IP).",
+            );
+          }
           this.options?.onDisconnected?.();
         }
       }

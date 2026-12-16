@@ -53,6 +53,7 @@ interface MessageState {
   highlightedMessageId: string | null;
   highlightOrigin: "notification" | "search" | null;
   gatewayStatus: GatewayStatusPayload["status"];
+  gatewayDetail: string | null;
   resyncRequired: boolean;
   loadingChannelId: string | null;
   error: string | null;
@@ -148,6 +149,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   highlightedMessageId: null,
   highlightOrigin: null,
   gatewayStatus: "disconnected",
+  gatewayDetail: null,
   resyncRequired: false,
   loadingChannelId: null,
   error: null,
@@ -671,7 +673,11 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   },
 
   setGatewayStatus: (payload) => {
-    set({ gatewayStatus: payload.status, resyncRequired: payload.resync_required });
+    set({
+      gatewayStatus: payload.status,
+      gatewayDetail: payload.detail ?? null,
+      resyncRequired: payload.resync_required,
+    });
   },
 
   pruneExpiredTyping: () => {
@@ -732,6 +738,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       highlightedMessageId: null,
       highlightOrigin: null,
       gatewayStatus: "disconnected",
+      gatewayDetail: null,
       resyncRequired: false,
       loadingChannelId: null,
       error: null,

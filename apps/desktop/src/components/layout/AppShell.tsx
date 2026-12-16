@@ -230,67 +230,63 @@ export function AppShell() {
       return;
     }
 
-    let unlistenStatus: (() => void) | undefined;
-    let unlistenEvent: (() => void) | undefined;
-    let unlistenAudio: (() => void) | undefined;
-    let unlistenDiag: (() => void) | undefined;
-    let unlistenPtt: (() => void) | undefined;
+    let cancelled = false;
+    let unlisteners: Array<() => void> = [];
 
     let prevGatewayStatus: string | null = null;
-    void listenGatewayStatus((status) => {
-      setGatewayStatus(status);
-      const reconnected =
-        status.status === "connected" &&
-        (prevGatewayStatus === "reconnecting" || status.resync_required);
-      prevGatewayStatus = status.status;
-      if (reconnected) {
-        void flushOutbox().catch(() => {});
-        void fetchReadStates().catch(() => {});
-        void fetchDms().catch(() => {});
-        const uiState = useUiStore.getState();
-        const activeId =
-          uiState.activeScope === "home" && uiState.homeView === "dm"
-            ? uiState.activeDmId
-            : uiState.activeChannelId;
-        if (activeId) {
-          void loadMessages(activeId).catch(() => {});
-        }
+    void (async () => {
+      const fns = await Promise.all([
+        listenGatewayStatus((status) => {
+          setGatewayStatus(status);
+          const reconnected =
+            status.status === "connected" &&
+            (prevGatewayStatus === "reconnecting" || status.resync_required);
+          prevGatewayStatus = status.status;
+          if (reconnected) {
+            void flushOutbox().catch(() => {});
+            void fetchReadStates().catch(() => {});
+            void fetchDms().catch(() => {});
+            const uiState = useUiStore.getState();
+            const activeId =
+              uiState.activeScope === "home" && uiState.homeView === "dm"
+                ? uiState.activeDmId
+                : uiState.activeChannelId;
+            if (activeId) {
+              void loadMessages(activeId).catch(() => {});
+            }
+          }
+        }),
+        listenGatewayEvent((event) => {
+          applyGatewayEvent(event, user.id);
+          applyFriendsGatewayEvent(event);
+          applyVoiceGatewayEvent(event, user.id);
+          const uiState = useUiStore.getState();
+          const focusedChannel =
+            uiState.activeScope === "home" && uiState.homeView === "dm"
+              ? uiState.activeDmId
+              : uiState.activeChannelId;
+          handleNotificationGatewayEvent(event, {
+            currentUserId: user.id,
+            userStatus: user.status,
+            activeChannelId: focusedChannel,
+            windowFocused: typeof document !== "undefined" ? document.hasFocus() : false,
+          });
+          if (event.t === "FRIEND_UPDATE" && event.d.kind === "friend_added") {
+            void fetchFriends().catch(() => {});
+          }
+        }),
+        listenAudioLevel((lvl) => setAudioLevel(lvl)),
+        listenVoiceDiagnostics((diag) => setDiagnostics(diag)),
+        listenPttState((ptt) => handlePttState(ptt.active)),
+      ]);
+      if (cancelled) {
+        fns.forEach((fn) => fn());
+        return;
       }
-    }).then((fn) => {
-      unlistenStatus = fn;
-    });
-    void listenGatewayEvent((event) => {
-      applyGatewayEvent(event, user.id);
-      applyFriendsGatewayEvent(event);
-      applyVoiceGatewayEvent(event, user.id);
-      const uiState = useUiStore.getState();
-      const focusedChannel =
-        uiState.activeScope === "home" && uiState.homeView === "dm"
-          ? uiState.activeDmId
-          : uiState.activeChannelId;
-      handleNotificationGatewayEvent(event, {
-        currentUserId: user.id,
-        userStatus: user.status,
-        activeChannelId: focusedChannel,
-        windowFocused: typeof document !== "undefined" ? document.hasFocus() : false,
-      });
-      if (event.t === "FRIEND_UPDATE" && event.d.kind === "friend_added") {
-        void fetchFriends().catch(() => {});
-      }
-    }).then((fn) => {
-      unlistenEvent = fn;
-    });
-    void listenAudioLevel((lvl) => setAudioLevel(lvl)).then((fn) => {
-      unlistenAudio = fn;
-    });
-    void listenVoiceDiagnostics((diag) => setDiagnostics(diag)).then((fn) => {
-      unlistenDiag = fn;
-    });
-    void listenPttState((ptt) => handlePttState(ptt.active)).then((fn) => {
-      unlistenPtt = fn;
-    });
+      unlisteners = fns;
+      void gatewayConnect().catch(() => {});
+    })();
 
-    void gatewayConnect().catch(() => {});
     void loadNotificationPreferences().catch(() => {});
     void fetchDms().catch(() => {});
     void fetchReadStates().catch(() => {});
@@ -314,11 +310,8 @@ export function AppShell() {
       .catch(() => {});
 
     return () => {
-      unlistenStatus?.();
-      unlistenEvent?.();
-      unlistenAudio?.();
-      unlistenDiag?.();
-      unlistenPtt?.();
+      cancelled = true;
+      unlisteners.forEach((fn) => fn());
     };
   }, [
     user,
