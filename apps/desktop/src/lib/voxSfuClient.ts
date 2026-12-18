@@ -1,3 +1,4 @@
+import { videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
   type SfuSignalMessage,
@@ -339,7 +340,19 @@ export class VoxSfuClient {
     return hints;
   }
 
-  private async sendOffer(roomName: string): Promise<void> {
+  private negotiation = Promise.resolve();
+  private enqueue(work: () => Promise<void>) {
+    const generation = this.generation;
+    const task = this.negotiation.then(() => {
+      if (this.generation === generation) return work();
+    });
+    this.negotiation = task.catch(() => undefined);
+    return task;
+  }
+  private sendOffer(roomName: string) {
+    return this.enqueue(() => this.createAndSendOffer(roomName));
+  }
+  private async createAndSendOffer(roomName: string): Promise<void> {
     const pc = this.pc;
     if (!pc || this.roomName !== roomName) return;
     if (this.makingOffer || pc.signalingState !== "stable") {
@@ -367,17 +380,25 @@ export class VoxSfuClient {
 
   async handleSignal(signal: SfuSignalMessage): Promise<void> {
     const pc = this.pc;
+    await this.enqueue(() => this.applySignal(signal)).catch(() => {
+      if (pc === this.pc) this.options?.onError?.("Could not negotiate media with the server.");
+    });
+  }
+  private async applySignal(signal: SfuSignalMessage): Promise<void> {
+    const pc = this.pc;
     if (!pc || !this.roomName || signal.room_name !== this.roomName) {
       return;
     }
 
     switch (signal.action) {
       case "answer": {
-        await pc.setRemoteDescription({ type: "answer", sdp: signal.sdp });
+        if (pc.signalingState !== "have-local-offer") return;
+        await pc.setRemoteDescription({ type: "answer", sdp: videoStartBitrate(signal.sdp) });
         await this.flushPendingCandidates(pc);
-        if (this.renegotiateQueued) {
+        if (this.pc !== pc) return;
+        if (this.pc === pc && this.renegotiateQueued) {
           this.renegotiateQueued = false;
-          await this.sendOffer(this.roomName);
+          await this.createAndSendOffer(this.roomName);
         }
         break;
       }
@@ -386,21 +407,24 @@ export class VoxSfuClient {
           this.remoteTrackHints.set(hint.track_id, hint);
           this.remoteHintByStream.set(hint.stream_id, hint);
         }
-        if (pc.signalingState !== "stable") {
+        if (pc.signalingState === "have-local-offer") {
+          this.renegotiateQueued = true;
           await pc.setLocalDescription({ type: "rollback" } as RTCSessionDescriptionInit);
         }
         await pc.setRemoteDescription({ type: "offer", sdp: signal.sdp });
         await this.flushPendingCandidates(pc);
+        if (this.pc !== pc) return;
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        if (this.pc !== pc) return;
         await sfuSendSignal({
           action: "answer",
           room_name: this.roomName,
           sdp: pc.localDescription?.sdp ?? answer.sdp ?? "",
         });
-        if (this.renegotiateQueued) {
+        if (this.pc === pc && this.renegotiateQueued) {
           this.renegotiateQueued = false;
-          await this.sendOffer(this.roomName);
+          await this.createAndSendOffer(this.roomName);
         }
         break;
       }
@@ -552,6 +576,7 @@ export class VoxSfuClient {
     const track = stream.getVideoTracks()[0];
     if (track && this.pc) {
       this.cameraSender = this.pc.addTransceiver(track, {
+        sendEncodings: [videoEncoding(track, false)],
         direction: "sendonly",
         streams: [stream],
       }).sender;
@@ -607,6 +632,7 @@ export class VoxSfuClient {
     const audioTrack = stream.getAudioTracks()[0];
     if (videoTrack && this.pc) {
       this.screenVideoSender = this.pc.addTransceiver(videoTrack, {
+        sendEncodings: [videoEncoding(videoTrack, true)],
         direction: "sendonly",
         streams: [stream],
       }).sender;
@@ -691,6 +717,7 @@ export class VoxSfuClient {
 
   async disconnect(clearPending = true): Promise<void> {
     this.generation++;
+    this.negotiation = Promise.resolve();
     this.makingOffer = false;
     this.disconnecting = true;
     if (this.pingTimer) {

@@ -1,12 +1,16 @@
 # Vox Development Roadmap
 
+## Community calls and screen sharing · experimental.2
+
+The SFU waits for the initial client offer before subscribing. Desktop signaling handles overlapping offers, and private and server calls share new adaptive video limits.
+
 ## Experimental reliability patch · 2026-12-18
 
 Windows application sharing now checks the process owner, waits for native audio startup and a decoded frame, and ends capture when the selected window closes.
 
 Experimental screen sharing uses separate WebRTC senders for voice, camera, tab video and tab audio.
 
-[0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. The desktop now shares microphone selection between P2P and str0m and uses call resolution presets for camera preview. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+[0.4.5-experimental.2](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. The desktop now shares microphone selection between P2P and str0m and uses call resolution presets for camera preview. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
 
 
 ---

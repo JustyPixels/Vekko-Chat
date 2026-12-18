@@ -1,3 +1,4 @@
+import { videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
   callSendAnswer,
@@ -197,14 +198,22 @@ class P2pWebRtcClient {
     if (this.cameraStream) {
       const camTrack = this.cameraStream.getVideoTracks()[0];
       if (camTrack) {
-        slot.cameraSender = pc.addTrack(camTrack, this.cameraStream);
+        slot.cameraSender = pc.addTransceiver(camTrack, {
+          direction: "sendrecv",
+          streams: [this.cameraStream],
+          sendEncodings: [videoEncoding(camTrack, false)],
+        }).sender;
       }
     }
 
     if (this.screenStream) {
       const scrVideo = this.screenStream.getVideoTracks()[0];
       if (scrVideo) {
-        slot.screenVideoSender = pc.addTrack(scrVideo, this.screenStream);
+        slot.screenVideoSender = pc.addTransceiver(scrVideo, {
+          direction: "sendrecv",
+          streams: [this.screenStream],
+          sendEncodings: [videoEncoding(scrVideo, true)],
+        }).sender;
       }
       const scrAudio = this.screenStream.getAudioTracks()[0];
       if (scrAudio) {
@@ -358,7 +367,7 @@ class P2pWebRtcClient {
     if (slot.ignoreOffer) return;
 
     try {
-      await slot.pc.setRemoteDescription({ type: "offer", sdp });
+      await slot.pc.setRemoteDescription({ type: "offer", sdp: videoStartBitrate(sdp) });
       await this.flushPendingIce(slot);
       await slot.pc.setLocalDescription();
       if (slot.pc.localDescription?.sdp) {
@@ -376,7 +385,7 @@ class P2pWebRtcClient {
     if (!slot) return;
 
     try {
-      await slot.pc.setRemoteDescription({ type: "answer", sdp });
+      await slot.pc.setRemoteDescription({ type: "answer", sdp: videoStartBitrate(sdp) });
       await this.flushPendingIce(slot);
     } catch (err) {
       this.callbacks?.onError?.(err instanceof Error ? err.message : "P2P answer handling failed.");
@@ -486,7 +495,11 @@ class P2pWebRtcClient {
       if (stream) {
         const videoTrack = stream.getVideoTracks()[0];
         if (videoTrack) {
-          slot.cameraSender = slot.pc.addTrack(videoTrack, stream);
+          slot.cameraSender = slot.pc.addTransceiver(videoTrack, {
+            direction: "sendrecv",
+            streams: [stream],
+            sendEncodings: [videoEncoding(videoTrack, false)],
+          }).sender;
         }
       }
     }
@@ -535,7 +548,11 @@ class P2pWebRtcClient {
       if (stream) {
         const scrVideo = stream.getVideoTracks()[0];
         if (scrVideo) {
-          slot.screenVideoSender = slot.pc.addTrack(scrVideo, stream);
+          slot.screenVideoSender = slot.pc.addTransceiver(scrVideo, {
+            direction: "sendrecv",
+            streams: [stream],
+            sendEncodings: [videoEncoding(scrVideo, true)],
+          }).sender;
         }
         const scrAudio = stream.getAudioTracks()[0];
         if (scrAudio) {

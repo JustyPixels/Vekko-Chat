@@ -237,6 +237,32 @@ describe("VoxSfuClient", () => {
     expect(camera.stopped && screen.stopped).toBe(true);
   });
 
+  it("serializes back-to-back server SDP and retries a crossed local offer", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    await client.connect("room", "vox-sfu:user", options);
+    const pc = FakeRTCPeerConnection.lastInstance!;
+    const local = vi.spyOn(pc, "setLocalDescription");
+    const offer = { action: "offer" as const, room_name: "room", sdp: "v=0", track_hints: [] };
+    const answer = { action: "answer" as const, room_name: "room", sdp: "v=0" };
+    await Promise.all([client.handleSignal(answer), client.handleSignal(offer)]);
+    expect(local.mock.calls.map(([s]) => s.type)).toEqual(["answer"]);
+    await client.publishCameraStream(
+      new FakeMediaStream("cam", [new FakeTrack("c", "video")]) as unknown as MediaStream,
+    );
+    await client.handleSignal(offer);
+    expect(local.mock.calls.map(([s]) => s.type)).toEqual([
+      "answer",
+      "offer",
+      "rollback",
+      "answer",
+      "offer",
+    ]);
+    await client.handleSignal(answer);
+    expect(pc.signalingState).toBe("stable");
+    await client.disconnect();
+  });
+
   it("adds independent screen senders after joining and stops both without stopping voice", async () => {
     const { VoxSfuClient } = await import("./voxSfuClient");
     const client = new VoxSfuClient();
@@ -252,6 +278,7 @@ describe("VoxSfuClient", () => {
       expect(pc.addTransceiver).toHaveBeenCalledWith(track, {
         direction: "sendonly",
         streams: [screen],
+        ...(track === video ? { sendEncodings: [{ maxBitrate: 8000000, maxFramerate: 30 }] } : {}),
       });
     }
     expect(sendSignalMock).toHaveBeenCalledWith(
