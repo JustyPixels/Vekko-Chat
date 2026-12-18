@@ -1281,8 +1281,8 @@ export function SettingsModal() {
               <div>
                 <h3 className="text-sm font-semibold">Media Routing Preference</h3>
                 <p className="text-xs text-[var(--vox-text-secondary)]">
-                  Controls call-level routing: Automatic (P2P ≤3, auto-upgrade to LiveKit SFU at 4+
-                  or on 3-party screen share), Prefer P2P, or Prefer SFU (hides IP).
+                  Controls call-level routing: Automatic (P2P ≤3, auto-upgrade to Vox str0m SFU at
+                  4+ or on 3-party screen share), Prefer P2P, or Prefer SFU (hides IP).
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(

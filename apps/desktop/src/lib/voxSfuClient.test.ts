@@ -138,6 +138,26 @@ describe("VoxSfuClient", () => {
     });
   });
 
+  it("keeps transferred camera and screen tracks and starts gated", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    const camera = new FakeTrack("cam", "video"),
+      screen = new FakeTrack("screen", "video");
+    client.setPendingLocalCamera(new FakeMediaStream("c", [camera]) as unknown as MediaStream);
+    client.setPendingLocalScreen(new FakeMediaStream("s", [screen]) as unknown as MediaStream);
+    await client.connect("call_1", "vox-sfu:user-1", {
+      canPublish: true,
+      muted: true,
+      deafened: false,
+    });
+    const tracks = FakeRTCPeerConnection.lastInstance?.sentTracks;
+    expect(tracks).toEqual(expect.arrayContaining([camera, screen]));
+    expect(tracks?.find((t) => t.kind === "audio")?.enabled).toBe(false);
+    expect(camera.stopped || screen.stopped).toBe(false);
+    await client.disconnect();
+    expect(camera.stopped && screen.stopped).toBe(true);
+  });
+
   it("connects, sends join + offer with track_hints, and handles answer", async () => {
     const { VoxSfuClient } = await import("./voxSfuClient");
     const client = new VoxSfuClient();

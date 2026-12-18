@@ -6,7 +6,10 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
 };
 use uuid::Uuid;
-use vox_protocol::{MessageDto, NotificationPreferencesDto, OutboxMessageDto, WizardStepState};
+use vox_protocol::{
+    CreateMessageRequest, MessageDto, NotificationPreferencesDto, OutboxMessageDto,
+    VoiceSettingsDto, WizardStepState,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DesktopSettingsDto {
@@ -100,33 +103,23 @@ impl ClientStorage {
 
         sqlx::query(
             r#"
-            CREATE TABLE IF NOT EXISTS cached_messages (
-                id              TEXT PRIMARY KEY,
-                channel_id      TEXT NOT NULL,
-                payload_json    TEXT NOT NULL,
-                created_at      TEXT NOT NULL
+            CREATE TABLE IF NOT EXISTS account_messages (
+                owner TEXT NOT NULL, id TEXT NOT NULL, channel_id TEXT NOT NULL,
+                payload_json TEXT NOT NULL, PRIMARY KEY(owner,id)
             )
             "#,
         )
         .execute(&self.pool)
         .await?;
-
-        sqlx::query(
-            "CREATE INDEX IF NOT EXISTS idx_cached_messages_channel ON cached_messages (channel_id, id DESC)",
-        )
-        .execute(&self.pool)
-        .await?;
-
+        sqlx::query("CREATE INDEX IF NOT EXISTS account_history ON account_messages(owner,channel_id,id DESC)").execute(&self.pool).await?;
+        // Legacy rows have no reliable owner. Leave those tables untouched and never replay them.
         sqlx::query(
             r#"
-            CREATE TABLE IF NOT EXISTS message_outbox (
-                client_nonce    TEXT PRIMARY KEY,
-                channel_id      TEXT NOT NULL,
-                content         TEXT NOT NULL,
-                reply_to_id     TEXT,
-                status          TEXT NOT NULL DEFAULT 'pending',
-                last_error      TEXT,
-                created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            CREATE TABLE IF NOT EXISTS account_outbox (
+                owner TEXT NOT NULL, nonce TEXT NOT NULL, channel_id TEXT NOT NULL,
+                request TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+                last_error TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(owner,nonce)
             )
             "#,
         )
@@ -135,8 +128,8 @@ impl ClientStorage {
 
         sqlx::query(
             r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
+            CREATE TABLE IF NOT EXISTS account_notifications (
+                owner TEXT PRIMARY KEY,
                 payload_json    TEXT NOT NULL,
                 updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
@@ -157,6 +150,27 @@ impl ClientStorage {
         .execute(&self.pool)
         .await?;
 
+        sqlx::query("CREATE TABLE IF NOT EXISTS voice_settings (id INTEGER PRIMARY KEY CHECK(id=1), settings TEXT NOT NULL)").execute(&self.pool).await?;
+        Ok(())
+    }
+
+    pub async fn voice_settings(&self) -> Result<VoiceSettingsDto, sqlx::Error> {
+        let row = sqlx::query_scalar::<_, sqlx::types::Json<VoiceSettingsDto>>(
+            "SELECT settings FROM voice_settings WHERE id=1",
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|value| value.0).unwrap_or_default())
+    }
+
+    pub async fn save_voice_settings(
+        &self,
+        settings: &VoiceSettingsDto,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("INSERT OR REPLACE INTO voice_settings(id,settings) VALUES(1,?)")
+            .bind(sqlx::types::Json(settings))
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
@@ -203,29 +217,6 @@ impl ClientStorage {
         .bind(&state.pending_email)
         .execute(&self.pool)
         .await?;
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
 
         Ok(())
     }
@@ -257,29 +248,6 @@ impl ClientStorage {
         .bind(active_user_id)
         .execute(&self.pool)
         .await?;
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
 
         Ok(())
     }
@@ -302,253 +270,155 @@ impl ClientStorage {
         ))
     }
 
-    pub async fn cache_messages(&self, messages: &[MessageDto]) -> Result<(), sqlx::Error> {
-        for msg in messages {
-            let Ok(payload_json) = serde_json::to_string(msg) else {
-                continue;
-            };
-            sqlx::query(
-                r#"
-                INSERT INTO cached_messages (id, channel_id, payload_json, created_at)
-                VALUES ($1, $2, $3, $4)
-                ON CONFLICT (id)
-                DO UPDATE SET payload_json = EXCLUDED.payload_json
-                "#,
-            )
-            .bind(msg.id.to_string())
-            .bind(msg.channel_id.to_string())
-            .bind(payload_json)
-            .bind(&msg.created_at)
-            .execute(&self.pool)
-            .await?;
+    pub async fn cache_messages(
+        &self,
+        owner: &str,
+        snapshot: Option<Uuid>,
+        messages: &[MessageDto],
+    ) -> Result<(), sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        if let Some(channel) = snapshot {
+            sqlx::query("DELETE FROM account_messages WHERE owner=? AND channel_id=?")
+                .bind(owner)
+                .bind(channel.to_string())
+                .execute(&mut *tx)
+                .await?;
         }
+        for msg in messages
+            .iter()
+            .filter(|m| m.thread_root_id.is_none() && m.deleted_at.is_none())
+        {
+            sqlx::query("INSERT OR REPLACE INTO account_messages(owner,id,channel_id,payload_json) VALUES(?,?,?,?)")
+            .bind(owner).bind(msg.id.to_string()).bind(msg.channel_id.to_string()).bind(sqlx::types::Json(msg)).execute(&mut *tx).await?;
+        }
+        tx.commit().await
+    }
+
+    pub async fn invalidate(
+        &self,
+        owner: &str,
+        channel: Uuid,
+        id: Option<Uuid>,
+    ) -> Result<(), sqlx::Error> {
         sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
+            "DELETE FROM account_messages WHERE owner=? AND channel_id=? AND id=COALESCE(?,id)",
         )
+        .bind(owner)
+        .bind(channel.to_string())
+        .bind(id.map(|v| v.to_string()))
         .execute(&self.pool)
         .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
         Ok(())
     }
 
     pub async fn load_cached_messages(
         &self,
-        channel_id: Uuid,
+        owner: &str,
+        channel: Uuid,
         limit: i64,
     ) -> Result<Vec<MessageDto>, sqlx::Error> {
-        let rows: Vec<(String,)> = sqlx::query_as(
-            "SELECT payload_json FROM cached_messages WHERE channel_id = $1 ORDER BY id DESC LIMIT $2",
-        )
-        .bind(channel_id.to_string())
-        .bind(limit.clamp(1, 100))
-        .fetch_all(&self.pool)
-        .await?;
-
-        let mut messages: Vec<MessageDto> = rows
-            .into_iter()
-            .filter_map(|(json_str,)| serde_json::from_str::<MessageDto>(&json_str).ok())
-            .collect();
-        messages.reverse();
-        Ok(messages)
+        let rows=sqlx::query_scalar::<_,sqlx::types::Json<MessageDto>>("SELECT payload_json FROM account_messages WHERE owner=? AND channel_id=? ORDER BY id DESC LIMIT ?")
+        .bind(owner).bind(channel.to_string()).bind(limit.clamp(1,100)).fetch_all(&self.pool).await?;
+        Ok(rows.into_iter().rev().map(|v| v.0).collect())
     }
 
     pub async fn enqueue_outbox(
         &self,
-        client_nonce: Uuid,
-        channel_id: Uuid,
-        content: &str,
-        reply_to_id: Option<Uuid>,
+        owner: &str,
+        nonce: Uuid,
+        channel: Uuid,
+        request: &CreateMessageRequest,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            r#"
-            INSERT INTO message_outbox (client_nonce, channel_id, content, reply_to_id, status, last_error)
-            VALUES ($1, $2, $3, $4, 'pending', NULL)
-            ON CONFLICT (client_nonce)
-            DO UPDATE SET status = 'pending', last_error = NULL
-            "#,
-        )
-        .bind(client_nonce.to_string())
-        .bind(channel_id.to_string())
-        .bind(content)
-        .bind(reply_to_id.map(|id| id.to_string()))
-        .execute(&self.pool)
-        .await?;
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
+        sqlx::query("INSERT INTO account_outbox(owner,nonce,channel_id,request) VALUES(?,?,?,?)")
+            .bind(owner)
+            .bind(nonce.to_string())
+            .bind(channel.to_string())
+            .bind(sqlx::types::Json(request))
+            .execute(&self.pool)
+            .await?;
         Ok(())
+    }
+
+    pub async fn queued_request(
+        &self,
+        owner: &str,
+        nonce: Uuid,
+        channel: Uuid,
+    ) -> Result<CreateMessageRequest, sqlx::Error> {
+        Ok(
+            sqlx::query_scalar::<_, sqlx::types::Json<CreateMessageRequest>>(
+                "SELECT request FROM account_outbox WHERE owner=? AND nonce=? AND channel_id=?",
+            )
+            .bind(owner)
+            .bind(nonce.to_string())
+            .bind(channel.to_string())
+            .fetch_one(&self.pool)
+            .await?
+            .0,
+        )
     }
 
     pub async fn mark_outbox_failed(
         &self,
-        client_nonce: Uuid,
+        owner: &str,
+        nonce: Uuid,
         error: &str,
+        retry: bool,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            "UPDATE message_outbox SET status = 'failed', last_error = $1 WHERE client_nonce = $2",
-        )
-        .bind(error)
-        .bind(client_nonce.to_string())
-        .execute(&self.pool)
-        .await?;
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
+        sqlx::query("UPDATE account_outbox SET status=?,last_error=? WHERE owner=? AND nonce=?")
+            .bind(if retry { "retry" } else { "failed" })
+            .bind(error)
+            .bind(owner)
+            .bind(nonce.to_string())
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
-    pub async fn remove_outbox(&self, client_nonce: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM message_outbox WHERE client_nonce = $1")
-            .bind(client_nonce.to_string())
+    pub async fn remove_outbox(&self, owner: &str, nonce: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM account_outbox WHERE owner=? AND nonce=?")
+            .bind(owner)
+            .bind(nonce.to_string())
             .execute(&self.pool)
             .await?;
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS notification_preferences (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
-        sqlx::query(
-            r#"
-            CREATE TABLE IF NOT EXISTS desktop_settings (
-                id              INTEGER PRIMARY KEY CHECK (id = 1),
-                payload_json    TEXT NOT NULL,
-                updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            "#,
-        )
-        .execute(&self.pool)
-        .await?;
-
         Ok(())
     }
 
     pub async fn list_outbox(
         &self,
-        channel_id: Option<Uuid>,
+        owner: &str,
+        channel: Option<Uuid>,
     ) -> Result<Vec<OutboxMessageDto>, sqlx::Error> {
-        type OutboxRow = (
-            String,
-            String,
-            String,
-            Option<String>,
-            String,
-            Option<String>,
-            String,
-        );
-        let rows: Vec<OutboxRow> =
-            match channel_id {
-                Some(cid) => {
-                    sqlx::query_as(
-                        "SELECT client_nonce, channel_id, content, reply_to_id, status, last_error, created_at
-                         FROM message_outbox
-                         WHERE channel_id = $1
-                         ORDER BY created_at ASC",
-                    )
-                    .bind(cid.to_string())
-                    .fetch_all(&self.pool)
-                    .await?
-                }
-                None => {
-                    sqlx::query_as(
-                        "SELECT client_nonce, channel_id, content, reply_to_id, status, last_error, created_at
-                         FROM message_outbox
-                         ORDER BY created_at ASC",
-                    )
-                    .fetch_all(&self.pool)
-                    .await?
-                }
-            };
-
-        Ok(rows
-            .into_iter()
-            .filter_map(
-                |(nonce, ch_id, content, reply_to, status, last_error, created_at)| {
-                    Some(OutboxMessageDto {
-                        client_nonce: Uuid::parse_str(&nonce).ok()?,
-                        channel_id: Uuid::parse_str(&ch_id).ok()?,
-                        content,
-                        reply_to_id: reply_to.and_then(|s| Uuid::parse_str(&s).ok()),
+        let rows=sqlx::query_as::<_,(String,sqlx::types::Json<CreateMessageRequest>,String,Option<String>,String)>(
+            "SELECT channel_id,request,status,last_error,created_at FROM account_outbox WHERE owner=? AND channel_id=COALESCE(?,channel_id) ORDER BY rowid")
+            .bind(owner).bind(channel.map(|v|v.to_string())).fetch_all(&self.pool).await?;
+        rows.into_iter()
+            .map(
+                |(channel, sqlx::types::Json(req), status, last_error, created_at)| {
+                    Ok(OutboxMessageDto {
+                        channel_id: Uuid::parse_str(&channel)
+                            .map_err(|e| sqlx::Error::Decode(e.into()))?,
+                        client_nonce: req
+                            .client_nonce
+                            .ok_or_else(|| sqlx::Error::Protocol("Missing queued nonce".into()))?,
+                        content: req.content,
+                        reply_to_id: req.reply_to_id,
                         status,
                         last_error,
                         created_at,
                     })
                 },
             )
-            .collect())
+            .collect()
     }
 
     pub async fn load_notification_preferences(
         &self,
+        owner: &str,
     ) -> Result<NotificationPreferencesDto, sqlx::Error> {
         let row: Option<(String,)> =
-            sqlx::query_as("SELECT payload_json FROM notification_preferences WHERE id = 1")
+            sqlx::query_as("SELECT payload_json FROM account_notifications WHERE owner = ?")
+                .bind(owner)
                 .fetch_optional(&self.pool)
                 .await?;
         Ok(row
@@ -558,18 +428,20 @@ impl ClientStorage {
 
     pub async fn save_notification_preferences(
         &self,
+        owner: &str,
         prefs: &NotificationPreferencesDto,
     ) -> Result<(), sqlx::Error> {
         let json = serde_json::to_string(prefs).unwrap_or_else(|_| String::from("{}"));
         sqlx::query(
             r#"
-            INSERT INTO notification_preferences (id, payload_json, updated_at)
-            VALUES (1, $1, CURRENT_TIMESTAMP)
-            ON CONFLICT(id) DO UPDATE SET
+            INSERT INTO account_notifications (owner, payload_json, updated_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(owner) DO UPDATE SET
                 payload_json = excluded.payload_json,
                 updated_at = CURRENT_TIMESTAMP
             "#,
         )
+        .bind(owner)
         .bind(json)
         .execute(&self.pool)
         .await?;
@@ -649,6 +521,12 @@ mod tests {
             .await
             .expect("sqlite should open");
 
+        let settings = VoiceSettingsDto {
+            input_mode: "ptt".into(),
+            ..Default::default()
+        };
+        storage.save_voice_settings(&settings).await.unwrap();
+        assert_eq!(storage.voice_settings().await.unwrap(), settings);
         let channel_id = vox_protocol::new_id();
         let author_id = vox_protocol::new_id();
         let msg = MessageDto {
@@ -664,6 +542,7 @@ mod tests {
             reply_preview: None,
             client_nonce: None,
             content: String::from("Hello cached SQLite"),
+            embeds_allowed: false,
             mentions_everyone: false,
             mentioned_user_ids: Vec::new(),
             reactions: Vec::new(),
@@ -679,36 +558,94 @@ mod tests {
         };
 
         storage
-            .cache_messages(std::slice::from_ref(&msg))
+            .cache_messages("a", Some(channel_id), std::slice::from_ref(&msg))
             .await
             .expect("cache message");
         let loaded = storage
-            .load_cached_messages(channel_id, 50)
+            .load_cached_messages("a", channel_id, 50)
             .await
             .expect("load cached");
-        assert_eq!(loaded, vec![msg]);
+        assert_eq!(loaded, std::slice::from_ref(&msg));
 
         let nonce = vox_protocol::new_id();
+        assert!(
+            storage
+                .load_cached_messages("b", channel_id, 50)
+                .await
+                .unwrap()
+                .is_empty()
+        );
         storage
-            .enqueue_outbox(nonce, channel_id, "Offline queued msg", None)
+            .invalidate("a", channel_id, Some(msg.id))
+            .await
+            .unwrap();
+        assert!(
+            storage
+                .load_cached_messages("a", channel_id, 50)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        storage
+            .cache_messages("a", None, std::slice::from_ref(&msg))
+            .await
+            .unwrap();
+        storage
+            .cache_messages("a", Some(channel_id), &[])
+            .await
+            .unwrap();
+        assert!(
+            storage
+                .load_cached_messages("a", channel_id, 50)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        let request = CreateMessageRequest {
+            content: "Offline queued msg".into(),
+            client_nonce: Some(nonce),
+            reply_to_id: Some(msg.id),
+            attachment_ids: vec![author_id],
+            thread_root_id: Some(msg.id),
+        };
+        storage
+            .enqueue_outbox("a", nonce, channel_id, &request)
             .await
             .expect("enqueue outbox");
         storage
-            .mark_outbox_failed(nonce, "network timeout")
+            .mark_outbox_failed("a", nonce, "network timeout", false)
             .await
             .expect("mark failed");
 
         let outbox = storage
-            .list_outbox(Some(channel_id))
+            .list_outbox("a", Some(channel_id))
             .await
             .expect("list outbox");
         assert_eq!(outbox.len(), 1);
         assert_eq!(outbox[0].status, "failed");
         assert_eq!(outbox[0].last_error.as_deref(), Some("network timeout"));
 
-        storage.remove_outbox(nonce).await.expect("remove outbox");
+        assert!(storage.list_outbox("b", None).await.unwrap().is_empty());
+        assert!(
+            storage
+                .queued_request("b", nonce, channel_id)
+                .await
+                .is_err()
+        );
+        storage.remove_outbox("b", nonce).await.unwrap();
+        assert_eq!(
+            storage
+                .queued_request("a", nonce, channel_id)
+                .await
+                .unwrap(),
+            request
+        );
+        storage
+            .remove_outbox("a", nonce)
+            .await
+            .expect("remove outbox");
         let outbox_after = storage
-            .list_outbox(Some(channel_id))
+            .list_outbox("a", Some(channel_id))
             .await
             .expect("list outbox after");
         assert!(outbox_after.is_empty());

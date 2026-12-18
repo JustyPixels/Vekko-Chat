@@ -1,6 +1,6 @@
 use keyring::Entry;
 
-const KEYRING_SERVICE: &str = "org.voxchat.desktop";
+const KEYRING_SERVICE: &str = "org.voxchat.desktop.experimental";
 
 pub struct KeyringSecretStore;
 

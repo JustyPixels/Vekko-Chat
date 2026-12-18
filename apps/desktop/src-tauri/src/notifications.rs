@@ -59,7 +59,7 @@ mod win_toast {
 
     use super::NotificationClickPayload;
 
-    const VOX_AUMID: &str = "org.voxchat.desktop";
+    const VOX_AUMID: &str = "org.voxchat.desktop.experimental";
     const MAX_LIVE_TOASTS: usize = 12;
 
     static ACTIVE_TOASTS: OnceLock<Mutex<VecDeque<ToastNotification>>> = OnceLock::new();
@@ -81,8 +81,8 @@ mod win_toast {
 
     pub fn init_aumid() {
         unsafe {
-            let _ = SetCurrentProcessExplicitAppUserModelID(w!("org.voxchat.desktop"));
-            let subkey = w!("Software\\Classes\\AppUserModelId\\org.voxchat.desktop");
+            let _ = SetCurrentProcessExplicitAppUserModelID(w!("org.voxchat.desktop.experimental"));
+            let subkey = w!("Software\\Classes\\AppUserModelId\\org.voxchat.desktop.experimental");
             let mut hkey = HKEY::default();
             if RegCreateKeyExW(
                 HKEY_CURRENT_USER,

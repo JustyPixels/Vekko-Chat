@@ -165,6 +165,7 @@ async fn store_active_session(
     server_url: &str,
     tokens: AuthTokensResponse,
 ) -> Result<AuthSessionResult, String> {
+    let _guard = state.refresh_lock.lock().await;
     KeyringSecretStore::save_refresh_token(server_url, &tokens.refresh_token)?;
     let probed = state
         .http
@@ -272,6 +273,7 @@ pub async fn auth_restore_session(
 
 #[tauri::command]
 pub async fn auth_logout(state: tauri::State<'_, DesktopState>) -> Result<(), String> {
+    let _guard = state.refresh_lock.lock().await;
     state.media.stop_all().await;
     if let Some(handle) = state.gateway.write().await.take() {
         handle.disconnect();
@@ -412,10 +414,12 @@ where
     Fut: std::future::Future<Output = Result<T, String>>,
 {
     let session = require_active_session(state).await?;
+    let owner = session.owner();
     match op(session).await {
         Ok(val) => Ok(val),
         Err(err) if is_token_expired_error(&err) => {
             let refreshed = refresh_active_session_if_needed(state, true).await?;
+            refreshed.check_owner(&owner)?;
             op(refreshed).await
         }
         Err(err) => Err(err),
@@ -837,7 +841,7 @@ pub async fn gateway_connect(
     if let Some(existing) = guard.take() {
         existing.disconnect();
     }
-    let handle = gateway_client::spawn_gateway(app, session.server_url, session.access_token)?;
+    let handle = gateway_client::spawn_gateway(app, session.owner(), session.server_url)?;
     *guard = Some(handle);
     Ok(())
 }
@@ -850,6 +854,35 @@ pub async fn gateway_disconnect(state: tauri::State<'_, DesktopState>) -> Result
     Ok(())
 }
 
+impl ActiveSession {
+    pub(crate) fn owner(&self) -> String {
+        format!("{}:{}", self.user.id, self.server_url)
+    }
+    fn check_owner(&self, owner: &str) -> Result<(), String> {
+        if self.owner() != owner {
+            return Err("Account changed.".into());
+        }
+        Ok(())
+    }
+}
+
+async fn local_owner(state: &DesktopState) -> Result<String, String> {
+    state
+        .session
+        .read()
+        .await
+        .as_ref()
+        .map(ActiveSession::owner)
+        .ok_or_else(|| "Not signed in.".into())
+}
+
+#[derive(serde::Serialize)]
+pub struct LocalPage {
+    #[serde(flatten)]
+    page: MessagePageResponse,
+    offline: bool,
+}
+
 #[tauri::command]
 pub async fn messages_list(
     state: tauri::State<'_, DesktopState>,
@@ -857,10 +890,13 @@ pub async fn messages_list(
     before: Option<Uuid>,
     after: Option<Uuid>,
     limit: Option<i64>,
-) -> Result<MessagePageResponse, String> {
-    match with_session_retry(&state, |session| {
+) -> Result<LocalPage, String> {
+    let owner = local_owner(&state).await?;
+    let result = with_session_retry(&state, |session| {
         let http = state.http.clone();
+        let valid = session.check_owner(&owner);
         async move {
+            valid?;
             http.list_messages(
                 &session.server_url,
                 &session.access_token,
@@ -872,27 +908,53 @@ pub async fn messages_list(
             .await
         }
     })
-    .await
-    {
-        Ok(page) => {
-            let _ = state.storage.cache_messages(&page.items).await;
-            Ok(page)
-        }
-        Err(err) => {
-            if before.is_none()
-                && after.is_none()
-                && let Ok(cached) = state
-                    .storage
-                    .load_cached_messages(channel_id, limit.unwrap_or(50))
-                    .await
-                && !cached.is_empty()
+    .await;
+    if local_owner(&state).await? != owner {
+        return Err("Account changed.".into());
+    }
+    match result {
+        Ok(Some(page)) => {
+            if let Err(e) = state
+                .storage
+                .cache_messages(
+                    &owner,
+                    (before.is_none() && after.is_none()).then_some(channel_id),
+                    &page.items,
+                )
+                .await
             {
-                return Ok(MessagePageResponse {
-                    items: cached,
-                    has_more: false,
-                });
+                tracing::warn!(%e,"Cache unavailable");
             }
-            Err(err)
+            Ok(LocalPage {
+                page,
+                offline: false,
+            })
+        }
+        Ok(None) if before.is_none() && after.is_none() => {
+            let items = state
+                .storage
+                .load_cached_messages(&owner, channel_id, limit.unwrap_or(50))
+                .await
+                .map_err(|e| e.to_string())?;
+            if items.is_empty() {
+                return Err("Offline. No cached messages.".into());
+            }
+            Ok(LocalPage {
+                page: MessagePageResponse {
+                    items,
+                    has_more: false,
+                },
+                offline: true,
+            })
+        }
+        Ok(None) => Err("Offline. Cannot load older messages.".into()),
+        Err(e) => {
+            state
+                .storage
+                .invalidate(&owner, channel_id, None)
+                .await
+                .map_err(|err| err.to_string())?;
+            Err(e)
         }
     }
 }
@@ -903,18 +965,45 @@ pub async fn messages_send(
     channel_id: Uuid,
     mut request: CreateMessageRequest,
 ) -> Result<MessageDto, String> {
+    let owner = local_owner(&state).await?;
     let nonce = request.client_nonce.unwrap_or_else(vox_protocol::new_id);
     request.client_nonce = Some(nonce);
-
-    let _ = state
+    state
         .storage
-        .enqueue_outbox(nonce, channel_id, &request.content, request.reply_to_id)
-        .await;
+        .enqueue_outbox(&owner, nonce, channel_id, &request)
+        .await
+        .map_err(|e| format!("Cannot save draft: {e}"))?;
+    send_queued(&state, owner, channel_id, nonce, request).await
+}
 
-    match with_session_retry(&state, |session| {
+#[tauri::command]
+pub async fn outbox_retry(
+    state: tauri::State<'_, DesktopState>,
+    channel_id: Uuid,
+    client_nonce: Uuid,
+) -> Result<MessageDto, String> {
+    let owner = local_owner(&state).await?;
+    let request = state
+        .storage
+        .queued_request(&owner, client_nonce, channel_id)
+        .await
+        .map_err(|e| format!("Queued message unavailable: {e}"))?;
+    send_queued(&state, owner, channel_id, client_nonce, request).await
+}
+
+async fn send_queued(
+    state: &DesktopState,
+    owner: String,
+    channel_id: Uuid,
+    nonce: Uuid,
+    request: CreateMessageRequest,
+) -> Result<MessageDto, String> {
+    let result = with_session_retry(state, |session| {
         let http = state.http.clone();
         let req = request.clone();
+        let valid = session.check_owner(&owner);
         async move {
+            valid?;
             http.send_message(
                 &session.server_url,
                 &session.access_token,
@@ -925,18 +1014,31 @@ pub async fn messages_send(
             .await
         }
     })
-    .await
-    {
+    .await;
+    match result {
         Ok(msg) => {
-            let _ = state.storage.remove_outbox(nonce).await;
-            let _ = state
+            state
                 .storage
-                .cache_messages(std::slice::from_ref(&msg))
-                .await;
+                .remove_outbox(&owner, nonce)
+                .await
+                .map_err(|e| format!("Sent but queue cleanup failed: {e}"))?;
+            if let Err(e) = state
+                .storage
+                .cache_messages(&owner, None, std::slice::from_ref(&msg))
+                .await
+            {
+                tracing::warn!(%e,"Cache unavailable");
+            }
             Ok(msg)
         }
         Err(err) => {
-            let _ = state.storage.mark_outbox_failed(nonce, &err).await;
+            let retry = err.starts_with("Could not reach Vox server:")
+                || err.starts_with("Failed to read server response:");
+            state
+                .storage
+                .mark_outbox_failed(&owner, nonce, &err, retry)
+                .await
+                .map_err(|e| e.to_string())?;
             Err(err)
         }
     }
@@ -949,10 +1051,13 @@ pub async fn messages_edit(
     message_id: Uuid,
     request: EditMessageRequest,
 ) -> Result<MessageDto, String> {
+    let owner = local_owner(&state).await?;
     let msg = with_session_retry(&state, |session| {
         let http = state.http.clone();
         let req = request.clone();
+        let valid = session.check_owner(&owner);
         async move {
+            valid?;
             http.edit_message(
                 &session.server_url,
                 &session.access_token,
@@ -966,7 +1071,7 @@ pub async fn messages_edit(
     .await?;
     let _ = state
         .storage
-        .cache_messages(std::slice::from_ref(&msg))
+        .cache_messages(&owner, None, std::slice::from_ref(&msg))
         .await;
     Ok(msg)
 }
@@ -977,9 +1082,12 @@ pub async fn messages_delete(
     channel_id: Uuid,
     message_id: Uuid,
 ) -> Result<(), String> {
+    let owner = local_owner(&state).await?;
     with_session_retry(&state, |session| {
         let http = state.http.clone();
+        let valid = session.check_owner(&owner);
         async move {
+            valid?;
             http.delete_message(
                 &session.server_url,
                 &session.access_token,
@@ -989,7 +1097,12 @@ pub async fn messages_delete(
             .await
         }
     })
-    .await
+    .await?;
+    state
+        .storage
+        .invalidate(&owner, channel_id, Some(message_id))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1085,7 +1198,7 @@ pub async fn messages_pin(
         .await?;
     let _ = state
         .storage
-        .cache_messages(std::slice::from_ref(&msg))
+        .cache_messages(&session.owner(), None, std::slice::from_ref(&msg))
         .await;
     Ok(msg)
 }
@@ -1298,7 +1411,7 @@ pub async fn outbox_list(
 ) -> Result<Vec<OutboxMessageDto>, String> {
     state
         .storage
-        .list_outbox(channel_id)
+        .list_outbox(&local_owner(&state).await?, channel_id)
         .await
         .map_err(|e| format!("Failed to read local outbox: {e}"))
 }
@@ -1310,7 +1423,7 @@ pub async fn outbox_remove(
 ) -> Result<(), String> {
     state
         .storage
-        .remove_outbox(client_nonce)
+        .remove_outbox(&local_owner(&state).await?, client_nonce)
         .await
         .map_err(|e| format!("Failed to remove outbox item: {e}"))
 }
@@ -1449,20 +1562,25 @@ pub async fn voice_update_settings(
     state: tauri::State<'_, DesktopState>,
     settings: VoiceSettingsDto,
 ) -> Result<VoiceSettingsDto, String> {
-    let saved = state.media.update_settings(settings).await;
+    let saved = settings;
     let desktop_cfg = state.desktop_settings.read().await.clone();
     let active_ptt = if saved.input_mode == "ptt" {
         saved.ptt_shortcut.as_deref()
     } else {
         None
     };
-    let _ = ptt::sync_global_shortcuts(
+    ptt::sync_global_shortcuts(
         &app,
         active_ptt,
         desktop_cfg.mute_shortcut.as_deref(),
         desktop_cfg.deafen_shortcut.as_deref(),
-    );
-    Ok(saved)
+    )?;
+    state
+        .storage
+        .save_voice_settings(&saved)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(state.media.update_settings(saved).await)
 }
 
 #[tauri::command]
@@ -1485,16 +1603,9 @@ pub async fn voice_set_ptt_shortcut(
     state: tauri::State<'_, DesktopState>,
     shortcut: Option<String>,
 ) -> Result<VoiceSettingsDto, String> {
-    let desktop_cfg = state.desktop_settings.read().await.clone();
-    ptt::sync_global_shortcuts(
-        &app,
-        shortcut.as_deref(),
-        desktop_cfg.mute_shortcut.as_deref(),
-        desktop_cfg.deafen_shortcut.as_deref(),
-    )?;
     let mut current = state.media.get_settings().await;
     current.ptt_shortcut = shortcut;
-    Ok(state.media.update_settings(current).await)
+    voice_update_settings(app, state, current).await
 }
 
 #[tauri::command]
@@ -2000,13 +2111,16 @@ pub async fn notifications_get_preferences(
             .get_notification_preferences(&session.server_url, &session.access_token)
             .await
     {
-        let _ = state.storage.save_notification_preferences(&remote).await;
+        let _ = state
+            .storage
+            .save_notification_preferences(&session.owner(), &remote)
+            .await;
         return Ok(remote);
     }
 
     state
         .storage
-        .load_notification_preferences()
+        .load_notification_preferences(&local_owner(&state).await?)
         .await
         .map_err(|e| format!("Failed loading notification preferences: {e}"))
 }
@@ -2018,7 +2132,7 @@ pub async fn notifications_update_preferences(
 ) -> Result<NotificationPreferencesDto, String> {
     state
         .storage
-        .save_notification_preferences(&prefs)
+        .save_notification_preferences(&local_owner(&state).await?, &prefs)
         .await
         .map_err(|e| format!("Failed saving local notification preferences: {e}"))?;
 
@@ -2027,7 +2141,10 @@ pub async fn notifications_update_preferences(
             .http
             .update_notification_preferences(&session.server_url, &session.access_token, &prefs)
             .await?;
-        let _ = state.storage.save_notification_preferences(&synced).await;
+        let _ = state
+            .storage
+            .save_notification_preferences(&session.owner(), &synced)
+            .await;
         return Ok(synced);
     }
 
@@ -2107,7 +2224,11 @@ pub async fn desktop_update_settings(
     let voice_cfg = state.media.get_settings().await;
     ptt::sync_global_shortcuts(
         &app,
-        voice_cfg.ptt_shortcut.as_deref(),
+        if voice_cfg.input_mode == "ptt" {
+            voice_cfg.ptt_shortcut.as_deref()
+        } else {
+            None
+        },
         settings.mute_shortcut.as_deref(),
         settings.deafen_shortcut.as_deref(),
     )?;

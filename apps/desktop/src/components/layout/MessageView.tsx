@@ -66,6 +66,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     highlightedMessageId,
     highlightOrigin,
     gatewayStatus,
+    offlineChannel,
     gatewayDetail,
     loadingChannelId,
     loadMessages,
@@ -384,6 +385,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
       authorAvatarKey={msg.author_avatar_key ?? memberAvatarByUserId[msg.author_id]}
       authorName={msg.author_display_name}
       timestamp={formatMessageTime(msg.created_at)}
+      embedsAllowed={msg.embeds_allowed}
       content={msg.content}
       edited={msg.edited_at != null}
       pinned={msg.pinned_at != null}
@@ -450,6 +452,9 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
             )
           )}
 
+          {isLive && offlineChannel === channelId && (
+            <p role="status">Offline · Showing cached messages</p>
+          )}
           {isLive && hasMore && (
             <div className="mb-3 flex justify-center">
               <Button

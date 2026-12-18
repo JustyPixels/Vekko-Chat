@@ -201,6 +201,7 @@ export interface MessageCardProps {
   authorRole?: string;
   authorColor?: string;
   timestamp: string;
+  embedsAllowed?: boolean;
   content: string;
   edited?: boolean;
   pinned?: boolean;
@@ -232,6 +233,7 @@ export function MessageCard({
   authorRole,
   authorColor,
   timestamp,
+  embedsAllowed,
   content,
   edited = false,
   pinned = false,
@@ -347,7 +349,7 @@ export function MessageCard({
         ) : (
           <>
             <RichMessageContent content={content} edited={edited} communityId={communityId} />
-            <LinkEmbedList content={content} />
+            {embedsAllowed && <LinkEmbedList content={content} />}
           </>
         )}
 

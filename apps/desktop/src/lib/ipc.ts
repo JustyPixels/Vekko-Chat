@@ -749,6 +749,7 @@ export interface NotificationPreferencesDto {
 }
 
 export interface MessageDto {
+  embeds_allowed?: boolean;
   id: string;
   channel_id: string;
   community_id: string | null;
@@ -776,6 +777,7 @@ export interface MessageDto {
 }
 
 export interface MessagePageResponse {
+  offline?: boolean;
   items: MessageDto[];
   has_more: boolean;
 }
@@ -1117,6 +1119,11 @@ export async function channelsMarkRead(
 export async function readStatesList(): Promise<ReadStateDto[]> {
   requireTauri();
   return invoke<ReadStateDto[]>("read_states_list");
+}
+
+export async function outboxRetry(channelId: string, clientNonce: string): Promise<MessageDto> {
+  requireTauri();
+  return invoke<MessageDto>("outbox_retry", { channelId, clientNonce });
 }
 
 export async function outboxList(channelId?: string): Promise<OutboxMessageDto[]> {

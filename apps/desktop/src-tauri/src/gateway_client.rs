@@ -80,10 +80,21 @@ async fn try_refresh_gateway_token(app: &AppHandle, _server_url: &str) -> Option
         .map(|s| s.access_token)
 }
 
+fn sequence_gap(last: u64, next: u64) -> bool {
+    last != 0 && next > last.saturating_add(1)
+}
+
+#[test]
+fn detects_gap_after_baseline() {
+    assert!(!sequence_gap(0, 42));
+    assert!(!sequence_gap(42, 43));
+    assert!(sequence_gap(42, 44));
+}
+
 pub fn spawn_gateway(
     app: AppHandle,
+    owner: String,
     server_url: String,
-    access_token: String,
 ) -> Result<GatewayHandle, String> {
     let ws_url = build_ws_url(&server_url)?;
     let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
@@ -95,7 +106,6 @@ pub fn spawn_gateway(
         let mut last_seq: u64 = 0;
         let mut attempt: u32 = 0;
         let mut has_connected_once = false;
-        let mut current_token = access_token;
 
         loop {
             if *shutdown_rx.borrow() {
@@ -103,16 +113,17 @@ pub fn spawn_gateway(
                 break;
             }
 
-            if let Some(session_token) = app
+            let Some(current_token) = app
                 .state::<DesktopState>()
                 .session
                 .read()
                 .await
                 .as_ref()
+                .filter(|s| s.owner() == owner)
                 .map(|s| s.access_token.clone())
-            {
-                current_token = session_token;
-            }
+            else {
+                break;
+            };
 
             emit_status(
                 &app,
@@ -154,6 +165,8 @@ pub fn spawn_gateway(
                         tokio::time::interval(Duration::from_millis(heartbeat_interval_ms));
                     heartbeat_timer.tick().await;
                     let mut awaiting_ack = false;
+                    let mut replay_target = 0;
+                    let mut replay_high = 0;
 
                     if has_connected_once && last_seq > 0 {
                         let resume = GatewayClientFrame::Resume {
@@ -217,12 +230,36 @@ pub fn spawn_gateway(
                                                 }
                                                 GatewayServerFrame::Dispatch { seq, event } => {
                                                     awaiting_ack = false;
-                                                    last_seq = last_seq.max(seq);
+                                                    if seq <= last_seq { continue; }
+                                                    if sequence_gap(last_seq, seq) {
+                                                        // Do not advance past a missing dispatch, even if live events race replay.
+                                                        replay_high = replay_high.max(seq);
+                                                        if last_seq >= replay_target {
+                                                            let resume = GatewayClientFrame::Resume { d: GatewayResumeData { last_seq } };
+                                                            let Ok(text) = serde_json::to_string(&resume) else { break };
+                                                            if write.send(WsMessage::Text(text.into())).await.is_err() { break; }
+                                                            replay_target = replay_high;
+                                                        }
+                                                        continue;
+                                                    }
+                                                    last_seq = seq;
+                                                    if last_seq == replay_target && replay_high > replay_target {
+                                                        let resume = GatewayClientFrame::Resume { d: GatewayResumeData { last_seq } };
+                                                        let Ok(text) = serde_json::to_string(&resume) else { break };
+                                                        if write.send(WsMessage::Text(text.into())).await.is_err() { break; }
+                                                        replay_target = replay_high;
+                                                    }
+                                                    if let GatewayServerEvent::MessageDelete{id,channel_id,..}=&event {
+                                                        let state=app.state::<DesktopState>();
+                                                        if let Err(e)=state.storage.invalidate(&owner,*channel_id,Some(*id)).await {tracing::warn!(%e,"Cache removal failed");}
+                                                    }
                                                     let _ = voice_tx.send(event.clone());
                                                     let _ = app.emit("vox://gateway-event", event);
                                                 }
                                                 GatewayServerFrame::InvalidSession { d } => {
                                                     last_seq = 0;
+                                                    replay_target = 0;
+                                                    replay_high = 0;
                                                     emit_status(&app, "connected", d.resync_required, Some(d.reason));
                                                 }
                                             },
@@ -247,9 +284,9 @@ pub fn spawn_gateway(
                             if resp.status().as_u16() == 401
                     );
                     if is_unauthorized
-                        && let Some(refreshed) = try_refresh_gateway_token(&app, &server_url).await
+                        && try_refresh_gateway_token(&app, &server_url).await.is_some()
                     {
-                        current_token = refreshed;
+                        continue;
                     }
                     tracing::warn!(%ws_url, ?err, "gateway connection failed");
                     last_error = Some(err.to_string());

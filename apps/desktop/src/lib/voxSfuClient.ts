@@ -73,12 +73,8 @@ export class VoxSfuClient {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private disconnecting = false;
 
-  async connect(
-    roomName: string,
-    token: string,
-    options: SfuConnectOptions,
-  ): Promise<void> {
-    await this.disconnect();
+  async connect(roomName: string, token: string, options: SfuConnectOptions): Promise<void> {
+    await this.disconnect(false);
 
     this.disconnecting = false;
     this.roomName = roomName;
@@ -89,7 +85,7 @@ export class VoxSfuClient {
       this.localUserId = token.slice("vox-sfu:".length) || "local";
     }
 
-    let iceServers: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+    let iceServers: RTCIceServer[] = [];
     try {
       const iceCfg = await voiceFetchIceServers();
       if (iceCfg.ice_servers.length > 0) {
@@ -100,14 +96,18 @@ export class VoxSfuClient {
         }));
       }
     } catch {
-      // Fallback to default STUN server
+      options.onError?.("ICE configuration unavailable. Trying direct SFU connectivity.");
     }
 
     const pc = new RTCPeerConnection({ iceServers });
     this.pc = pc;
     this.wirePeerConnection(pc, roomName);
 
-    if (options.canPublish && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+    if (
+      options.canPublish &&
+      typeof navigator !== "undefined" &&
+      navigator.mediaDevices?.getUserMedia
+    ) {
       try {
         const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         this.micStream = mic;
@@ -187,8 +187,7 @@ export class VoxSfuClient {
 
       const userId = hint?.user_id ?? parseUserIdFromStreamId(streamId) ?? "remote";
       const displayName = hint?.display_name ?? "Participant";
-      const kind: SfuTrackKind =
-        hint?.kind ?? (track.kind === "audio" ? "microphone" : "camera");
+      const kind: SfuTrackKind = hint?.kind ?? (track.kind === "audio" ? "microphone" : "camera");
 
       if (track.kind === "audio") {
         const audioKind = kind === "screen_audio" ? "screen_audio" : "microphone";
@@ -414,9 +413,7 @@ export class VoxSfuClient {
     if (this.pendingRemoteCandidates.length === 0) return;
     const queued = this.pendingRemoteCandidates.splice(0);
     for (const candidate of queued) {
-      await pc
-        .addIceCandidate({ candidate, sdpMid: "0", sdpMLineIndex: 0 })
-        .catch(() => {});
+      await pc.addIceCandidate({ candidate, sdpMid: "0", sdpMLineIndex: 0 }).catch(() => {});
     }
   }
 
@@ -519,7 +516,7 @@ export class VoxSfuClient {
   }
 
   private async attachCameraStream(stream: MediaStream): Promise<void> {
-    await this.setCameraEnabled(false);
+    if (this.cameraStream) await this.setCameraEnabled(false);
     this.cameraStream = stream;
     const track = stream.getVideoTracks()[0];
     if (track && this.pc) {
@@ -566,8 +563,11 @@ export class VoxSfuClient {
     }
   }
 
-  private async attachScreenStream(stream: MediaStream, opts?: ScreenCaptureOptions): Promise<void> {
-    await this.setScreenShareEnabled(false);
+  private async attachScreenStream(
+    stream: MediaStream,
+    opts?: ScreenCaptureOptions,
+  ): Promise<void> {
+    if (this.screenStream) await this.setScreenShareEnabled(false);
     this.screenStream = stream;
     const videoTrack = stream.getVideoTracks()[0];
     const audioTrack = stream.getAudioTracks()[0];
@@ -649,7 +649,7 @@ export class VoxSfuClient {
     }, 1000);
   }
 
-  async disconnect(): Promise<void> {
+  async disconnect(clearPending = true): Promise<void> {
     this.disconnecting = true;
     if (this.pingTimer) {
       clearInterval(this.pingTimer);
@@ -664,8 +664,10 @@ export class VoxSfuClient {
     this.screenEndedCleanup?.();
     this.screenEndedCleanup = null;
 
-    this.clearPendingLocalCamera();
-    this.clearPendingLocalScreen();
+    if (clearPending) {
+      this.clearPendingLocalCamera();
+      this.clearPendingLocalScreen();
+    }
 
     this.micStream?.getTracks().forEach((t) => t.stop());
     this.micStream = null;

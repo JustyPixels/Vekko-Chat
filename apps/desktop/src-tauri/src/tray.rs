@@ -41,7 +41,7 @@ pub fn init_tray(app: &AppHandle) -> Result<(), String> {
     .map_err(|e| format!("Failed building tray menu: {e}"))?;
 
     let mut builder = TrayIconBuilder::with_id("vox-tray")
-        .tooltip("Vox")
+        .tooltip("Vox Experimental")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -110,7 +110,15 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
         let quoted = format!("\"{}\"", exe.display());
         let output = std::process::Command::new("reg")
             .args([
-                "add", RUN_KEY, "/v", "Vox", "/t", "REG_SZ", "/d", &quoted, "/f",
+                "add",
+                RUN_KEY,
+                "/v",
+                "Vox Experimental",
+                "/t",
+                "REG_SZ",
+                "/d",
+                &quoted,
+                "/f",
             ])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -123,7 +131,7 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
         }
     } else {
         let _ = std::process::Command::new("reg")
-            .args(["delete", RUN_KEY, "/v", "Vox", "/f"])
+            .args(["delete", RUN_KEY, "/v", "Vox Experimental", "/f"])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
     }
@@ -137,7 +145,7 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
         .ok_or_else(|| String::from("Could not resolve user config directory."))?;
     let autostart_dir = config_dir.join("autostart");
-    let desktop_file = autostart_dir.join("vox.desktop");
+    let desktop_file = autostart_dir.join("vox-experimental.desktop");
 
     if enabled {
         let exe = std::env::current_exe()

@@ -1,3 +1,5 @@
+> **Experimental 0.4.5-experimental.1** · Pair both experimental branches. Group calls require the embedded str0m server. See the [reliability review and setup guide](docs/development/experimental-reliability.md). Release links below refer to stable builds.
+
 <div align="center">
   <img src="docs/assets/vox-logo.svg" alt="Vox Logo" width="104" height="104" />
   <h1>Vox</h1>
@@ -18,13 +20,13 @@
   </p>
 </div>
 
-Vox combines community channels, direct messages, and low-latency calls in a Rust + Tauri v2 + React 19 desktop client backed by a self-hostable Axum + PostgreSQL 17 + LiveKit + Coturn server. There is no telemetry and no central directory.
+Vox combines community channels, direct messages, and low-latency calls in a Rust + Tauri v2 + React 19 desktop client backed by a self-hostable Axum + PostgreSQL 17 + str0m + Coturn server. There is no telemetry and no central directory.
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <h3>Hybrid voice and video routing</h3>
-      <p>1:1 and 2-3 person calls run peer-to-peer through the native Rust media engine (<code>cpal</code>, <code>webrtc-rs</code>, Opus, Coturn). Calls with 4 or more participants, community voice channels, 3-party screen sharing, and <code>Prefer SFU</code> route through your own LiveKit server with simulcast.</p>
+      <p>1:1 and 2-3 person calls run peer-to-peer through browser WebRTC. Calls with 4 or more participants, community voice channels, 3-party screen sharing, and <code>Prefer SFU</code> route through the embedded Vox str0m SFU.</p>
     </td>
     <td width="50%" valign="top">
       <h3>Privacy and security</h3>
@@ -34,7 +36,7 @@ Vox combines community channels, direct messages, and low-latency calls in a Rus
   <tr>
     <td width="50%" valign="top">
       <h3>Desktop client</h3>
-      <p>SQLite WAL local cache and retry outbox, virtualized message lists, Markdown with syntax-highlighted code blocks and spoilers, custom server emojis, threads, pins, full-text search, WGC 60fps screen capture, and RNNoise noise suppression.</p>
+      <p>SQLite WAL local cache and retry outbox, virtualized message lists, Markdown with syntax-highlighted code blocks and spoilers, custom server emojis, threads, pins, full-text search, WGC 60fps screen capture, and voice controls.</p>
     </td>
     <td width="50%" valign="top">
       <h3>Self-hosted setup</h3>

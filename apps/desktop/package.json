@@ -1,7 +1,7 @@
 {
   "name": "@vox/desktop",
   "private": true,
-  "version": "0.4.4",
+  "version": "0.4.5-experimental.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,6 @@
     "@tanstack/react-virtual": "^3.14.32",
     "@tauri-apps/api": "^2.4.0",
     "clsx": "^2.1.1",
-    "livekit-client": "^2.26.2",
     "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

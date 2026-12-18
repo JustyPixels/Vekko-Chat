@@ -38,13 +38,6 @@ function TrackVideo({
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
-    if (info.track) {
-      const attached = info.track;
-      attached.attach(el);
-      return () => {
-        attached.detach(el);
-      };
-    }
     if (info.mediaStreamTrack) {
       el.srcObject = new MediaStream([info.mediaStreamTrack]);
       return () => {
@@ -52,7 +45,7 @@ function TrackVideo({
       };
     }
     return undefined;
-  }, [info.track, info.mediaStreamTrack, videoRef]);
+  }, [info.mediaStreamTrack, videoRef]);
 
   return (
     <video
@@ -638,7 +631,7 @@ export function VoiceStageView({
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-1 text-xs text-[var(--vox-text-secondary)]">
           <ShieldCheck className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
-          <span>Target: Vox str0m / LiveKit SFU · Direct P2P WebRTC</span>
+          <span>Target: Vox str0m SFU · Direct P2P WebRTC</span>
         </div>
       </div>
 

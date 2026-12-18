@@ -242,8 +242,8 @@ export function AppShell() {
             status.status === "connected" &&
             (prevGatewayStatus === "reconnecting" || status.resync_required);
           prevGatewayStatus = status.status;
+          if (status.status === "connected") void flushOutbox().catch(() => {});
           if (reconnected) {
-            void flushOutbox().catch(() => {});
             void fetchReadStates().catch(() => {});
             void fetchDms().catch(() => {});
             const uiState = useUiStore.getState();
@@ -253,6 +253,12 @@ export function AppShell() {
                 : uiState.activeChannelId;
             if (activeId) {
               void loadMessages(activeId).catch(() => {});
+              if (status.resync_required) {
+                const messages = useMessageStore.getState();
+                void messages.loadPins(activeId);
+                if (messages.activeThreadRootId && messages.activeThreadChannelId === activeId)
+                  void messages.openThread(activeId, messages.activeThreadRootId);
+              }
             }
           }
         }),
@@ -284,6 +290,7 @@ export function AppShell() {
         return;
       }
       unlisteners = fns;
+      void useVoiceStore.getState().loadDevicesAndSettings();
       void gatewayConnect().catch(() => {});
     })();
 

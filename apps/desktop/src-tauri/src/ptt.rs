@@ -1,6 +1,21 @@
 use std::{collections::HashSet, time::Duration};
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static PTT_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn release_current(generation: &AtomicU64, expected: u64) -> bool {
+    generation.load(Ordering::SeqCst) == expected
+}
+
+#[test]
+fn repeated_press_invalidates_delayed_release() {
+    let counter = AtomicU64::new(1);
+    assert!(release_current(&counter, 1));
+    counter.fetch_add(1, Ordering::SeqCst);
+    assert!(!release_current(&counter, 1));
+}
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -66,6 +81,10 @@ pub fn sync_global_shortcuts(
     deafen: Option<&str>,
 ) -> Result<(), String> {
     let validated = validate_shortcut_set(ptt, mute, deafen)?;
+    PTT_GENERATION.fetch_add(1, Ordering::SeqCst);
+    app.state::<DesktopState>().media.set_ptt_active(false);
+    app.emit("vox://ptt-state", PttStateEvent { active: false })
+        .map_err(|e| e.to_string())?;
     let mgr = app.global_shortcut();
     let _ = mgr.unregister_all();
 
@@ -73,6 +92,9 @@ pub fn sync_global_shortcuts(
         mgr.on_shortcut(shortcut, move |app_handle, _shortcut, event| {
             let state = app_handle.state::<DesktopState>();
             let media = state.media.clone();
+            let generation = PTT_GENERATION
+                .fetch_add(1, Ordering::SeqCst)
+                .wrapping_add(1);
             match event.state {
                 ShortcutState::Pressed => {
                     media.set_ptt_active(true);
@@ -92,6 +114,9 @@ pub fn sync_global_shortcuts(
                         tauri::async_runtime::spawn(async move {
                             tokio::time::sleep(Duration::from_millis(u64::from(release_delay_ms)))
                                 .await;
+                            if !release_current(&PTT_GENERATION, generation) {
+                                return;
+                            }
                             media.set_ptt_active(false);
                             let _ =
                                 app_clone.emit("vox://ptt-state", PttStateEvent { active: false });
