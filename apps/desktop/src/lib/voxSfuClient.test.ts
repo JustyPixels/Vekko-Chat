@@ -88,9 +88,9 @@ class FakeRTCPeerConnection {
     this.sentTracks = this.sentTracks.filter((x) => x !== t);
   }
 
-  addTransceiver() {
+  addTransceiver = vi.fn(() => {
     return {} as RTCRtpTransceiver;
-  }
+  });
 
   async createOffer(): Promise<RTCSessionDescriptionInit> {
     return { type: "offer", sdp: "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\n" };
@@ -136,6 +136,85 @@ describe("VoxSfuClient", () => {
         getUserMedia: vi.fn().mockResolvedValue(micStream),
       },
     });
+  });
+
+  const options = {
+    canPublish: true,
+    muted: false,
+    deafened: false,
+    microphone: { input_device: "USB Mic", agc_enabled: false, rnnoise_enabled: false },
+  };
+
+  it("cancels a join if the user leaves in the same tick", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    const joining = client.connect("room", "", options);
+    await client.disconnect();
+    await joining;
+    expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+    expect(FakeRTCPeerConnection.lastInstance).toBeNull();
+  });
+
+  it("uses the selected input and the saved processing settings", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    Object.assign(navigator.mediaDevices, {
+      enumerateDevices: async () => [{ kind: "audioinput", label: "USB Mic", deviceId: "usb" }],
+    });
+    await client.connect("room", "", options);
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+      video: false,
+      audio: expect.objectContaining({
+        deviceId: { exact: "usb" },
+        noiseSuppression: false,
+        autoGainControl: false,
+      }),
+    });
+    await client.disconnect();
+  });
+
+  it("negotiates receive-only audio after permission denial without retrying", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException("denied", "NotAllowedError"),
+    );
+    const onError = vi.fn();
+    await client.connect("room", "", { ...options, onError });
+    expect(onError).toHaveBeenCalledWith("denied");
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+    expect(FakeRTCPeerConnection.lastInstance?.addTransceiver).toHaveBeenCalledWith("audio", {
+      direction: "recvonly",
+    });
+    await client.disconnect();
+  });
+
+  it("stops late microphone capture when leaving during permission prompt", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    const track = new FakeTrack("late", "audio");
+    let release!: (stream: MediaStream) => void;
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const connecting = client.connect("room", "", options);
+    await vi.waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled());
+    await client.disconnect();
+    release(new FakeMediaStream("late", [track]) as unknown as MediaStream);
+    await connecting;
+    expect(track.stopped).toBe(true);
+    expect(sendSignalMock).not.toHaveBeenCalledWith(expect.objectContaining({ action: "join" }));
+  });
+
+  it("releases the microphone when joining fails", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    sendSignalMock.mockRejectedValueOnce(new Error("join failed"));
+    await expect(client.connect("room", "", options)).rejects.toThrow("join failed");
+    expect(FakeRTCPeerConnection.lastInstance?.sentTracks[0]?.stopped).toBe(true);
+    expect(FakeRTCPeerConnection.lastInstance?.connectionState).toBe("closed");
   });
 
   it("keeps transferred camera and screen tracks and starts gated", async () => {

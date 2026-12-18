@@ -66,6 +66,42 @@ describe("App (Phase 2 UI Foundation)", () => {
     expect(screen.getByText("Blocked User")).toBeInTheDocument();
   });
 
+  it("reopens the camera at the selected resolution and releases the preview", async () => {
+    const stop = vi.fn();
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] });
+    const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
+      fireEvent.click(screen.getByText("Voice & Video"));
+      fireEvent.click(screen.getByText("Test Camera"));
+      await waitFor(() =>
+        expect(getUserMedia).toHaveBeenCalledWith({
+          audio: false,
+          video: expect.objectContaining({ width: { ideal: 1280 } }),
+        }),
+      );
+      fireEvent.change(screen.getByLabelText("Camera Resolution"), { target: { value: "480p30" } });
+      await waitFor(() =>
+        expect(getUserMedia).toHaveBeenCalledWith({
+          audio: false,
+          video: expect.objectContaining({ width: { ideal: 854 } }),
+        }),
+      );
+      expect(stop).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByText("Stop Preview"));
+      expect(stop).toHaveBeenCalledTimes(2);
+      fireEvent.change(screen.getByLabelText("Camera Resolution"), { target: { value: "720p30" } });
+    } finally {
+      if (original) Object.defineProperty(navigator, "mediaDevices", original);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   it("joins a voice channel, renders Voice Stage + Dock, and disconnects", () => {
     render(<App />);
 

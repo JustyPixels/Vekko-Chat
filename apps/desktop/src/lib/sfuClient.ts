@@ -1,3 +1,4 @@
+import type { MicrophoneSettings } from "./microphone";
 export interface SfuVideoTrackInfo {
   key: string;
   participantIdentity: string;
@@ -8,6 +9,7 @@ export interface SfuVideoTrackInfo {
 }
 
 export interface SfuConnectOptions {
+  microphone?: MicrophoneSettings;
   canPublish: boolean;
   muted: boolean;
   deafened: boolean;

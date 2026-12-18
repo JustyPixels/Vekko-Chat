@@ -1,3 +1,4 @@
+import { captureCameraStream } from "../../lib/sfuClient";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -47,7 +48,7 @@ import {
   PROFILE_OVERLAY_OPTIONS,
   resolveProfileCardAppearance,
 } from "../../lib/profileStyle";
-import { playUiClickSound } from "../../lib/sounds";
+import { playUiClickSound, playNotificationSound } from "../../lib/sounds";
 import {
   type AccentPreset,
   type AnimationPrefs,
@@ -169,14 +170,12 @@ export function SettingsModal() {
     setSettingsTab,
     currentUser,
     routingPreference,
-    noiseSuppression,
     echoCancellation,
-    autoGainControl,
     desktopNotifications,
     notificationSounds,
     showMessagePreviews,
     setRoutingPreference,
-    setVoiceToggle,
+    setEchoCancellation,
     setNotificationToggle,
   } = useUiStore();
   const {
@@ -220,11 +219,18 @@ export function SettingsModal() {
     audioLevel,
     loadDevicesAndSettings,
     refreshCameraDevices,
-    updateSettings: updateVoiceSettings,
+    updateSettings: saveVoiceSettings,
     setPttShortcut,
     startAudioTest,
     stopAudioTest,
   } = useVoiceStore();
+  const updateVoiceSettings = async (next: typeof voiceSettings) => {
+    if (!isTauriRuntime()) {
+      useVoiceStore.setState({ settings: next });
+      return;
+    }
+    await saveVoiceSettings(next);
+  };
   const [pttDraft, setPttDraft] = useState(
     voiceSettings.ptt_shortcut ?? "CommandOrControl+Shift+M",
   );
@@ -343,18 +349,16 @@ export function SettingsModal() {
     const previewEl = cameraPreviewRef.current;
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraPreviewActive(false);
       setCameraPreviewError("Camera preview is unavailable in this environment.");
       return;
     }
 
     setCameraPreviewError(null);
-    navigator.mediaDevices
-      .getUserMedia({
-        video: voiceSettings.camera_device
-          ? { deviceId: { exact: voiceSettings.camera_device } }
-          : true,
-        audio: false,
-      })
+    captureCameraStream({
+      deviceId: voiceSettings.camera_device,
+      resolution: voiceSettings.camera_resolution,
+    })
       .then((media) => {
         if (cancelled) {
           media.getTracks().forEach((t) => t.stop());
@@ -388,6 +392,7 @@ export function SettingsModal() {
     settingsOpen,
     settingsTab,
     voiceSettings.camera_device,
+    voiceSettings.camera_resolution,
     refreshCameraDevices,
   ]);
 
@@ -1251,7 +1256,7 @@ export function SettingsModal() {
                     <div>
                       <span className="text-xs font-medium">AI Noise Suppression (RNNoise)</span>
                       <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                        Filters keyboard clicks, fans, and background noise in real time.
+                        Uses RNNoise for the native mic test and WebRTC noise suppression for calls.
                       </p>
                     </div>
                     <Switch
@@ -1442,28 +1447,38 @@ export function SettingsModal() {
 
               <div className="space-y-3 pt-2 border-t border-[var(--vox-border-subtle)]">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium">Echo Cancellation (AEC3)</span>
+                  <span className="text-xs font-medium">Default speaker test</span>
+                  <button
+                    type="button"
+                    className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] px-3 py-1.5 text-xs hover:bg-[var(--vox-bg-elevated)]"
+                    onClick={playNotificationSound}
+                  >
+                    Play test sound
+                  </button>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium">Echo Cancellation (this session)</span>
                   <Switch
                     aria-label="Echo Cancellation"
                     checked={echoCancellation}
-                    onCheckedChange={(v) => setVoiceToggle("echoCancellation", v)}
+                    onCheckedChange={setEchoCancellation}
                   />
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium">Noise Suppression</span>
-                  <Switch
-                    aria-label="Noise Suppression"
-                    checked={noiseSuppression}
-                    onCheckedChange={(v) => setVoiceToggle("noiseSuppression", v)}
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium">Automatic Gain Control</span>
-                  <Switch
-                    aria-label="Automatic Gain Control"
-                    checked={autoGainControl}
-                    onCheckedChange={(v) => setVoiceToggle("autoGainControl", v)}
-                  />
+                {isTauriRuntime() && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium">Automatic Gain Control</span>
+                    <Switch
+                      aria-label="Automatic Gain Control"
+                      checked={voiceSettings.agc_enabled}
+                      onCheckedChange={(v) =>
+                        void updateVoiceSettings({ ...voiceSettings, agc_enabled: v })
+                      }
+                    />
+                  </div>
+                )}
+                <div className="text-xs text-[var(--vox-text-secondary)]">
+                  Microphone changes apply the next time you connect. If your selected input is
+                  unavailable, WebRTC may use the system default.
                 </div>
               </div>
             </div>

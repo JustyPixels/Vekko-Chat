@@ -1,3 +1,4 @@
+import { captureMicrophone } from "./microphone";
 import {
   callSendAnswer,
   callSendIceCandidate,
@@ -53,27 +54,6 @@ function mapIceServers(servers: IceServerDto[]): RTCIceServer[] {
     ...(s.username ? { username: s.username } : {}),
     ...(s.credential ? { credential: s.credential } : {}),
   }));
-}
-
-async function resolveInputDeviceId(wantedLabel: string | null): Promise<string | undefined> {
-  if (
-    !wantedLabel ||
-    typeof navigator === "undefined" ||
-    !navigator.mediaDevices?.enumerateDevices
-  ) {
-    return undefined;
-  }
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const match = devices.find(
-      (d) =>
-        d.kind === "audioinput" &&
-        (d.deviceId === wantedLabel || d.label.toLowerCase() === wantedLabel.toLowerCase()),
-    );
-    return match?.deviceId;
-  } catch {
-    return undefined;
-  }
 }
 
 class P2pWebRtcClient {
@@ -134,8 +114,10 @@ class P2pWebRtcClient {
       }
     }
 
+    if (this.callId !== call.call_id) return;
     if (!this.localAudioStream) {
       await this.ensureLocalAudio(callbacks.settings);
+      if (this.callId !== call.call_id) return;
     }
 
     for (const participant of call.participants) {
@@ -158,27 +140,12 @@ class P2pWebRtcClient {
       return;
     }
 
-    const deviceId = await resolveInputDeviceId(settings.input_device);
-    const constraints: MediaTrackConstraints = {
-      echoCancellation: true,
-      noiseSuppression: (settings.rnnoise_enabled ?? true) || settings.noise_gate_enabled,
-      autoGainControl: settings.agc_enabled,
-      sampleRate: { ideal: 48000 },
-      channelCount: { ideal: 1 },
-      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-    };
-
+    const callId = this.callId;
     try {
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: constraints, video: false });
-      } catch (err) {
-        const name = err instanceof DOMException ? err.name : "";
-        if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        } else {
-          throw err;
-        }
+      const stream = await captureMicrophone(settings);
+      if (this.callId !== callId) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
       this.localAudioStream = stream;
       this.applyMicEnabledState();

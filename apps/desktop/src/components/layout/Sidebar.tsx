@@ -1016,7 +1016,7 @@ export function Sidebar() {
         open={communityInfoOpen}
         onOpenChange={setCommunityInfoOpen}
         title={activeCommunity?.name ?? "Community"}
-        description="Phase 2 UI Preview Community"
+        description="Offline preview community"
       >
         <p className="text-sm text-[var(--vox-text-secondary)]">
           {activeCommunity?.description ?? ""}

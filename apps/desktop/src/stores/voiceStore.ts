@@ -365,6 +365,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     try {
       await voxSfuClient.connect(tokenResp.room_name, tokenResp.token, {
         canPublish: tokenResp.can_publish,
+        microphone: get().settings,
         muted: microphoneMuted(get()) || !tokenResp.can_publish,
         deafened,
         onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
@@ -945,6 +946,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         void voxSfuClient
           .connect(room_name, token, {
             canPublish: true,
+            microphone: settings,
             muted: microphoneMuted(get()),
             deafened,
             onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),

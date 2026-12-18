@@ -43,6 +43,14 @@ From the desktop checkout, run PowerShell 7 with sibling directories Vox and Vox
 
 In each checkout run cargo fmt --check, cargo clippy --workspace --all-targets -- -D warnings, cargo test --workspace and cargo build --workspace. Set TEST_DATABASE_URL to a disposable PostgreSQL 17 database for the server suite. Without it, database integration tests return early.
 
+## Voice and video checks
+
+In Settings → Voice & Video, use **Play test sound** for the system default speaker. The test plays a short notification even if UI sounds are off. **Test Camera** uses the same requested device and resolution as calls. Changing the resolution restarts capture. Hardware can negotiate a different size. Stop Preview or close settings to release the camera.
+
+P2P and str0m request the selected microphone on the next connection. A missing or unidentifiable device can fall back to the default. Calls request WebRTC noise suppression and automatic gain control. The native mic test uses RNNoise. Echo cancellation applies for the current session. A denied microphone opens receive-only audio on the SFU. Rejoin after granting permission to transmit.
+
+For local verification, switch the camera between 720p and 480p, then stop and check the track state. In a two-peer WebRTC loopback, monitor decoded audio at the receiver while muting and unmuting. Verify video keeps advancing and both local tracks end on disconnect. Synthetic devices and local signaling exercise the client independently of the server. Run `cargo test -p vox-sfu` in Vox-Server for str0m forwarding and teardown.
+
 ## Release gate
 
 Before promoting to main, verify on separate Windows clients with real microphones and two networks.

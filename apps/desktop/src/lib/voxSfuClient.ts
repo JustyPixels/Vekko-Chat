@@ -1,3 +1,4 @@
+import { captureMicrophone } from "./microphone";
 import {
   type SfuSignalMessage,
   type SfuTrackHint,
@@ -72,9 +73,13 @@ export class VoxSfuClient {
   private renegotiateQueued = false;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private disconnecting = false;
+  private generation = 0;
 
   async connect(roomName: string, token: string, options: SfuConnectOptions): Promise<void> {
-    await this.disconnect(false);
+    const leaving = this.disconnect(false);
+    const generation = this.generation;
+    await leaving;
+    if (generation !== this.generation) return;
 
     this.disconnecting = false;
     this.roomName = roomName;
@@ -99,6 +104,7 @@ export class VoxSfuClient {
       options.onError?.("ICE configuration unavailable. Trying direct SFU connectivity.");
     }
 
+    if (generation !== this.generation) return;
     const pc = new RTCPeerConnection({ iceServers });
     this.pc = pc;
     this.wirePeerConnection(pc, roomName);
@@ -106,37 +112,59 @@ export class VoxSfuClient {
     if (
       options.canPublish &&
       typeof navigator !== "undefined" &&
-      navigator.mediaDevices?.getUserMedia
+      typeof navigator.mediaDevices?.getUserMedia === "function"
     ) {
       try {
-        const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const mic = await captureMicrophone(options.microphone);
+        if (this.pc !== pc) {
+          mic.getTracks().forEach((track) => track.stop());
+          return;
+        }
         this.micStream = mic;
         const audioTrack = mic.getAudioTracks()[0] ?? null;
         if (audioTrack) {
           audioTrack.enabled = !this.muted && !this.deafened;
           pc.addTrack(audioTrack, mic);
+        } else {
+          throw new Error("No microphone track available.");
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Microphone capture failed";
+        if (this.pc !== pc) return;
+        this.micStream?.getTracks().forEach((track) => track.stop());
+        this.micStream = null;
+        pc.addTransceiver("audio", { direction: "recvonly" });
+        const msg =
+          err instanceof Error || err instanceof DOMException
+            ? err.message
+            : "Microphone capture failed";
         options.onError?.(msg);
       }
     } else {
       pc.addTransceiver("audio", { direction: "recvonly" });
     }
 
-    if (this.pendingLocalCamera) {
-      const pending = this.pendingLocalCamera;
-      this.pendingLocalCamera = null;
-      await this.attachCameraStream(pending.stream);
-    }
-    if (this.pendingLocalScreen) {
-      const pending = this.pendingLocalScreen;
-      this.pendingLocalScreen = null;
-      await this.attachScreenStream(pending.stream, pending.opts);
-    }
+    try {
+      if (this.pendingLocalCamera) {
+        const pending = this.pendingLocalCamera;
+        this.pendingLocalCamera = null;
+        await this.attachCameraStream(pending.stream);
+      }
+      if (this.pendingLocalScreen) {
+        const pending = this.pendingLocalScreen;
+        this.pendingLocalScreen = null;
+        await this.attachScreenStream(pending.stream, pending.opts);
+      }
 
-    await sfuSendSignal({ action: "join", room_name: roomName }).catch(() => {});
-    await this.sendOffer(roomName);
+      if (this.pc !== pc) return;
+      await sfuSendSignal({ action: "join", room_name: roomName });
+      if (this.pc !== pc) return;
+      await this.sendOffer(roomName);
+    } catch (error) {
+      if (this.pc !== pc) return;
+      await this.disconnect();
+      throw error;
+    }
+    if (this.pc !== pc) return;
 
     if (this.muted || this.deafened) {
       await sfuSendSignal({
@@ -146,7 +174,7 @@ export class VoxSfuClient {
       }).catch(() => {});
     }
 
-    this.startPingPolling();
+    if (this.pc === pc) this.startPingPolling();
   }
 
   private wirePeerConnection(pc: RTCPeerConnection, roomName: string): void {
@@ -322,7 +350,9 @@ export class VoxSfuClient {
     this.makingOffer = true;
     try {
       const offer = await pc.createOffer();
+      if (this.pc !== pc) return;
       await pc.setLocalDescription(offer);
+      if (this.pc !== pc) return;
       const sdp = pc.localDescription?.sdp ?? offer.sdp ?? "";
       await sfuSendSignal({
         action: "offer",
@@ -331,7 +361,7 @@ export class VoxSfuClient {
         track_hints: this.buildLocalTrackHints(),
       });
     } finally {
-      this.makingOffer = false;
+      if (this.pc === pc) this.makingOffer = false;
     }
   }
 
@@ -650,6 +680,8 @@ export class VoxSfuClient {
   }
 
   async disconnect(clearPending = true): Promise<void> {
+    this.generation++;
+    this.makingOffer = false;
     this.disconnecting = true;
     if (this.pingTimer) {
       clearInterval(this.pingTimer);
@@ -657,9 +689,7 @@ export class VoxSfuClient {
     }
     const prevRoom = this.roomName;
     this.roomName = null;
-    if (prevRoom) {
-      await sfuSendSignal({ action: "leave", room_name: prevRoom }).catch(() => {});
-    }
+    this.renegotiateQueued = false;
 
     this.screenEndedCleanup?.();
     this.screenEndedCleanup = null;
@@ -700,6 +730,9 @@ export class VoxSfuClient {
 
     this.options?.onVideoTracksChanged?.([]);
     this.options = null;
+    if (prevRoom) {
+      await sfuSendSignal({ action: "leave", room_name: prevRoom }).catch(() => {});
+    }
   }
 }
 

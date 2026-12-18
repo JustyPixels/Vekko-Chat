@@ -57,9 +57,7 @@ interface UiState {
   voiceSession: VoiceSessionPreview | null;
   // Local settings preview state
   routingPreference: RoutingPreference;
-  noiseSuppression: boolean;
   echoCancellation: boolean;
-  autoGainControl: boolean;
   desktopNotifications: boolean;
   notificationSounds: boolean;
   showMessagePreviews: boolean;
@@ -91,10 +89,7 @@ interface UiState {
   toggleScreenShare: () => void;
   markAllNotificationsRead: () => void;
   setRoutingPreference: (pref: RoutingPreference) => void;
-  setVoiceToggle: (
-    key: "noiseSuppression" | "echoCancellation" | "autoGainControl",
-    value: boolean,
-  ) => void;
+  setEchoCancellation: (enabled: boolean) => void;
   setNotificationToggle: (
     key: "desktopNotifications" | "notificationSounds" | "showMessagePreviews",
     value: boolean,
@@ -120,9 +115,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   notifications: PREVIEW_NOTIFICATIONS,
   voiceSession: null,
   routingPreference: "automatic",
-  noiseSuppression: true,
   echoCancellation: true,
-  autoGainControl: true,
   desktopNotifications: true,
   notificationSounds: true,
   showMessagePreviews: false,
@@ -330,7 +323,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     })),
 
   setRoutingPreference: (pref) => set({ routingPreference: pref }),
-  setVoiceToggle: (key, value) => set({ [key]: value }),
+  setEchoCancellation: (echoCancellation) => set({ echoCancellation }),
   setNotificationToggle: (key, value) => set({ [key]: value }),
 }));
 
