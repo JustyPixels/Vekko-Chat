@@ -124,7 +124,7 @@ export class VoxSfuClient {
         const audioTrack = mic.getAudioTracks()[0] ?? null;
         if (audioTrack) {
           audioTrack.enabled = !this.muted && !this.deafened;
-          pc.addTrack(audioTrack, mic);
+          pc.addTransceiver(audioTrack, { direction: "sendonly", streams: [mic] });
         } else {
           throw new Error("No microphone track available.");
         }
@@ -545,12 +545,16 @@ export class VoxSfuClient {
     }
   }
 
+  // A new sender must not reuse a receiver negotiated by the SFU.
   private async attachCameraStream(stream: MediaStream): Promise<void> {
     if (this.cameraStream) await this.setCameraEnabled(false);
     this.cameraStream = stream;
     const track = stream.getVideoTracks()[0];
     if (track && this.pc) {
-      this.cameraSender = this.pc.addTrack(track, stream);
+      this.cameraSender = this.pc.addTransceiver(track, {
+        direction: "sendonly",
+        streams: [stream],
+      }).sender;
     }
     this.emitVideoTracks();
   }
@@ -602,7 +606,10 @@ export class VoxSfuClient {
     const videoTrack = stream.getVideoTracks()[0];
     const audioTrack = stream.getAudioTracks()[0];
     if (videoTrack && this.pc) {
-      this.screenVideoSender = this.pc.addTrack(videoTrack, stream);
+      this.screenVideoSender = this.pc.addTransceiver(videoTrack, {
+        direction: "sendonly",
+        streams: [stream],
+      }).sender;
       const onEnded = () => {
         opts?.onEnded?.();
       };
@@ -610,7 +617,10 @@ export class VoxSfuClient {
       this.screenEndedCleanup = () => videoTrack.removeEventListener("ended", onEnded);
     }
     if (audioTrack && this.pc && (opts?.audio ?? true)) {
-      this.screenAudioSender = this.pc.addTrack(audioTrack, stream);
+      this.screenAudioSender = this.pc.addTransceiver(audioTrack, {
+        direction: "sendonly",
+        streams: [stream],
+      }).sender;
     }
     this.emitVideoTracks();
   }

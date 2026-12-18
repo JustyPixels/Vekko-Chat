@@ -88,8 +88,8 @@ class FakeRTCPeerConnection {
     this.sentTracks = this.sentTracks.filter((x) => x !== t);
   }
 
-  addTransceiver = vi.fn(() => {
-    return {} as RTCRtpTransceiver;
+  addTransceiver = vi.fn((track: FakeTrack | string) => {
+    return { sender: typeof track === "string" ? undefined : this.addTrack(track) };
   });
 
   async createOffer(): Promise<RTCSessionDescriptionInit> {
@@ -235,6 +235,42 @@ describe("VoxSfuClient", () => {
     expect(camera.stopped || screen.stopped).toBe(false);
     await client.disconnect();
     expect(camera.stopped && screen.stopped).toBe(true);
+  });
+
+  it("adds independent screen senders after joining and stops both without stopping voice", async () => {
+    const { VoxSfuClient } = await import("./voxSfuClient");
+    const client = new VoxSfuClient();
+    await client.connect("room", "vox-sfu:user", options);
+    await client.handleSignal({ action: "answer", room_name: "room", sdp: "v=0" });
+    const pc = FakeRTCPeerConnection.lastInstance!;
+    const mic = pc.sentTracks[0];
+    const video = new FakeTrack("slides", "video"),
+      audio = new FakeTrack("tab", "audio");
+    const screen = new FakeMediaStream("share", [video, audio]);
+    await client.publishScreenStream(screen as unknown as MediaStream, { audio: true });
+    for (const track of [video, audio]) {
+      expect(pc.addTransceiver).toHaveBeenCalledWith(track, {
+        direction: "sendonly",
+        streams: [screen],
+      });
+    }
+    expect(sendSignalMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "offer",
+        track_hints: expect.arrayContaining([
+          expect.objectContaining({ kind: "screen_audio", track_id: "tab" }),
+          expect.objectContaining({ kind: "screen_video", track_id: "slides" }),
+        ]),
+      }),
+    );
+    await client.setMuted(true);
+    expect(mic.enabled).toBe(false);
+    expect(audio.enabled).toBe(true);
+    await client.setScreenShareEnabled(false);
+    expect(audio.stopped && video.stopped).toBe(true);
+    expect(pc.sentTracks).toEqual([mic]);
+    expect(mic.stopped).toBe(false);
+    await client.disconnect();
   });
 
   it("connects, sends join + offer with track_hints, and handles answer", async () => {

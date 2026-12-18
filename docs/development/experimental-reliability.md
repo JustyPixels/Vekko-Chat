@@ -51,6 +51,12 @@ P2P and str0m request the selected microphone on the next connection. A missing 
 
 For local verification, switch the camera between 720p and 480p, then stop and check the track state. In a two-peer WebRTC loopback, monitor decoded audio at the receiver while muting and unmuting. Verify video keeps advancing and both local tracks end on disconnect. Synthetic devices and local signaling exercise the client independently of the server. Run `cargo test -p vox-sfu` in Vox-Server for str0m forwarding and teardown.
 
+## Experimental screen share regression
+
+Use a matched desktop and server. Each local sender gets its own send-only transceiver so adding screen audio cannot reuse an incoming voice transceiver. The SFU matches the browser track ID against the negotiated media, checks publishing capabilities and sends subscribers its own track IDs and authenticated owner metadata. Screen audio and microphone audio have independent controls.
+
+On a private voice channel with two test accounts, verify both endpoints report vox_str0m and receive voice. Start sharing a test tab with a changing clock and a distinct tone after connecting. The receiver should classify the video as a screen share and receive a second audio track. Mute the publisher's microphone and check that the tab tone continues. Stop the share, verify both screen tracks disappear, then repeat without leaving the call. Check decoded frames and audio levels at the receiver. Leave while sharing, verify that the remaining participant loses the departed tracks, then rejoin with the same account. Check for bidirectional audio and a single remote microphone. Each publication needs a fresh track ID even when a new connection reuses a media section number.
+
 ## Release gate
 
 Before promoting to main, verify on separate Windows clients with real microphones and two networks.
