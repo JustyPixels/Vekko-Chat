@@ -57,6 +57,18 @@ Use a matched desktop and server. Each local sender gets its own send-only trans
 
 On a private voice channel with two test accounts, verify both endpoints report vox_str0m and receive voice. Start sharing a test tab with a changing clock and a distinct tone after connecting. The receiver should classify the video as a screen share and receive a second audio track. Mute the publisher's microphone and check that the tab tone continues. Stop the share, verify both screen tracks disappear, then repeat without leaving the call. Check decoded frames and audio levels at the receiver. Leave while sharing, verify that the remaining participant loses the departed tracks, then rejoin with the same account. Check for bidirectional audio and a single remote microphone. Each publication needs a fresh track ID even when a new connection reuses a media section number.
 
+## Windows games and application windows
+
+Select **Applications**, choose the window, and enable **Share Application Audio**. All audio in the selected process tree may be included, even from other tabs or windows. For an isolated test, open the game in a separate process. If Windows cannot start process loopback, retry with audio off. If no video arrives, restore the window or try borderless windowed mode. Minimized, protected and exclusive fullscreen content may not be capturable.
+
+Use a changing score and distinct tones for microphone, game and an unrelated process. On the second client verify decoded video, voice and game audio, without the unrelated tone. Muting the microphone should leave game audio playing. Close the game without pressing Stop. Verify the receiver retains only voice. Repeat with audio only and with a window closed before capture starts.
+
+### Windows verification on 2026-12-18
+
+Two clients used the experimental server's str0m voice channel. A test harness connected the desktop Rust capture manager's raw channels to the native share module in Chromium. A separate window ran a browser paddle game. The receiver decoded 640 × 360 video and recorded the 880 Hz game tone while the simulated 440 Hz microphone was muted. The 1560 Hz control tone from a separate process was absent in the sampled recording. Closing the game ended both shared tracks and left voice connected.
+
+This verifies the native capture and remote media paths. It does not cover the packaged WebView2 picker, a physical microphone, exclusive fullscreen, anti-cheat software, or sustained high-resolution game performance.
+
 ## Release gate
 
 Before promoting to main, verify on separate Windows clients with real microphones and two networks.

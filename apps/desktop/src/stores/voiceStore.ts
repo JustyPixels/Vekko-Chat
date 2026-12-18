@@ -375,6 +375,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         onPingSample: (rttMs) => get().recordPingSample(rttMs),
         onDisconnected: () => {
           if (get().sfuSession?.channelId === channelId) {
+            void stopNativeScreenShare();
             void voiceLeaveChannel(channelId).catch(() => {});
             void voxSfuClient.disconnect().catch(() => {});
             set({
@@ -700,13 +701,27 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       return;
     }
 
+    if (!sfuSession && !activeCall) throw new Error("Join a call before sharing.");
     const stream = await startNativeScreenShare({
+      onEnded: (reason) => {
+        void get()
+          .stopScreenShare()
+          .then(() => set({ error: reason }));
+      },
       sourceId: selection.sourceId,
       resolution: selection.resolution,
       shareAudio: selection.shareAudio,
       sourceWidth: selection.sourceWidth,
       sourceHeight: selection.sourceHeight,
     });
+    if (
+      sfuSession
+        ? get().sfuSession?.roomName !== sfuSession.roomName
+        : get().activeCall?.call_id !== activeCall?.call_id
+    ) {
+      await stopNativeScreenShare();
+      throw new Error("Call changed while starting capture.");
+    }
 
     if (
       settings.screen_resolution !== selection.resolution ||

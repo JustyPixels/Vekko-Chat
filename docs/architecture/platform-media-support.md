@@ -1,10 +1,8 @@
 # Platform Media Support Matrix
 
-> **Last Updated:** Phase 10 (Camera & Screen Sharing)
+> Experimental desktop · Windows native capture
 
-Vox uses a hybrid media architecture:
-- **Native Rust Media Engine** (`apps/desktop/src-tauri/src/media_engine.rs`) for P2P 1:1 / ≤3 voice calls (`cpal` + `webrtc-rs` + Opus + WebRTC ICE/DTLS/SRTP + Coturn TURN).
-- **LiveKit SFU WebRTC** (`livekit-client` inside Tauri WebView) for voice channels, 4+ participant calls, `Prefer SFU` privacy calls, camera video, and screen sharing with simulcast.
+The experimental branch publishes browser WebRTC tracks over P2P or the embedded str0m SFU. The desktop uses Tauri channels to deliver JPEG frames and stereo float PCM at 48 kHz from Windows to WebView2. Window capture checks the window handle against its owning process. If Windows Graphics Capture fails, PrintWindow can supply window pixels. Vox never substitutes a crop of the desktop for a selected application.
 
 ---
 
@@ -13,9 +11,10 @@ Vox uses a hybrid media architecture:
 | Capability | Implementation | Notes |
 | --- | --- | --- |
 | Audio Capture / Playback (P2P) | `cpal` (WASAPI) + Opus | Low-latency native audio pipeline (`48 kHz`). |
-| Camera Capture (SFU) | WebView2 `navigator.mediaDevices.getUserMedia` | Supports device enumeration, `480p30` / `720p30` / `1080p30` presets, and VP8/H264 simulcast. |
-| Screen & Window Capture (SFU) | WebView2 `navigator.mediaDevices.getDisplayMedia` (Windows Graphics Capture) | Supports `720p30`, `1080p30`, `1080p60` presets. |
-| System Audio Sharing | `systemAudio: "include"` in `getDisplayMedia` | Supported natively in Chromium / WebView2 on Windows 10/11. |
+| Camera Capture (str0m) | WebView2 `navigator.mediaDevices.getUserMedia` | Supports device enumeration, `480p30` / `720p30` / `1080p30` presets, and VP8/H264 simulcast. |
+| Screen & Window Capture (SFU) | Windows Graphics Capture with a window-only PrintWindow fallback | Supports `720p30`, `1080p30`, `1080p60` presets. |
+| Application Audio | WASAPI process loopback | Includes the selected process tree. Requires Windows support. Failure stops startup without switching to system audio. |
+| Display Audio | WASAPI loopback | Attempts to exclude Vox. The default render device fallback may include other apps. |
 
 ---
 

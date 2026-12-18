@@ -2,6 +2,8 @@
 
 ## Experimental reliability patch · 2026-12-18
 
+Verify application audio isolation with distinct tones in two processes. Close the shared window during a str0m call and check that voice continues after both screen tracks end.
+
 Check microphone mute, shared audio continuity and screen track removal with two clients on the embedded SFU.
 
 [0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Local checks cover microphone denial, leaving during capture, camera resolution changes and mute recovery. Verify physical devices and a clean deployment before release. Earlier release tables are historical.

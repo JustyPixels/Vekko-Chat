@@ -6,24 +6,36 @@ pub fn start_loopback_audio(
     stop: Arc<AtomicBool>,
     mut on_chunk: Box<dyn FnMut(Vec<u8>) + Send>,
 ) -> Result<(), String> {
+    let (ready, started) = std::sync::mpsc::sync_channel(1);
     std::thread::Builder::new()
         .name(String::from("vox-wasapi-loopback"))
         .spawn(move || {
             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                run_windows_loopback(target_pid, &stop, &mut on_chunk)
+                run_windows_loopback(target_pid, &stop, &mut on_chunk, &ready)
             }));
             match res {
                 Ok(Ok(())) => {}
                 Ok(Err(err)) => {
+                    if ready.try_send(Err(err.clone())).is_err() {
+                        on_chunk(Vec::new());
+                    }
                     tracing::warn!(%err, ?target_pid, "WASAPI loopback capture stopped");
                 }
                 Err(_) => {
+                    if ready
+                        .try_send(Err("WASAPI startup interrupted".into()))
+                        .is_err()
+                    {
+                        on_chunk(Vec::new());
+                    }
                     tracing::error!(?target_pid, "WASAPI loopback capture thread panicked");
                 }
             }
         })
         .map_err(|e| format!("Failed to spawn audio loopback thread: {e}"))?;
-    Ok(())
+    started
+        .recv_timeout(std::time::Duration::from_secs(7))
+        .map_err(|e| format!("WASAPI startup failed: {e}"))?
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -103,6 +115,7 @@ mod win_impl {
         target_pid: Option<u32>,
         stop: &Arc<AtomicBool>,
         on_chunk: &mut Box<dyn FnMut(Vec<u8>) + Send>,
+        ready: &std::sync::mpsc::SyncSender<Result<(), String>>,
     ) -> Result<(), String> {
         unsafe {
             let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -158,24 +171,28 @@ mod win_impl {
                 .Start()
                 .map_err(|e| format!("IAudioClient::Start failed: {e}"))?;
 
+            if ready.send(Ok(())).is_err() {
+                let _ = client.Stop();
+                return Ok(());
+            }
+
             let mut silence_chunk = vec![0u8; 480 * 2 * 4]; // 10ms silence keepalive if app is idle
             let mut ticks_without_data = 0u32;
 
             while !stop.load(Ordering::Relaxed) {
                 std::thread::sleep(Duration::from_millis(10));
-                let mut packet_len = capture.GetNextPacketSize().unwrap_or(0);
+                let mut packet_len = capture
+                    .GetNextPacketSize()
+                    .map_err(|e| format!("WASAPI packet query failed: {e}"))?;
                 let mut got_audio = false;
 
                 while packet_len > 0 && !stop.load(Ordering::Relaxed) {
                     let mut data_ptr: *mut u8 = std::ptr::null_mut();
                     let mut num_frames = 0u32;
                     let mut buf_flags = 0u32;
-                    if capture
+                    capture
                         .GetBuffer(&mut data_ptr, &mut num_frames, &mut buf_flags, None, None)
-                        .is_err()
-                    {
-                        break;
-                    }
+                        .map_err(|e| format!("WASAPI buffer failed: {e}"))?;
 
                     if num_frames > 0 && !data_ptr.is_null() {
                         let byte_len = (num_frames as usize) * 8;
@@ -189,8 +206,12 @@ mod win_impl {
                         got_audio = true;
                     }
 
-                    let _ = capture.ReleaseBuffer(num_frames);
-                    packet_len = capture.GetNextPacketSize().unwrap_or(0);
+                    capture
+                        .ReleaseBuffer(num_frames)
+                        .map_err(|e| format!("WASAPI release failed: {e}"))?;
+                    packet_len = capture
+                        .GetNextPacketSize()
+                        .map_err(|e| format!("WASAPI packet query failed: {e}"))?;
                 }
 
                 if got_audio {
