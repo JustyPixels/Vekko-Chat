@@ -24,7 +24,7 @@ const MODIFIER_ROWS: {
     label: "Inline Code",
     syntax: "`code`",
     template: "`code`",
-    previewClass: "font-mono text-[var(--vox-accent)]",
+    previewClass: "font-mono text-[var(--vekko-accent)]",
   },
   {
     label: "Code Block",
@@ -36,7 +36,7 @@ const MODIFIER_ROWS: {
     label: "Spoiler",
     syntax: "||hidden||",
     template: "||spoiler||",
-    previewClass: "rounded bg-[var(--vox-text-muted)]/30 px-1",
+    previewClass: "rounded bg-[var(--vekko-text-muted)]/30 px-1",
   },
   { label: "Quote", syntax: "> quoted line", template: "> " },
   { label: "Heading", syntax: "# Title", template: "# " },
@@ -56,12 +56,12 @@ export function FormattingGuidePopover({
     <div
       role="dialog"
       aria-label="Chat formatting modifiers"
-      className="vox-animate-view w-80 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-3 shadow-2xl"
+      className="vekko-animate-view w-80 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-3 shadow-2xl"
     >
-      <div className="mb-2 flex items-center justify-between border-b border-[var(--vox-border-subtle)] pb-2">
+      <div className="mb-2 flex items-center justify-between border-b border-[var(--vekko-border-subtle)] pb-2">
         <div className="flex items-center gap-1.5">
-          <HelpCircle className="h-4 w-4 text-[var(--vox-accent)]" />
-          <h3 className="text-xs font-semibold text-[var(--vox-text-primary)]">
+          <HelpCircle className="h-4 w-4 text-[var(--vekko-accent)]" />
+          <h3 className="text-xs font-semibold text-[var(--vekko-text-primary)]">
             Chat Modifiers &amp; Markdown
           </h3>
         </div>
@@ -69,13 +69,13 @@ export function FormattingGuidePopover({
           type="button"
           aria-label="Close formatting guide"
           onClick={onClose}
-          className="rounded p-0.5 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+          className="rounded p-0.5 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      <p className="mb-2 text-[11px] text-[var(--vox-text-secondary)]">
+      <p className="mb-2 text-[11px] text-[var(--vekko-text-secondary)]">
         Click any modifier below to insert it into your message.
       </p>
 
@@ -88,10 +88,10 @@ export function FormattingGuidePopover({
               onInsert(row.template);
               onClose();
             }}
-            className="flex w-full items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] px-2 py-1.5 text-left text-xs hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer"
+            className="flex w-full items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 text-left text-xs hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-pointer"
           >
             <span className={row.previewClass}>{row.label}</span>
-            <code className="rounded bg-[var(--vox-bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vox-text-secondary)]">
+            <code className="rounded bg-[var(--vekko-bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vekko-text-secondary)]">
               {row.syntax}
             </code>
           </button>

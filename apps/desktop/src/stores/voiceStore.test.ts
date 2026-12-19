@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { voxSfuClient } from "../lib/voxSfuClient";
+import { vekkoSfuClient } from "../lib/vekkoSfuClient";
 import * as ipc from "../lib/ipc";
 import { p2pClient } from "../lib/p2pClient";
 import * as sfuClientMod from "../lib/sfuClient";
@@ -13,7 +13,7 @@ describe("voiceStore", () => {
   });
 
   it("keeps str0m gated on unmute until PTT is pressed", async () => {
-    const mute = vi.spyOn(voxSfuClient, "setMuted").mockResolvedValue();
+    const mute = vi.spyOn(vekkoSfuClient, "setMuted").mockResolvedValue();
     vi.spyOn(ipc, "callSetMute").mockResolvedValue();
     const voice = useVoiceStore.getState();
     useVoiceStore.setState({
@@ -159,7 +159,7 @@ describe("voiceStore", () => {
     });
     expect(useVoiceStore.getState().voiceChannelStates["vc-1"].participants).toHaveLength(1);
 
-    const connect = vi.spyOn(voxSfuClient, "connect").mockResolvedValue();
+    const connect = vi.spyOn(vekkoSfuClient, "connect").mockResolvedValue();
     useVoiceStore.setState({
       settingsReady: true,
       settings: { ...store.settings, input_mode: "ptt" },
@@ -199,7 +199,7 @@ describe("voiceStore", () => {
     vi.restoreAllMocks();
     useAuthStore.setState({
       serverInfo: {
-        server_name: "Test Vox",
+        server_name: "Test Vekko",
         api_version: "v1",
         protocol_version: 1,
         min_client_version: "0.1.0",

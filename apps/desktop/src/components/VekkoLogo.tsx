@@ -1,4 +1,4 @@
-interface VoxLogoProps {
+interface VekkoLogoProps {
   className?: string;
   variant?: "badge" | "mark";
 }
@@ -9,7 +9,7 @@ const MASCOT_MAIN_PATH =
 const MASCOT_CROWN_PATH =
   "M 256 106 C 282 106 306 110 322 118 L 284 168 C 274 180 266 184 256 184 C 246 184 238 180 228 168 L 190 118 C 206 110 230 106 256 106 Z";
 
-export function VoxLogo({ className = "h-8 w-8", variant = "badge" }: VoxLogoProps) {
+export function VekkoLogo({ className = "h-8 w-8", variant = "badge" }: VekkoLogoProps) {
   if (variant === "mark") {
     return (
       <svg

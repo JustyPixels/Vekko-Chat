@@ -4,12 +4,12 @@ import { type QuickSwitcherItem, rankQuickSwitcherItems } from "./QuickSwitcherM
 
 describe("QuickSwitcherModal ranking", () => {
   const sample: QuickSwitcherItem[] = [
-    { id: "1", kind: "channel", label: "#general", subtitle: "Vox Core", onSelect: () => {} },
+    { id: "1", kind: "channel", label: "#general", subtitle: "Vekko Core", onSelect: () => {} },
     {
       id: "2",
       kind: "voice",
       label: "Engineering Lounge",
-      subtitle: "Vox Core",
+      subtitle: "Vekko Core",
       onSelect: () => {},
     },
     { id: "3", kind: "dm", label: "Elena Vance", subtitle: "Direct message", onSelect: () => {} },

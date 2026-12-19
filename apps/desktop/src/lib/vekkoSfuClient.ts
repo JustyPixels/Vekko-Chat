@@ -42,7 +42,7 @@ function parseUserIdFromStreamId(streamId: string): string | null {
   return null;
 }
 
-export class VoxSfuClient {
+export class VekkoSfuClient {
   private pc: RTCPeerConnection | null = null;
   private roomName: string | null = null;
   private localUserId = "local";
@@ -778,4 +778,4 @@ export class VoxSfuClient {
   }
 }
 
-export const voxSfuClient = new VoxSfuClient();
+export const vekkoSfuClient = new VekkoSfuClient();

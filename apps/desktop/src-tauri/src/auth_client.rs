@@ -20,7 +20,7 @@ impl AuthHttpClient {
     pub fn new() -> Result<Self, String> {
         let http = Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent(concat!("vox-desktop/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("vekko-chat/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
         Ok(Self { http })
@@ -29,7 +29,7 @@ impl AuthHttpClient {
     pub fn normalize_server_url(raw: &str) -> Result<String, String> {
         let trimmed = raw.trim().trim_end_matches('/');
         if trimmed.is_empty() {
-            return Err(String::from("Please enter a Vox server URL."));
+            return Err(String::from("Please enter a Vekko server URL."));
         }
         let parsed =
             reqwest::Url::parse(trimmed).map_err(|_| String::from("Invalid server URL format."))?;
@@ -42,7 +42,7 @@ impl AuthHttpClient {
             Ok(trimmed.to_string())
         } else if scheme == "http" {
             Err(String::from(
-                "HTTPS is required for remote Vox servers. Plain HTTP is only permitted for localhost.",
+                "HTTPS is required for remote Vekko servers. Plain HTTP is only permitted for localhost.",
             ))
         } else {
             Err(String::from(
@@ -84,7 +84,7 @@ impl AuthHttpClient {
         let resp = req
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         Self::parse_response(resp).await
     }
 
@@ -104,7 +104,7 @@ impl AuthHttpClient {
             .json(body)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         Self::parse_response(resp).await
     }
 
@@ -120,7 +120,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         if resp.status().is_success() {
             Ok(())
         } else {
@@ -148,7 +148,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         Self::parse_response(resp).await
     }
 
@@ -166,7 +166,7 @@ impl AuthHttpClient {
             .json(body)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         Self::parse_response(resp).await
     }
 
@@ -184,7 +184,7 @@ impl AuthHttpClient {
             .json(body)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         Self::parse_response(resp).await
     }
 
@@ -202,7 +202,7 @@ impl AuthHttpClient {
             .json(body)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         if resp.status().is_success() {
             Ok(())
         } else {
@@ -223,7 +223,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         if resp.status().is_success() {
             Ok(())
         } else {
@@ -244,7 +244,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         if resp.status().is_success() {
             Ok(())
         } else {
@@ -263,7 +263,7 @@ impl AuthHttpClient {
             .get(format!("{base_url}/api/v1/server/info"))
             .send()
             .await
-            .map_err(|e| format!("Could not connect to Vox server: {e}"))?;
+            .map_err(|e| format!("Could not connect to Vekko server: {e}"))?;
         let info: ServerInfoResponse = Self::parse_response(resp).await?;
         Ok((base_url, info))
     }
@@ -317,7 +317,7 @@ impl AuthHttpClient {
             })
             .send()
             .await
-            .map_err(|e| (None, format!("Could not reach Vox server: {e}")))?;
+            .map_err(|e| (None, format!("Could not reach Vekko server: {e}")))?;
         let status = resp.status();
         let bytes = resp.bytes().await.map_err(|e| {
             (
@@ -571,9 +571,9 @@ mod tests {
 
     #[test]
     fn enforces_https_for_remote_servers_and_allows_localhost_http() {
-        assert!(AuthHttpClient::normalize_server_url("https://vox.example.com/").is_ok());
+        assert!(AuthHttpClient::normalize_server_url("https://vekko.example.com/").is_ok());
         assert!(AuthHttpClient::normalize_server_url("http://127.0.0.1:8080").is_ok());
         assert!(AuthHttpClient::normalize_server_url("http://localhost:8080").is_ok());
-        assert!(AuthHttpClient::normalize_server_url("http://vox.example.com").is_err());
+        assert!(AuthHttpClient::normalize_server_url("http://vekko.example.com").is_err());
     }
 }

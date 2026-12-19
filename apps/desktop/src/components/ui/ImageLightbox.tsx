@@ -35,10 +35,10 @@ export function ImageLightbox({ open, src, alt, onClose, onDownload }: ImageLigh
       onClick={onClose}
     >
       <div
-        className="mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-[var(--vox-bg-surface)]/95 px-3 py-1.5 shadow-xl"
+        className="mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-[var(--vekko-bg-surface)]/95 px-3 py-1.5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="max-w-[240px] truncate text-xs font-medium text-[var(--vox-text-primary)]">
+        <span className="max-w-[240px] truncate text-xs font-medium text-[var(--vekko-text-primary)]">
           {alt}
         </span>
         <Button
@@ -49,7 +49,7 @@ export function ImageLightbox({ open, src, alt, onClose, onDownload }: ImageLigh
         >
           <ZoomOut className="h-3.5 w-3.5" />
         </Button>
-        <span className="min-w-[40px] text-center font-mono text-[11px] text-[var(--vox-text-secondary)]">
+        <span className="min-w-[40px] text-center font-mono text-[11px] text-[var(--vekko-text-secondary)]">
           {Math.round(zoom * 100)}%
         </span>
         <Button
@@ -72,7 +72,7 @@ export function ImageLightbox({ open, src, alt, onClose, onDownload }: ImageLigh
       </div>
 
       <div
-        className="max-h-[82vh] max-w-[90vw] overflow-auto rounded-[var(--vox-radius-md)]"
+        className="max-h-[82vh] max-w-[90vw] overflow-auto rounded-[var(--vekko-radius-md)]"
         onClick={(e) => e.stopPropagation()}
       >
         <img

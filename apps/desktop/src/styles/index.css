@@ -7,8 +7,8 @@
   #root {
     height: 100%;
     margin: 0;
-    background-color: var(--vox-bg-canvas);
-    color: var(--vox-text-primary);
+    background-color: var(--vekko-bg-canvas);
+    color: var(--vekko-text-primary);
     font-family:
       "Inter",
       "Segoe UI Variable",
@@ -31,13 +31,13 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--vox-accent);
+    outline: 2px solid var(--vekko-accent);
     outline-offset: 2px;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--vox-border-subtle) transparent;
+    scrollbar-color: var(--vekko-border-subtle) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -50,16 +50,16 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: var(--vox-border-subtle);
+    background-color: var(--vekko-border-subtle);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--vox-border-strong);
+    background-color: var(--vekko-border-strong);
   }
 }
 
-@keyframes vox-fade-in {
+@keyframes vekko-fade-in {
   from {
     opacity: 0;
   }
@@ -69,7 +69,7 @@
 }
 
 /* Keep transform independent from Tailwind's translate(-50%, -50%) so modals stay centered from frame 0 */
-@keyframes vox-modal-in {
+@keyframes vekko-modal-in {
   from {
     opacity: 0;
     transform: scale(0.96) translateY(6px);
@@ -80,7 +80,7 @@
   }
 }
 
-@keyframes vox-view-enter {
+@keyframes vekko-view-enter {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -91,7 +91,7 @@
   }
 }
 
-@keyframes vox-msg-in {
+@keyframes vekko-msg-in {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -102,7 +102,7 @@
   }
 }
 
-@keyframes vox-water-ripple {
+@keyframes vekko-water-ripple {
   0% {
     transform: scaleX(1.09) scaleY(0.92);
   }
@@ -114,7 +114,7 @@
   }
 }
 
-@keyframes vox-typing-dot {
+@keyframes vekko-typing-dot {
   0%,
   80%,
   100% {
@@ -127,7 +127,7 @@
   }
 }
 
-@keyframes vox-profile-shimmer {
+@keyframes vekko-profile-shimmer {
   0% {
     background-position: -200% 0;
   }
@@ -136,27 +136,27 @@
   }
 }
 
-@keyframes vox-profile-float {
+@keyframes vekko-profile-float {
   0%,
   100% {
-    box-shadow: 0 10px 30px -10px var(--vox-profile-glow, rgba(88, 91, 232, 0.35));
+    box-shadow: 0 10px 30px -10px var(--vekko-profile-glow, rgba(88, 91, 232, 0.35));
   }
   50% {
-    box-shadow: 0 14px 36px -6px var(--vox-profile-glow, rgba(88, 91, 232, 0.6));
+    box-shadow: 0 14px 36px -6px var(--vekko-profile-glow, rgba(88, 91, 232, 0.6));
   }
 }
 
-@keyframes vox-profile-pulse {
+@keyframes vekko-profile-pulse {
   0%,
   100% {
-    border-color: var(--vox-profile-glow, var(--vox-accent));
+    border-color: var(--vekko-profile-glow, var(--vekko-accent));
   }
   50% {
     border-color: rgba(255, 255, 255, 0.65);
   }
 }
 
-@keyframes vox-profile-prism {
+@keyframes vekko-profile-prism {
   0% {
     filter: hue-rotate(0deg);
   }
@@ -165,23 +165,23 @@
   }
 }
 
-[data-anim-modals="true"] .vox-animate-backdrop {
-  animation: vox-fade-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
+[data-anim-modals="true"] .vekko-animate-backdrop {
+  animation: vekko-fade-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-anim-modals="true"] .vox-animate-modal {
-  animation: vox-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+[data-anim-modals="true"] .vekko-animate-modal {
+  animation: vekko-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.vox-animate-view {
-  animation: vox-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
+.vekko-animate-view {
+  animation: vekko-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-anim-messages="true"] .vox-animate-msg {
-  animation: vox-msg-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+[data-anim-messages="true"] .vekko-animate-msg {
+  animation: vekko-msg-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-anim-tab-slider="true"] .vox-water-pill {
+[data-anim-tab-slider="true"] .vekko-water-pill {
   transition:
     transform 260ms cubic-bezier(0.34, 1.38, 0.64, 1),
     width 240ms cubic-bezier(0.34, 1.38, 0.64, 1),
@@ -189,32 +189,32 @@
     opacity 150ms ease;
 }
 
-[data-anim-tab-slider="true"] .vox-water-pill-inner[data-splashing="true"] {
-  animation: vox-water-ripple 280ms cubic-bezier(0.22, 1, 0.36, 1);
+[data-anim-tab-slider="true"] .vekko-water-pill-inner[data-splashing="true"] {
+  animation: vekko-water-ripple 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-anim-switches="true"] .vox-switch-thumb {
+[data-anim-switches="true"] .vekko-switch-thumb {
   transition:
     transform 200ms cubic-bezier(0.34, 1.45, 0.64, 1),
     width 150ms ease;
 }
 
-[data-anim-icons="true"] .vox-icon-spin-hover:hover svg {
+[data-anim-icons="true"] .vekko-icon-spin-hover:hover svg {
   transform: rotate(30deg);
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-[data-anim-icons="true"] .vox-icon-pop-hover:hover svg {
+[data-anim-icons="true"] .vekko-icon-pop-hover:hover svg {
   transform: scale(1.14);
   transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-[data-anim-icons="true"] .vox-icon-wiggle-hover:hover svg {
+[data-anim-icons="true"] .vekko-icon-wiggle-hover:hover svg {
   transform: rotate(-10deg) scale(1.08);
   transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-[data-anim-profile-effects="true"] .vox-profile-anim-shimmer::after {
+[data-anim-profile-effects="true"] .vekko-profile-anim-shimmer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -226,41 +226,41 @@
     transparent 70%
   );
   background-size: 200% 100%;
-  animation: vox-profile-shimmer 4.5s linear infinite;
+  animation: vekko-profile-shimmer 4.5s linear infinite;
 }
 
-[data-anim-profile-effects="true"] .vox-profile-anim-float_glow {
-  animation: vox-profile-float 3.2s ease-in-out infinite;
+[data-anim-profile-effects="true"] .vekko-profile-anim-float_glow {
+  animation: vekko-profile-float 3.2s ease-in-out infinite;
 }
 
-[data-anim-profile-effects="true"] .vox-profile-anim-pulse_border {
-  animation: vox-profile-pulse 2.4s ease-in-out infinite;
+[data-anim-profile-effects="true"] .vekko-profile-anim-pulse_border {
+  animation: vekko-profile-pulse 2.4s ease-in-out infinite;
 }
 
-[data-anim-profile-effects="true"] .vox-profile-anim-prism::before {
+[data-anim-profile-effects="true"] .vekko-profile-anim-prism::before {
   content: "";
   position: absolute;
   inset: -2px;
   pointer-events: none;
   background: linear-gradient(135deg, rgba(88, 91, 232, 0.25), rgba(16, 185, 129, 0.2));
   mix-blend-mode: screen;
-  animation: vox-profile-prism 8s linear infinite;
+  animation: vekko-profile-prism 8s linear infinite;
 }
 
-.vox-typing-dot {
+.vekko-typing-dot {
   display: inline-block;
   width: 5px;
   height: 5px;
   border-radius: 9999px;
-  background-color: var(--vox-accent);
-  animation: vox-typing-dot 1.1s infinite ease-in-out;
+  background-color: var(--vekko-accent);
+  animation: vekko-typing-dot 1.1s infinite ease-in-out;
 }
 
-.vox-typing-dot:nth-child(2) {
+.vekko-typing-dot:nth-child(2) {
   animation-delay: 0.16s;
 }
 
-.vox-typing-dot:nth-child(3) {
+.vekko-typing-dot:nth-child(3) {
   animation-delay: 0.32s;
 }
 

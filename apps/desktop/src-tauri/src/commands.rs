@@ -46,7 +46,7 @@ pub struct AuthSessionResult {
 #[must_use]
 pub fn build_runtime_info(log_directory: &str) -> AppRuntimeInfo {
     AppRuntimeInfo {
-        app_name: String::from("Vox"),
+        app_name: String::from("Vekko"),
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         protocol_version: PROTOCOL_VERSION,
         os: std::env::consts::OS.to_string(),
@@ -324,7 +324,7 @@ pub(crate) async fn refresh_active_session_if_needed(
         .read()
         .await
         .clone()
-        .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
+        .ok_or_else(|| String::from("Not signed in to a Vekko server."))?;
 
     let refresh_margin = std::time::Duration::from_secs(current.refresh_margin_secs);
     let now = std::time::SystemTime::now();
@@ -338,7 +338,7 @@ pub(crate) async fn refresh_active_session_if_needed(
         .read()
         .await
         .clone()
-        .ok_or_else(|| String::from("Not signed in to a Vox server."))?;
+        .ok_or_else(|| String::from("Not signed in to a Vekko server."))?;
     let latest_margin = std::time::Duration::from_secs(latest.refresh_margin_secs);
     let now_after_lock = std::time::SystemTime::now();
     if !force && now_after_lock + latest_margin < latest.expires_at {
@@ -1032,7 +1032,7 @@ async fn send_queued(
             Ok(msg)
         }
         Err(err) => {
-            let retry = err.starts_with("Could not reach Vox server:")
+            let retry = err.starts_with("Could not reach Vekko server:")
                 || err.starts_with("Failed to read server response:");
             state
                 .storage
@@ -2072,7 +2072,7 @@ pub async fn attachment_download(
     let download_dir = app
         .path()
         .download_dir()
-        .unwrap_or_else(|_| std::env::temp_dir().join("vox-downloads"));
+        .unwrap_or_else(|_| std::env::temp_dir().join("vekko-downloads"));
     tokio::fs::create_dir_all(&download_dir)
         .await
         .map_err(|e| format!("Failed creating downloads directory: {e}"))?;
@@ -2698,14 +2698,14 @@ mod tests {
 
     #[test]
     fn runtime_info_reports_expected_protocol_and_media_target() {
-        let info = build_runtime_info("E:/VoxChat/logs");
-        assert_eq!(info.app_name, "Vox");
+        let info = build_runtime_info("E:/VekkoChat/logs");
+        assert_eq!(info.app_name, "Vekko");
         assert_eq!(info.protocol_version, 1);
         assert_eq!(
             info.media_engine_target,
             "Native Rust Media Engine (Planned Phase 8)"
         );
-        assert_eq!(info.log_directory, "E:/VoxChat/logs");
+        assert_eq!(info.log_directory, "E:/VekkoChat/logs");
     }
 
     #[test]

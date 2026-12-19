@@ -51,8 +51,8 @@ export function VoiceControls({
             "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
             btnSize,
             muted
-              ? "bg-[var(--vox-danger)]/20 border-[var(--vox-danger)]/50 text-[var(--vox-danger)]"
-              : "bg-[var(--vox-bg-elevated)] border-[var(--vox-border-subtle)] text-[var(--vox-text-primary)] hover:border-[var(--vox-accent)]",
+              ? "bg-[var(--vekko-danger)]/20 border-[var(--vekko-danger)]/50 text-[var(--vekko-danger)]"
+              : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
           )}
         >
           {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -69,8 +69,8 @@ export function VoiceControls({
             "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
             btnSize,
             deafened
-              ? "bg-[var(--vox-danger)]/20 border-[var(--vox-danger)]/50 text-[var(--vox-danger)]"
-              : "bg-[var(--vox-bg-elevated)] border-[var(--vox-border-subtle)] text-[var(--vox-text-primary)] hover:border-[var(--vox-accent)]",
+              ? "bg-[var(--vekko-danger)]/20 border-[var(--vekko-danger)]/50 text-[var(--vekko-danger)]"
+              : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
           )}
         >
           {deafened ? <HeadphoneOff className="h-4 w-4" /> : <Headphones className="h-4 w-4" />}
@@ -88,8 +88,8 @@ export function VoiceControls({
               "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
               btnSize,
               cameraOn
-                ? "bg-[var(--vox-accent-subtle)] border-[var(--vox-accent)] text-[var(--vox-accent)]"
-                : "bg-[var(--vox-bg-elevated)] border-[var(--vox-border-subtle)] text-[var(--vox-text-primary)] hover:border-[var(--vox-accent)]",
+                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-accent)]"
+                : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
             )}
           >
             {cameraOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
@@ -108,8 +108,8 @@ export function VoiceControls({
               "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
               btnSize,
               screenSharing
-                ? "bg-[var(--vox-accent-subtle)] border-[var(--vox-accent)] text-[var(--vox-accent)]"
-                : "bg-[var(--vox-bg-elevated)] border-[var(--vox-border-subtle)] text-[var(--vox-text-primary)] hover:border-[var(--vox-accent)]",
+                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-accent)]"
+                : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
             )}
           >
             <MonitorUp className="h-4 w-4" />
@@ -123,7 +123,7 @@ export function VoiceControls({
           onClick={onDisconnect}
           aria-label="Disconnect Voice"
           className={cn(
-            "inline-flex items-center justify-center rounded-full bg-[var(--vox-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer",
+            "inline-flex items-center justify-center rounded-full bg-[var(--vekko-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer",
             btnSize,
           )}
         >

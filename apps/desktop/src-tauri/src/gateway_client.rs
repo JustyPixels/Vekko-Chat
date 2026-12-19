@@ -352,8 +352,8 @@ mod tests {
     #[test]
     fn builds_ws_url_for_http_and_https() {
         assert_eq!(
-            build_ws_url("https://vox.example.com/").unwrap(),
-            "wss://vox.example.com/ws/v1"
+            build_ws_url("https://vekko.example.com/").unwrap(),
+            "wss://vekko.example.com/ws/v1"
         );
         assert_eq!(
             build_ws_url("http://127.0.0.1:8080").unwrap(),

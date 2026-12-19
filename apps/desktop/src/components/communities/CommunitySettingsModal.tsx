@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 
 import { useCommunityMediaUrl } from "../../lib/communityMedia";
-import { type CommunityDetails, formatError, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
+import {
+  type CommunityDetails,
+  formatError,
+  hasPermission,
+  VEKKO_PERMISSIONS,
+} from "../../lib/ipc";
 import { formatUserHandle } from "../../lib/profileMedia";
 import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
@@ -54,51 +59,51 @@ const PERMISSION_GROUPS: {
   {
     group: "General",
     flags: [
-      { bit: VOX_PERMISSIONS.ADMINISTRATOR, label: "Administrator" },
-      { bit: VOX_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
-      { bit: VOX_PERMISSIONS.MANAGE_CHANNELS, label: "Manage Channels" },
-      { bit: VOX_PERMISSIONS.MANAGE_ROLES, label: "Manage Roles" },
-      { bit: VOX_PERMISSIONS.MANAGE_EMOJIS, label: "Manage Emojis" },
-      { bit: VOX_PERMISSIONS.VIEW_AUDIT_LOG, label: "View Audit Log" },
-      { bit: VOX_PERMISSIONS.CREATE_INVITE, label: "Create Invites" },
+      { bit: VEKKO_PERMISSIONS.ADMINISTRATOR, label: "Administrator" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_SERVER, label: "Manage Server" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_CHANNELS, label: "Manage Channels" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_ROLES, label: "Manage Roles" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_EMOJIS, label: "Manage Emojis" },
+      { bit: VEKKO_PERMISSIONS.VIEW_AUDIT_LOG, label: "View Audit Log" },
+      { bit: VEKKO_PERMISSIONS.CREATE_INVITE, label: "Create Invites" },
     ],
   },
   {
     group: "Moderation",
     flags: [
-      { bit: VOX_PERMISSIONS.KICK_MEMBERS, label: "Kick Members" },
-      { bit: VOX_PERMISSIONS.BAN_MEMBERS, label: "Ban Members" },
-      { bit: VOX_PERMISSIONS.MODERATE_MEMBERS, label: "Timeout Members" },
-      { bit: VOX_PERMISSIONS.MANAGE_MEMBERS, label: "Manage Members" },
-      { bit: VOX_PERMISSIONS.MANAGE_NICKNAMES, label: "Manage Nicknames" },
-      { bit: VOX_PERMISSIONS.CHANGE_NICKNAME, label: "Change Own Nickname" },
+      { bit: VEKKO_PERMISSIONS.KICK_MEMBERS, label: "Kick Members" },
+      { bit: VEKKO_PERMISSIONS.BAN_MEMBERS, label: "Ban Members" },
+      { bit: VEKKO_PERMISSIONS.MODERATE_MEMBERS, label: "Timeout Members" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_MEMBERS, label: "Manage Members" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_NICKNAMES, label: "Manage Nicknames" },
+      { bit: VEKKO_PERMISSIONS.CHANGE_NICKNAME, label: "Change Own Nickname" },
     ],
   },
   {
     group: "Text & Chat",
     flags: [
-      { bit: VOX_PERMISSIONS.SEND_MESSAGES, label: "Send Messages" },
-      { bit: VOX_PERMISSIONS.READ_MESSAGE_HISTORY, label: "Read Message History" },
-      { bit: VOX_PERMISSIONS.EMBED_LINKS, label: "Embed Links" },
-      { bit: VOX_PERMISSIONS.ATTACH_FILES, label: "Attach Files" },
-      { bit: VOX_PERMISSIONS.ADD_REACTIONS, label: "Add Reactions" },
-      { bit: VOX_PERMISSIONS.EDIT_OWN_MESSAGES, label: "Edit Own Messages" },
-      { bit: VOX_PERMISSIONS.DELETE_MESSAGES, label: "Delete Messages" },
-      { bit: VOX_PERMISSIONS.MANAGE_MESSAGES, label: "Manage / Pin Messages" },
-      { bit: VOX_PERMISSIONS.MENTION_EVERYONE, label: "Mention @everyone" },
+      { bit: VEKKO_PERMISSIONS.SEND_MESSAGES, label: "Send Messages" },
+      { bit: VEKKO_PERMISSIONS.READ_MESSAGE_HISTORY, label: "Read Message History" },
+      { bit: VEKKO_PERMISSIONS.EMBED_LINKS, label: "Embed Links" },
+      { bit: VEKKO_PERMISSIONS.ATTACH_FILES, label: "Attach Files" },
+      { bit: VEKKO_PERMISSIONS.ADD_REACTIONS, label: "Add Reactions" },
+      { bit: VEKKO_PERMISSIONS.EDIT_OWN_MESSAGES, label: "Edit Own Messages" },
+      { bit: VEKKO_PERMISSIONS.DELETE_MESSAGES, label: "Delete Messages" },
+      { bit: VEKKO_PERMISSIONS.MANAGE_MESSAGES, label: "Manage / Pin Messages" },
+      { bit: VEKKO_PERMISSIONS.MENTION_EVERYONE, label: "Mention @everyone" },
     ],
   },
   {
     group: "Voice & Video",
     flags: [
-      { bit: VOX_PERMISSIONS.CONNECT_VOICE, label: "Connect to Voice" },
-      { bit: VOX_PERMISSIONS.SPEAK, label: "Speak in Voice" },
-      { bit: VOX_PERMISSIONS.SHARE_SCREEN, label: "Share Screen" },
-      { bit: VOX_PERMISSIONS.USE_CAMERA, label: "Use Camera" },
-      { bit: VOX_PERMISSIONS.PRIORITY_SPEAKER, label: "Priority Speaker" },
-      { bit: VOX_PERMISSIONS.MUTE_MEMBERS, label: "Mute Voice Members" },
-      { bit: VOX_PERMISSIONS.DEAFEN_MEMBERS, label: "Deafen Voice Members" },
-      { bit: VOX_PERMISSIONS.MOVE_MEMBERS, label: "Move Voice Members" },
+      { bit: VEKKO_PERMISSIONS.CONNECT_VOICE, label: "Connect to Voice" },
+      { bit: VEKKO_PERMISSIONS.SPEAK, label: "Speak in Voice" },
+      { bit: VEKKO_PERMISSIONS.SHARE_SCREEN, label: "Share Screen" },
+      { bit: VEKKO_PERMISSIONS.USE_CAMERA, label: "Use Camera" },
+      { bit: VEKKO_PERMISSIONS.PRIORITY_SPEAKER, label: "Priority Speaker" },
+      { bit: VEKKO_PERMISSIONS.MUTE_MEMBERS, label: "Mute Voice Members" },
+      { bit: VEKKO_PERMISSIONS.DEAFEN_MEMBERS, label: "Deafen Voice Members" },
+      { bit: VEKKO_PERMISSIONS.MOVE_MEMBERS, label: "Move Voice Members" },
     ],
   },
 ];
@@ -114,7 +119,7 @@ function PermissionMatrix({
     <div className="space-y-3">
       {PERMISSION_GROUPS.map((grp) => (
         <div key={grp.group} className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--vox-text-muted)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--vekko-text-muted)]">
             {grp.group}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
@@ -123,7 +128,7 @@ function PermissionMatrix({
               return (
                 <label
                   key={flag.bit}
-                  className="flex items-center justify-between gap-2 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)]/50 px-2.5 py-1.5 cursor-pointer"
+                  className="flex items-center justify-between gap-2 rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)]/50 px-2.5 py-1.5 cursor-pointer"
                 >
                   <span className="truncate">{flag.label}</span>
                   <Switch
@@ -199,12 +204,12 @@ export function CommunitySettingsModal({
   const [auditActionFilter, setAuditActionFilter] = useState("");
   const [newRoleName, setNewRoleName] = useState("");
   const [newRolePerms, setNewRolePerms] = useState<number>(
-    VOX_PERMISSIONS.SEND_MESSAGES |
-      VOX_PERMISSIONS.ATTACH_FILES |
-      VOX_PERMISSIONS.CONNECT_VOICE |
-      VOX_PERMISSIONS.SPEAK |
-      VOX_PERMISSIONS.SHARE_SCREEN |
-      VOX_PERMISSIONS.USE_CAMERA,
+    VEKKO_PERMISSIONS.SEND_MESSAGES |
+      VEKKO_PERMISSIONS.ATTACH_FILES |
+      VEKKO_PERMISSIONS.CONNECT_VOICE |
+      VEKKO_PERMISSIONS.SPEAK |
+      VEKKO_PERMISSIONS.SHARE_SCREEN |
+      VEKKO_PERMISSIONS.USE_CAMERA,
   );
   const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
   const [editingRolePerms, setEditingRolePerms] = useState<number>(0);
@@ -213,24 +218,24 @@ export function CommunitySettingsModal({
 
   const perms = details.community.my_permissions;
   const isOwner = user?.id === details.community.owner_id;
-  const canManageServer = hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER);
-  const canManageChannels = hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS);
-  const canManageRoles = hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES);
+  const canManageServer = hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER);
+  const canManageChannels = hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_CHANNELS);
+  const canManageRoles = hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_ROLES);
   const canKick =
-    hasPermission(perms, VOX_PERMISSIONS.KICK_MEMBERS) ||
-    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+    hasPermission(perms, VEKKO_PERMISSIONS.KICK_MEMBERS) ||
+    hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS);
   const canBan =
-    hasPermission(perms, VOX_PERMISSIONS.BAN_MEMBERS) ||
-    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+    hasPermission(perms, VEKKO_PERMISSIONS.BAN_MEMBERS) ||
+    hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS);
   const canTimeout =
-    hasPermission(perms, VOX_PERMISSIONS.MODERATE_MEMBERS) ||
-    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
+    hasPermission(perms, VEKKO_PERMISSIONS.MODERATE_MEMBERS) ||
+    hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS);
   const canAudit =
-    hasPermission(perms, VOX_PERMISSIONS.VIEW_AUDIT_LOG) ||
+    hasPermission(perms, VEKKO_PERMISSIONS.VIEW_AUDIT_LOG) ||
     canManageServer ||
-    hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS);
-  const canEmojis = hasPermission(perms, VOX_PERMISSIONS.MANAGE_EMOJIS) || canManageServer;
-  const canInvites = hasPermission(perms, VOX_PERMISSIONS.CREATE_INVITE) || canManageServer;
+    hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS);
+  const canEmojis = hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_EMOJIS) || canManageServer;
+  const canInvites = hasPermission(perms, VEKKO_PERMISSIONS.CREATE_INVITE) || canManageServer;
 
   const permittedTabs: { id: CommunityTab; label: string }[] = [
     { id: "overview", label: "Overview" },
@@ -383,7 +388,7 @@ export function CommunitySettingsModal({
       {error && (
         <div
           role="alert"
-          className="mb-3 rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-2.5 text-xs text-[var(--vox-danger)]"
+          className="mb-3 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-2.5 text-xs text-[var(--vekko-danger)]"
         >
           {error}
         </div>
@@ -402,13 +407,13 @@ export function CommunitySettingsModal({
           className="sm:w-44 shrink-0 overflow-x-auto"
         />
 
-        <div className="flex-1 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-4">
+        <div className="flex-1 border-t sm:border-t-0 sm:border-l border-[var(--vekko-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-4">
           {tab === "overview" && (
             <form onSubmit={(e) => void handleUpdateOverview(e)} className="space-y-4">
-              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
-                <div className="grid gap-3 sm:grid-cols-2 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3">
+              {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER) && (
+                <div className="grid gap-3 sm:grid-cols-2 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] text-sm font-semibold">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] text-sm font-semibold">
                       {communityIconUrl ? (
                         <img
                           src={communityIconUrl}
@@ -458,7 +463,7 @@ export function CommunitySettingsModal({
 
                   <div className="space-y-1.5">
                     <p className="text-xs font-medium">Server Banner</p>
-                    <div className="flex h-12 items-center justify-center overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] text-[11px] text-[var(--vox-text-muted)]">
+                    <div className="flex h-12 items-center justify-center overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] text-[11px] text-[var(--vekko-text-muted)]">
                       {communityBannerUrl ? (
                         <img
                           src={communityBannerUrl}
@@ -509,13 +514,13 @@ export function CommunitySettingsModal({
                 label="Community Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                disabled={!hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER)}
+                disabled={!hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER)}
               />
               <Input
                 label="Description"
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
-                disabled={!hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER)}
+                disabled={!hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER)}
               />
               <div className="flex items-center justify-between pt-3">
                 {isOwner ? (
@@ -537,7 +542,7 @@ export function CommunitySettingsModal({
                   </Button>
                 )}
 
-                {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+                {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER) && (
                   <Button type="submit" variant="primary" size="sm">
                     Save Changes
                   </Button>
@@ -548,7 +553,7 @@ export function CommunitySettingsModal({
 
           {tab === "channels" && (
             <div className="space-y-4">
-              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS) && (
+              {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_CHANNELS) && (
                 <div className="space-y-3">
                   <form
                     onSubmit={(e) => {
@@ -585,7 +590,7 @@ export function CommunitySettingsModal({
                       {categories.map((cat) => (
                         <span
                           key={cat.id}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-0.5 text-[11px]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-0.5 text-[11px]"
                         >
                           <span>{cat.name}</span>
                           <button
@@ -596,7 +601,7 @@ export function CommunitySettingsModal({
                                 setError(formatError(err)),
                               )
                             }
-                            className="text-[var(--vox-text-muted)] hover:text-[var(--vox-danger)] cursor-pointer"
+                            className="text-[var(--vekko-text-muted)] hover:text-[var(--vekko-danger)] cursor-pointer"
                           >
                             ×
                           </button>
@@ -620,7 +625,7 @@ export function CommunitySettingsModal({
                       aria-label="Channel kind"
                       value={newChannelKind}
                       onChange={(e) => setNewChannelKind(e.target.value as "text" | "voice")}
-                      className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                      className="h-9 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 text-xs"
                     >
                       <option value="text">Text</option>
                       <option value="voice">Voice</option>
@@ -630,7 +635,7 @@ export function CommunitySettingsModal({
                         aria-label="Channel category"
                         value={newChannelCategoryId}
                         onChange={(e) => setNewChannelCategoryId(e.target.value)}
-                        className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                        className="h-9 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 text-xs"
                       >
                         <option value="">Uncategorized</option>
                         {categories.map((cat) => (
@@ -644,7 +649,7 @@ export function CommunitySettingsModal({
                       aria-label="Slowmode"
                       value={newChannelSlowmode}
                       onChange={(e) => setNewChannelSlowmode(Number(e.target.value))}
-                      className="h-9 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 text-xs"
+                      className="h-9 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 text-xs"
                     >
                       {SLOWMODE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -663,17 +668,17 @@ export function CommunitySettingsModal({
                 {orderedChannels.map((ch, idx) => (
                   <div
                     key={ch.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                   >
                     <span className="flex items-center gap-2 font-medium">
                       {ch.kind === "voice" ? (
-                        <Volume2 className="h-3.5 w-3.5 text-[var(--vox-text-muted)]" />
+                        <Volume2 className="h-3.5 w-3.5 text-[var(--vekko-text-muted)]" />
                       ) : (
-                        <Hash className="h-3.5 w-3.5 text-[var(--vox-text-muted)]" />
+                        <Hash className="h-3.5 w-3.5 text-[var(--vekko-text-muted)]" />
                       )}
                       {ch.name}
                     </span>
-                    {hasPermission(perms, VOX_PERMISSIONS.MANAGE_CHANNELS) && (
+                    {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_CHANNELS) && (
                       <div className="flex items-center gap-1.5">
                         {categories.length > 0 && (
                           <select
@@ -687,7 +692,7 @@ export function CommunitySettingsModal({
                                 val ? { category_id: val } : { clear_category: true },
                               ).catch((err) => setError(formatError(err)));
                             }}
-                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                            className="h-7 rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-1.5 text-[11px]"
                           >
                             <option value="">No category</option>
                             {categories.map((cat) => (
@@ -706,7 +711,7 @@ export function CommunitySettingsModal({
                                 slowmode_seconds: Number(e.target.value),
                               }).catch((err) => setError(formatError(err)))
                             }
-                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                            className="h-7 rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-1.5 text-[11px]"
                           >
                             {SLOWMODE_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -736,7 +741,7 @@ export function CommunitySettingsModal({
                           aria-label={`Delete ${ch.name}`}
                           onClick={() => void deleteChannel(details.community.id, ch.id)}
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
                         </Button>
                       </div>
                     )}
@@ -748,7 +753,7 @@ export function CommunitySettingsModal({
 
           {tab === "roles" && (
             <div className="space-y-4">
-              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES) && (
+              {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_ROLES) && (
                 <form onSubmit={(e) => void handleCreateRole(e)} className="space-y-2.5">
                   <div className="flex gap-2 items-end">
                     <Input
@@ -769,18 +774,18 @@ export function CommunitySettingsModal({
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {details.roles.map((role) => {
                   const isEditing = editingRoleId === role.id;
-                  const canManageRoles = hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES);
+                  const canManageRoles = hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_ROLES);
                   return (
                     <div
                       key={role.id}
-                      className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs space-y-2"
+                      className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2 font-medium">
-                          <Shield className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+                          <Shield className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
                           {role.name}
                           {role.is_default && (
-                            <span className="text-[10px] text-[var(--vox-text-muted)]">
+                            <span className="text-[10px] text-[var(--vekko-text-muted)]">
                               (Default)
                             </span>
                           )}
@@ -808,13 +813,13 @@ export function CommunitySettingsModal({
                               aria-label={`Delete role ${role.name}`}
                               onClick={() => void deleteRole(details.community.id, role.id)}
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                              <Trash2 className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
                             </Button>
                           )}
                         </div>
                       </div>
                       {isEditing && canManageRoles && (
-                        <div className="space-y-2 border-t border-[var(--vox-border-subtle)] pt-2">
+                        <div className="space-y-2 border-t border-[var(--vekko-border-subtle)] pt-2">
                           <PermissionMatrix
                             mask={editingRolePerms}
                             onChange={setEditingRolePerms}
@@ -850,7 +855,7 @@ export function CommunitySettingsModal({
 
           {tab === "members" && (
             <div className="space-y-3">
-              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS) && (
+              {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS) && (
                 <Input
                   label="Moderation Reason (optional)"
                   placeholder="Spam, harassment, etc."
@@ -862,14 +867,14 @@ export function CommunitySettingsModal({
                 {details.members.map((m) => (
                   <div
                     key={m.user_id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                   >
                     <div>
                       <p className="font-semibold flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+                        <Users className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
                         {m.display_name}
                         {m.is_owner && (
-                          <span className="text-[10px] text-[var(--vox-accent)]">Owner</span>
+                          <span className="text-[10px] text-[var(--vekko-accent)]">Owner</span>
                         )}
                         {m.timed_out_until && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
@@ -878,12 +883,12 @@ export function CommunitySettingsModal({
                           </span>
                         )}
                       </p>
-                      <p className="text-[var(--vox-text-muted)]">
+                      <p className="text-[var(--vekko-text-muted)]">
                         {formatUserHandle(m.username, m.tag)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {hasPermission(perms, VOX_PERMISSIONS.MANAGE_ROLES) &&
+                      {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_ROLES) &&
                         details.roles
                           .filter((r) => !r.is_default)
                           .map((r) => {
@@ -906,7 +911,7 @@ export function CommunitySettingsModal({
                               </Button>
                             );
                           })}
-                      {!m.is_owner && hasPermission(perms, VOX_PERMISSIONS.MANAGE_MEMBERS) && (
+                      {!m.is_owner && hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_MEMBERS) && (
                         <>
                           <select
                             aria-label={`Timeout ${m.display_name}`}
@@ -923,7 +928,7 @@ export function CommunitySettingsModal({
                                 banReasonDraft.trim() || undefined,
                               ).catch((err) => setError(formatError(err)));
                             }}
-                            className="h-7 rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-1.5 text-[11px]"
+                            className="h-7 rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-1.5 text-[11px]"
                           >
                             <option value="">Timeout...</option>
                             {TIMEOUT_OPTIONS.map((opt) => (
@@ -953,7 +958,7 @@ export function CommunitySettingsModal({
                               ).catch((err) => setError(formatError(err)))
                             }
                           >
-                            <Ban className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                            <Ban className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
                           </Button>
                         </>
                       )}
@@ -967,21 +972,21 @@ export function CommunitySettingsModal({
           {tab === "bans" && (
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {bans.length === 0 ? (
-                <p className="text-xs text-[var(--vox-text-muted)]">No banned users.</p>
+                <p className="text-xs text-[var(--vekko-text-muted)]">No banned users.</p>
               ) : (
                 bans.map((b) => (
                   <div
                     key={b.user_id}
-                    className="flex items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                   >
                     <div>
                       <p className="font-semibold">
                         {b.display_name}{" "}
-                        <span className="font-normal text-[var(--vox-text-muted)]">
+                        <span className="font-normal text-[var(--vekko-text-muted)]">
                           {formatUserHandle(b.username, b.tag)}
                         </span>
                       </p>
-                      <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                         Banned by {b.banned_by_name}
                         {b.reason ? ` — ${b.reason}` : ""}
                       </p>
@@ -1006,7 +1011,7 @@ export function CommunitySettingsModal({
           {tab === "audit" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--vox-text-secondary)]">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--vekko-text-secondary)]">
                   <ScrollText className="h-3.5 w-3.5" />
                   <span>Recent Events</span>
                 </span>
@@ -1014,7 +1019,7 @@ export function CommunitySettingsModal({
                   aria-label="Filter audit log action"
                   value={auditActionFilter}
                   onChange={(e) => setAuditActionFilter(e.target.value)}
-                  className="h-8 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 text-xs"
+                  className="h-8 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 text-xs"
                 >
                   <option value="">All actions</option>
                   <option value="member.">Moderation</option>
@@ -1026,26 +1031,28 @@ export function CommunitySettingsModal({
               </div>
               <div className="space-y-1.5 max-h-64 overflow-y-auto">
                 {auditLogs.length === 0 ? (
-                  <p className="text-xs text-[var(--vox-text-muted)]">No audit events recorded.</p>
+                  <p className="text-xs text-[var(--vekko-text-muted)]">
+                    No audit events recorded.
+                  </p>
                 ) : (
                   auditLogs.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                      className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">
                           {entry.actor_name}{" "}
-                          <span className="font-mono text-[11px] text-[var(--vox-accent)]">
+                          <span className="font-mono text-[11px] text-[var(--vekko-accent)]">
                             {entry.action}
                           </span>
                         </span>
-                        <span className="text-[10px] text-[var(--vox-text-muted)]">
+                        <span className="text-[10px] text-[var(--vekko-text-muted)]">
                           {new Date(entry.created_at).toLocaleString()}
                         </span>
                       </div>
                       {entry.metadata && (
-                        <p className="mt-1 truncate font-mono text-[10px] text-[var(--vox-text-secondary)]">
+                        <p className="mt-1 truncate font-mono text-[10px] text-[var(--vekko-text-secondary)]">
                           {JSON.stringify(entry.metadata)}
                         </p>
                       )}
@@ -1058,7 +1065,7 @@ export function CommunitySettingsModal({
 
           {tab === "emojis" && (
             <div className="space-y-3">
-              {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+              {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER) && (
                 <div className="flex items-end gap-2">
                   <Input
                     label="Emoji Name (letters, digits, _)"
@@ -1103,14 +1110,14 @@ export function CommunitySettingsModal({
               )}
               <div className="space-y-1.5 max-h-56 overflow-y-auto">
                 {(emojisByCommunity[details.community.id] ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-xs text-[var(--vox-text-muted)]">
+                  <p className="py-4 text-center text-xs text-[var(--vekko-text-muted)]">
                     No custom emojis uploaded yet.
                   </p>
                 ) : (
                   (emojisByCommunity[details.community.id] ?? []).map((em) => (
                     <div
                       key={em.id}
-                      className="flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-1.5 text-xs"
                     >
                       <div className="flex items-center gap-2">
                         {imageDataUrlById[em.id] && (
@@ -1122,7 +1129,7 @@ export function CommunitySettingsModal({
                         )}
                         <span className="font-mono font-medium">:{em.name}:</span>
                       </div>
-                      {hasPermission(perms, VOX_PERMISSIONS.MANAGE_SERVER) && (
+                      {hasPermission(perms, VEKKO_PERMISSIONS.MANAGE_SERVER) && (
                         <Button
                           variant="icon"
                           aria-label={`Delete :${em.name}:`}
@@ -1132,7 +1139,7 @@ export function CommunitySettingsModal({
                             )
                           }
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
                         </Button>
                       )}
                     </div>
@@ -1144,7 +1151,7 @@ export function CommunitySettingsModal({
 
           {tab === "invites" && (
             <div className="space-y-3">
-              {hasPermission(perms, VOX_PERMISSIONS.CREATE_INVITE) && (
+              {hasPermission(perms, VEKKO_PERMISSIONS.CREATE_INVITE) && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -1158,13 +1165,13 @@ export function CommunitySettingsModal({
                 {invites.map((inv) => (
                   <div
                     key={inv.code}
-                    className="flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-semibold text-[var(--vox-accent)]">
+                      <span className="font-mono font-semibold text-[var(--vekko-accent)]">
                         {inv.code}
                       </span>
-                      <span className="ml-2 text-[var(--vox-text-muted)]">
+                      <span className="ml-2 text-[var(--vekko-text-muted)]">
                         Uses: {inv.uses}
                         {inv.max_uses ? `/${inv.max_uses}` : ""}
                       </span>

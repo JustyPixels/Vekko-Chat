@@ -83,7 +83,7 @@ const SETTINGS_NAV: {
 ];
 
 const ACCENT_PRESETS: { id: AccentPreset; label: string; swatch: string }[] = [
-  { id: "indigo", label: "Vox Indigo", swatch: "#585be8" },
+  { id: "indigo", label: "Vekko Indigo", swatch: "#585be8" },
   { id: "emerald", label: "Emerald", swatch: "#10b981" },
   { id: "amber", label: "Amber", swatch: "#f59e0b" },
   { id: "rose", label: "Rose", swatch: "#f43f5e" },
@@ -469,7 +469,7 @@ export function SettingsModal() {
       onOpenChange={(open) => {
         if (!open) closeSettings();
       }}
-      title="Vox Settings"
+      title="Vekko Settings"
       description="Customize appearance, animations, profile style, voice, and desktop behavior"
       className="w-[860px] max-w-[calc(100vw-2rem)] h-[620px] max-h-[85vh] flex flex-col overflow-hidden"
       bodyClassName="mt-4 flex-1 min-h-0 flex flex-col overflow-hidden"
@@ -498,13 +498,13 @@ export function SettingsModal() {
         />
 
         {/* Settings Panel */}
-        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-2 border-t sm:border-t-0 sm:border-l border-[var(--vox-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-2 border-t sm:border-t-0 sm:border-l border-[var(--vekko-border-subtle)] pt-4 sm:pt-0 sm:pl-5 space-y-5">
           {settingsTab === "appearance" && (
             <div className="space-y-4">
-              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+              <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60 p-3.5 space-y-3">
                 <div>
                   <h3 className="text-sm font-semibold">Theme &amp; Accent</h3>
-                  <p className="text-xs text-[var(--vox-text-secondary)]">
+                  <p className="text-xs text-[var(--vekko-text-secondary)]">
                     Choose Obsidian Dark or Alabaster Light and customize your accent highlight.
                   </p>
                 </div>
@@ -527,7 +527,7 @@ export function SettingsModal() {
                   </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-xs text-[var(--vox-text-muted)] mr-1">Accent:</span>
+                  <span className="text-xs text-[var(--vekko-text-muted)] mr-1">Accent:</span>
                   {ACCENT_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
@@ -536,8 +536,8 @@ export function SettingsModal() {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs cursor-pointer transition-colors",
                         accentPreset === preset.id
-                          ? "border-[var(--vox-accent)] bg-[var(--vox-accent-subtle)] text-[var(--vox-text-primary)] font-medium"
-                          : "border-[var(--vox-border-subtle)] text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
+                          ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-text-primary)] font-medium"
+                          : "border-[var(--vekko-border-subtle)] text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)]",
                       )}
                     >
                       <span
@@ -551,15 +551,15 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+              <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold">Zoom &amp; Layout</h3>
-                    <p className="text-xs text-[var(--vox-text-secondary)]">
+                    <p className="text-xs text-[var(--vekko-text-secondary)]">
                       Scale the entire interface (Ctrl+ / Ctrl- / Ctrl+0) or reset resized panes.
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-[var(--vox-accent)]">
+                  <span className="font-mono text-xs font-semibold text-[var(--vekko-accent)]">
                     {Math.round(uiZoom * 100)}%
                   </span>
                 </div>
@@ -583,11 +583,11 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-3">
+              <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60 p-3.5 space-y-3">
                 <h3 className="text-sm font-semibold">Readability &amp; Feedback</h3>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                    <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">
                       Text Size
                     </p>
                     <div className="flex gap-1">
@@ -604,7 +604,7 @@ export function SettingsModal() {
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                    <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">
                       Message Density
                     </p>
                     <div className="flex gap-1">
@@ -625,7 +625,7 @@ export function SettingsModal() {
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+                    <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">
                       Time Format
                     </p>
                     <div className="flex gap-1">
@@ -647,10 +647,10 @@ export function SettingsModal() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 border-t border-[var(--vox-border-subtle)] pt-3">
+                <div className="flex items-center justify-between gap-4 border-t border-[var(--vekko-border-subtle)] pt-3">
                   <div>
                     <p className="text-xs font-medium">UI &amp; Voice Sound Effects</p>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                    <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                       Play chimes for mute, deafen, camera, screen share, and messages.
                     </p>
                   </div>
@@ -666,11 +666,11 @@ export function SettingsModal() {
 
           {settingsTab === "animations" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-4 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+              <div className="flex items-center justify-between gap-4 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5">
                 <div>
                   <h3 className="text-sm font-semibold">Reduce Motion (Master Toggle)</h3>
-                  <p className="text-xs text-[var(--vox-text-secondary)]">
-                    Disables all animations across Vox at once to prevent motion sickness.
+                  <p className="text-xs text-[var(--vekko-text-secondary)]">
+                    Disables all animations across Vekko at once to prevent motion sickness.
                   </p>
                 </div>
                 <Switch
@@ -680,8 +680,8 @@ export function SettingsModal() {
                 />
               </div>
 
-              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3.5 space-y-2">
-                <p className="text-xs font-medium text-[var(--vox-text-secondary)]">
+              <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60 p-3.5 space-y-2">
+                <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">
                   Live Tab Slider Preview
                 </p>
                 <SlidingTabs
@@ -693,16 +693,16 @@ export function SettingsModal() {
                   ]}
                   value={animPreviewTab}
                   onChange={setAnimPreviewTab}
-                  className="inline-flex rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1"
+                  className="inline-flex rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] p-1"
                 />
               </div>
 
-              <div className="divide-y divide-[var(--vox-border-subtle)] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60">
+              <div className="divide-y divide-[var(--vekko-border-subtle)] rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60">
                 {ANIMATION_TOGGLES.map((item) => (
                   <div key={item.key} className="flex items-center justify-between gap-4 p-3">
                     <div>
                       <p className="text-xs font-medium">{item.title}</p>
-                      <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                         {item.description}
                       </p>
                     </div>
@@ -726,7 +726,7 @@ export function SettingsModal() {
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm font-semibold">Profile &amp; Identity</h3>
-                        <p className="text-xs text-[var(--vox-text-secondary)]">
+                        <p className="text-xs text-[var(--vekko-text-secondary)]">
                           Connected to <span className="font-mono">{serverUrl}</span> as{" "}
                           <strong>{formatUserHandle(authUser.username, authUser.tag)}</strong> (
                           {authUser.email})
@@ -738,7 +738,7 @@ export function SettingsModal() {
                     <div
                       style={previewCardAppearance.inlineStyle}
                       className={cn(
-                        "relative overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)]",
+                        "relative overflow-hidden rounded-[var(--vekko-radius-md)] bg-[var(--vekko-bg-elevated)]",
                         previewCardAppearance.className,
                       )}
                     >
@@ -749,7 +749,7 @@ export function SettingsModal() {
                           className="pointer-events-none absolute inset-0 z-0"
                         />
                       )}
-                      <div className="relative z-10 h-24 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+                      <div className="relative z-10 h-24 w-full border-b border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]">
                         {myBannerUrl && (
                           <img
                             src={myBannerUrl}
@@ -760,7 +760,7 @@ export function SettingsModal() {
                       </div>
                       <div className="relative z-10 px-3.5 pb-3.5">
                         <div className="-mt-7 mb-2 flex items-end justify-between gap-2">
-                          <div className="rounded-full border-4 border-[var(--vox-bg-elevated)] bg-[var(--vox-bg-elevated)]">
+                          <div className="rounded-full border-4 border-[var(--vekko-bg-elevated)] bg-[var(--vekko-bg-elevated)]">
                             <Avatar
                               name={profileName || authUser.display_name}
                               userId={authUser.id}
@@ -843,14 +843,14 @@ export function SettingsModal() {
                           </div>
                         </div>
                         <p className="text-sm font-bold">{profileName || authUser.display_name}</p>
-                        <p className="text-xs font-mono text-[var(--vox-text-muted)]">
+                        <p className="text-xs font-mono text-[var(--vekko-text-muted)]">
                           {formatUserHandle(
                             profileUsername || authUser.username,
                             profileTag || authUser.tag,
                           )}
                         </p>
                         {profileBio.trim() && (
-                          <p className="mt-1.5 text-xs text-[var(--vox-text-secondary)] whitespace-pre-wrap">
+                          <p className="mt-1.5 text-xs text-[var(--vekko-text-secondary)] whitespace-pre-wrap">
                             {profileBio}
                           </p>
                         )}
@@ -880,7 +880,7 @@ export function SettingsModal() {
                     </div>
 
                     <label className="block text-xs space-y-1">
-                      <span className="font-medium text-[var(--vox-text-secondary)]">
+                      <span className="font-medium text-[var(--vekko-text-secondary)]">
                         About Me / Bio (separate from status, max 500 chars)
                       </span>
                       <textarea
@@ -889,24 +889,24 @@ export function SettingsModal() {
                         value={profileBio}
                         onChange={(e) => setProfileBio(e.target.value)}
                         placeholder="Tell people a bit about yourself..."
-                        className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-3 py-2 text-xs text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] outline-none focus:border-[var(--vox-accent)]"
+                        className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-3 py-2 text-xs text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none focus:border-[var(--vekko-accent)]"
                       />
                     </label>
 
                     {/* Profile Style Customization */}
-                    <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/60 p-3 space-y-3">
-                      <p className="text-xs font-semibold text-[var(--vox-text-primary)]">
+                    <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/60 p-3 space-y-3">
+                      <p className="text-xs font-semibold text-[var(--vekko-text-primary)]">
                         Profile Card Style (visible on your profile)
                       </p>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <label className="text-xs space-y-1">
-                          <span className="text-[var(--vox-text-secondary)]">Font</span>
+                          <span className="text-[var(--vekko-text-secondary)]">Font</span>
                           <select
                             value={profileStyle.font ?? "default"}
                             onChange={(e) =>
                               setProfileStyle((prev) => ({ ...prev, font: e.target.value }))
                             }
-                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5 text-xs"
                           >
                             {PROFILE_FONT_OPTIONS.map((opt) => (
                               <option key={opt.id} value={opt.id}>
@@ -917,13 +917,13 @@ export function SettingsModal() {
                         </label>
 
                         <label className="text-xs space-y-1">
-                          <span className="text-[var(--vox-text-secondary)]">Border Style</span>
+                          <span className="text-[var(--vekko-text-secondary)]">Border Style</span>
                           <select
                             value={profileStyle.border_style ?? "default"}
                             onChange={(e) =>
                               setProfileStyle((prev) => ({ ...prev, border_style: e.target.value }))
                             }
-                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5 text-xs"
                           >
                             {PROFILE_BORDER_OPTIONS.map((opt) => (
                               <option key={opt.id} value={opt.id}>
@@ -934,13 +934,13 @@ export function SettingsModal() {
                         </label>
 
                         <label className="text-xs space-y-1">
-                          <span className="text-[var(--vox-text-secondary)]">Card Overlay</span>
+                          <span className="text-[var(--vekko-text-secondary)]">Card Overlay</span>
                           <select
                             value={profileStyle.overlay ?? "none"}
                             onChange={(e) =>
                               setProfileStyle((prev) => ({ ...prev, overlay: e.target.value }))
                             }
-                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5 text-xs"
                           >
                             {PROFILE_OVERLAY_OPTIONS.map((opt) => (
                               <option key={opt.id} value={opt.id}>
@@ -951,7 +951,7 @@ export function SettingsModal() {
                         </label>
 
                         <label className="text-xs space-y-1">
-                          <span className="text-[var(--vox-text-secondary)]">
+                          <span className="text-[var(--vekko-text-secondary)]">
                             Profile Animation
                           </span>
                           <select
@@ -959,7 +959,7 @@ export function SettingsModal() {
                             onChange={(e) =>
                               setProfileStyle((prev) => ({ ...prev, animation: e.target.value }))
                             }
-                            className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5 text-xs"
                           >
                             {PROFILE_ANIMATION_OPTIONS.map((opt) => (
                               <option key={opt.id} value={opt.id}>
@@ -971,7 +971,7 @@ export function SettingsModal() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] text-[var(--vox-text-secondary)]">
+                        <span className="text-[11px] text-[var(--vekko-text-secondary)]">
                           Border Accent:
                         </span>
                         {PROFILE_COLOR_SWATCHES.map((swatch) => (
@@ -998,14 +998,14 @@ export function SettingsModal() {
                           onChange={(e) =>
                             setProfileStyle((prev) => ({ ...prev, border_color: e.target.value }))
                           }
-                          className="h-6 w-8 cursor-pointer rounded border border-[var(--vox-border-subtle)] bg-transparent p-0.5"
+                          className="h-6 w-8 cursor-pointer rounded border border-[var(--vekko-border-subtle)] bg-transparent p-0.5"
                         />
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
                       {profileStatusMsg ? (
-                        <p className="text-xs text-[var(--vox-accent)]">{profileStatusMsg}</p>
+                        <p className="text-xs text-[var(--vekko-accent)]">{profileStatusMsg}</p>
                       ) : (
                         <span />
                       )}
@@ -1030,9 +1030,9 @@ export function SettingsModal() {
                     </div>
                   </div>
 
-                  <div className="space-y-2 border-t border-[var(--vox-border-subtle)] pt-3">
+                  <div className="space-y-2 border-t border-[var(--vekko-border-subtle)] pt-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-medium text-[var(--vox-text-muted)]">
+                      <h4 className="text-xs font-medium text-[var(--vekko-text-muted)]">
                         Active Sessions ({sessions.length})
                       </h4>
                       <div className="flex gap-2">
@@ -1059,12 +1059,12 @@ export function SettingsModal() {
                       {sessions.map((s) => (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 text-xs"
                         >
                           <div>
                             <span className="font-medium">{s.device_name}</span>
                             {s.is_current && (
-                              <span className="ml-2 text-[10px] text-[var(--vox-accent)]">
+                              <span className="ml-2 text-[10px] text-[var(--vekko-accent)]">
                                 Current
                               </span>
                             )}
@@ -1086,17 +1086,17 @@ export function SettingsModal() {
               ) : (
                 <>
                   <h3 className="text-sm font-semibold">Profile Preview (Offline)</h3>
-                  <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5 text-xs space-y-1.5">
+                  <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5 text-xs space-y-1.5">
                     <p>
-                      <span className="text-[var(--vox-text-muted)]">Display Name:</span>{" "}
+                      <span className="text-[var(--vekko-text-muted)]">Display Name:</span>{" "}
                       <strong>{currentUser.displayName}</strong>
                     </p>
                     <p>
-                      <span className="text-[var(--vox-text-muted)]">Username:</span> @
+                      <span className="text-[var(--vekko-text-muted)]">Username:</span> @
                       {currentUser.username}
                     </p>
                     <p>
-                      <span className="text-[var(--vox-text-muted)]">Status:</span>{" "}
+                      <span className="text-[var(--vekko-text-muted)]">Status:</span>{" "}
                       {currentUser.status}
                     </p>
                   </div>
@@ -1108,7 +1108,7 @@ export function SettingsModal() {
                       void reopenWizard();
                     }}
                   >
-                    Connect to a Vox Server / Run Setup Wizard
+                    Connect to a Vekko Server / Run Setup Wizard
                   </Button>
                 </>
               )}
@@ -1118,11 +1118,11 @@ export function SettingsModal() {
           {settingsTab === "voice" && (
             <div className="space-y-4">
               {isTauriRuntime() && (
-                <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+                <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5">
                   <h3 className="text-sm font-semibold">Audio Devices & Mic Test (Native Rust)</h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-xs space-y-1">
-                      <span className="text-[var(--vox-text-secondary)]">Input Device</span>
+                      <span className="text-[var(--vekko-text-secondary)]">Input Device</span>
                       <select
                         value={voiceSettings.input_device ?? ""}
                         onChange={(e) =>
@@ -1131,7 +1131,7 @@ export function SettingsModal() {
                             input_device: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
+                        className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1.5 text-xs"
                       >
                         <option value="">System Default</option>
                         {devices.inputs.map((d) => (
@@ -1142,7 +1142,7 @@ export function SettingsModal() {
                       </select>
                     </label>
                     <label className="block text-xs space-y-1">
-                      <span className="text-[var(--vox-text-secondary)]">Output Device</span>
+                      <span className="text-[var(--vekko-text-secondary)]">Output Device</span>
                       <select
                         value={voiceSettings.output_device ?? ""}
                         onChange={(e) =>
@@ -1151,7 +1151,7 @@ export function SettingsModal() {
                             output_device: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
+                        className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1.5 text-xs"
                       >
                         <option value="">System Default</option>
                         {devices.outputs.map((d) => (
@@ -1199,7 +1199,7 @@ export function SettingsModal() {
 
                   {voiceSettings.input_mode === "vad" ? (
                     <label className="block text-xs space-y-1">
-                      <span className="text-[var(--vox-text-secondary)]">
+                      <span className="text-[var(--vekko-text-secondary)]">
                         VAD Threshold: {voiceSettings.vad_threshold_db.toFixed(0)} dB
                       </span>
                       <input
@@ -1235,16 +1235,16 @@ export function SettingsModal() {
                   )}
 
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-[var(--vox-text-muted)]">
+                    <div className="flex justify-between text-[11px] text-[var(--vekko-text-muted)]">
                       <span>Input Level</span>
                       <span>
                         {audioLevel.level_db.toFixed(1)} dB{" "}
                         {audioLevel.speaking ? "(Transmitting)" : ""}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--vox-bg-canvas)]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--vekko-bg-canvas)]">
                       <div
-                        className="h-full bg-[var(--vox-accent)] transition-[width]"
+                        className="h-full bg-[var(--vekko-accent)] transition-[width]"
                         style={{
                           width: `${Math.max(0, Math.min(100, ((audioLevel.level_db + 90) / 90) * 100))}%`,
                         }}
@@ -1255,7 +1255,7 @@ export function SettingsModal() {
                   <div className="flex items-center justify-between pt-1">
                     <div>
                       <span className="text-xs font-medium">AI Noise Suppression (RNNoise)</span>
-                      <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                      <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                         Uses RNNoise for the native mic test and WebRTC noise suppression for calls.
                       </p>
                     </div>
@@ -1285,8 +1285,8 @@ export function SettingsModal() {
 
               <div>
                 <h3 className="text-sm font-semibold">Media Routing Preference</h3>
-                <p className="text-xs text-[var(--vox-text-secondary)]">
-                  Controls call-level routing: Automatic (P2P ≤3, auto-upgrade to Vox str0m SFU at
+                <p className="text-xs text-[var(--vekko-text-secondary)]">
+                  Controls call-level routing: Automatic (P2P ≤3, auto-upgrade to Vekko str0m SFU at
                   4+ or on 3-party screen share), Prefer P2P, or Prefer SFU (hides IP).
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -1322,14 +1322,14 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3">
+              <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs font-semibold flex items-center gap-1.5">
-                      <Camera className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+                      <Camera className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
                       Camera & Screen Sharing
                     </h4>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                    <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                       Configure video resolution, simulcast, and system audio capture.
                     </p>
                   </div>
@@ -1345,7 +1345,7 @@ export function SettingsModal() {
                 {cameraPreviewError && <p className="text-xs text-red-400">{cameraPreviewError}</p>}
 
                 {cameraPreviewActive && (
-                  <div className="overflow-hidden rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-black aspect-video max-h-48">
+                  <div className="overflow-hidden rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-black aspect-video max-h-48">
                     <video
                       ref={cameraPreviewRef}
                       autoPlay
@@ -1358,7 +1358,7 @@ export function SettingsModal() {
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="text-xs space-y-1">
-                    <span className="text-[var(--vox-text-secondary)]">Camera Device</span>
+                    <span className="text-[var(--vekko-text-secondary)]">Camera Device</span>
                     <select
                       value={voiceSettings.camera_device ?? ""}
                       onChange={(e) =>
@@ -1367,7 +1367,7 @@ export function SettingsModal() {
                           camera_device: e.target.value || null,
                         })
                       }
-                      className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
+                      className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1.5 text-xs"
                     >
                       <option value="">System Default</option>
                       {cameraDevices.map((d, idx) => (
@@ -1379,7 +1379,7 @@ export function SettingsModal() {
                   </label>
 
                   <label className="text-xs space-y-1">
-                    <span className="text-[var(--vox-text-secondary)]">Camera Resolution</span>
+                    <span className="text-[var(--vekko-text-secondary)]">Camera Resolution</span>
                     <select
                       value={voiceSettings.camera_resolution}
                       onChange={(e) =>
@@ -1388,7 +1388,7 @@ export function SettingsModal() {
                           camera_resolution: e.target.value,
                         })
                       }
-                      className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
+                      className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1.5 text-xs"
                     >
                       <option value="480p30">480p · 30 fps</option>
                       <option value="720p30">720p · 30 fps</option>
@@ -1397,7 +1397,7 @@ export function SettingsModal() {
                   </label>
 
                   <label className="text-xs space-y-1">
-                    <span className="text-[var(--vox-text-secondary)]">Screen Resolution</span>
+                    <span className="text-[var(--vekko-text-secondary)]">Screen Resolution</span>
                     <select
                       value={voiceSettings.screen_resolution}
                       onChange={(e) =>
@@ -1406,7 +1406,7 @@ export function SettingsModal() {
                           screen_resolution: e.target.value,
                         })
                       }
-                      className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1.5 text-xs"
+                      className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1.5 text-xs"
                     >
                       <option value="audio_only">Audio Only</option>
                       <option value="360p15">360p · 15 fps</option>
@@ -1445,12 +1445,12 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-[var(--vox-border-subtle)]">
+              <div className="space-y-3 pt-2 border-t border-[var(--vekko-border-subtle)]">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium">Default speaker test</span>
                   <button
                     type="button"
-                    className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] px-3 py-1.5 text-xs hover:bg-[var(--vox-bg-elevated)]"
+                    className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] px-3 py-1.5 text-xs hover:bg-[var(--vekko-bg-elevated)]"
                     onClick={playNotificationSound}
                   >
                     Play test sound
@@ -1476,7 +1476,7 @@ export function SettingsModal() {
                     />
                   </div>
                 )}
-                <div className="text-xs text-[var(--vox-text-secondary)]">
+                <div className="text-xs text-[var(--vekko-text-secondary)]">
                   Microphone changes apply the next time you connect. If your selected input is
                   unavailable, WebRTC may use the system default.
                 </div>
@@ -1491,7 +1491,7 @@ export function SettingsModal() {
                   <h3 className="text-sm font-semibold">
                     Notification Preferences {authUser ? "" : "(Preview)"}
                   </h3>
-                  <p className="text-xs text-[var(--vox-text-secondary)]">
+                  <p className="text-xs text-[var(--vekko-text-secondary)]">
                     Configure native OS desktop notifications, sounds, and mute rules. Do Not
                     Disturb automatically suppresses popups and sounds.
                   </p>
@@ -1560,7 +1560,7 @@ export function SettingsModal() {
               {authUser &&
                 (notifPrefs.muted_community_ids.length > 0 ||
                   notifPrefs.muted_channel_ids.length > 0) && (
-                  <div className="space-y-2 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3">
+                  <div className="space-y-2 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3">
                     <h4 className="text-xs font-semibold">Muted Communities & Channels</h4>
                     <div className="flex flex-wrap gap-2">
                       {notifPrefs.muted_community_ids.map((cid) => (
@@ -1594,7 +1594,7 @@ export function SettingsModal() {
               {desktopError && (
                 <div
                   role="alert"
-                  className="rounded-[var(--vox-radius-md)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-3 text-xs text-[var(--vox-danger)]"
+                  className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-3 text-xs text-[var(--vekko-danger)]"
                 >
                   {desktopError}
                 </div>
@@ -1602,19 +1602,19 @@ export function SettingsModal() {
               {desktopNotice && (
                 <div
                   role="status"
-                  className="rounded-[var(--vox-radius-md)] border border-[var(--vox-accent)]/40 bg-[var(--vox-accent-subtle)] p-3 text-xs text-[var(--vox-accent)]"
+                  className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-accent)]"
                 >
                   {desktopNotice}
                 </div>
               )}
 
-              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+              <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5">
                 <h3 className="text-sm font-semibold">Window and startup</h3>
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-medium">Minimize to system tray on close</p>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Closing the window keeps Vox running in the tray
+                    <p className="text-[11px] text-[var(--vekko-text-secondary)]">
+                      Closing the window keeps Vekko running in the tray
                     </p>
                   </div>
                   <Switch
@@ -1627,13 +1627,13 @@ export function SettingsModal() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium">Launch Vox on startup</p>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Start Vox automatically when you sign in to your computer
+                    <p className="text-xs font-medium">Launch Vekko on startup</p>
+                    <p className="text-[11px] text-[var(--vekko-text-secondary)]">
+                      Start Vekko automatically when you sign in to your computer
                     </p>
                   </div>
                   <Switch
-                    aria-label="Launch Vox on startup"
+                    aria-label="Launch Vekko on startup"
                     checked={desktopSettings.launch_on_boot}
                     onCheckedChange={(v) =>
                       void saveDesktopSettings({ ...desktopSettings, launch_on_boot: v })
@@ -1643,16 +1643,16 @@ export function SettingsModal() {
                 {isTauriRuntime() && (
                   <div className="flex justify-end pt-1">
                     <Button size="sm" variant="danger" onClick={() => void desktopQuit()}>
-                      Quit Vox
+                      Quit Vekko
                     </Button>
                   </div>
                 )}
               </div>
 
-              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+              <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5">
                 <div>
                   <h3 className="text-sm font-semibold">Global hotkeys</h3>
-                  <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                  <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                     Examples: <kbd className="font-mono">CommandOrControl+Shift+M</kbd>,{" "}
                     <kbd className="font-mono">F9</kbd>, <kbd className="font-mono">Alt+D</kbd>
                   </p>
@@ -1705,12 +1705,12 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5">
+              <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold">App updates</h3>
-                    <p className="text-[11px] text-[var(--vox-text-secondary)]">
-                      Verifies SHA-256 checksums, applies the update in place, and restarts Vox
+                    <p className="text-[11px] text-[var(--vekko-text-secondary)]">
+                      Verifies SHA-256 checksums, applies the update in place, and restarts Vekko
                     </p>
                   </div>
                   <Button
@@ -1725,7 +1725,7 @@ export function SettingsModal() {
                 </div>
 
                 {updateResult && (
-                  <div className="space-y-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-3 text-xs">
+                  <div className="space-y-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] p-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">
                         {updateResult.update_available
@@ -1736,13 +1736,13 @@ export function SettingsModal() {
                         href={updateResult.release_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[var(--vox-accent)] hover:underline"
+                        className="text-[var(--vekko-accent)] hover:underline"
                       >
                         Release notes
                       </a>
                     </div>
                     {updateResult.update_available && updateResult.release_notes && (
-                      <p className="line-clamp-4 whitespace-pre-wrap text-[11px] text-[var(--vox-text-secondary)]">
+                      <p className="line-clamp-4 whitespace-pre-wrap text-[11px] text-[var(--vekko-text-secondary)]">
                         {updateResult.release_notes}
                       </p>
                     )}
@@ -1761,12 +1761,12 @@ export function SettingsModal() {
                           </Button>
                           {updateProgress && (
                             <div className="space-y-1">
-                              <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                              <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                                 {updateProgress.detail}
                               </p>
-                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--vox-bg-elevated)]">
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--vekko-bg-elevated)]">
                                 <div
-                                  className="h-full rounded-full bg-[var(--vox-accent)] transition-[width] duration-150"
+                                  className="h-full rounded-full bg-[var(--vekko-accent)] transition-[width] duration-150"
                                   style={{
                                     width: `${Math.max(5, Math.min(100, updateProgress.percent))}%`,
                                   }}
@@ -1787,7 +1787,7 @@ export function SettingsModal() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold">Server Admin Dashboard</h3>
-                  <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                  <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                     Instance metrics, communities, audit events, and SMTP verification
                   </p>
                 </div>
@@ -1813,7 +1813,7 @@ export function SettingsModal() {
               </div>
 
               {adminError && (
-                <p className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-2 text-xs text-[var(--vox-danger)]">
+                <p className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-2 text-xs text-[var(--vekko-danger)]">
                   {adminError}
                 </p>
               )}
@@ -1832,15 +1832,15 @@ export function SettingsModal() {
                     ].map((stat) => (
                       <div
                         key={stat.label}
-                        className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5"
+                        className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-2.5"
                       >
-                        <p className="text-[11px] text-[var(--vox-text-muted)]">{stat.label}</p>
+                        <p className="text-[11px] text-[var(--vekko-text-muted)]">{stat.label}</p>
                         <p className="mt-0.5 font-semibold">{stat.value}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-2">
+                  <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3 space-y-2">
                     <p className="text-xs font-semibold">
                       Communities ({adminOverview.communities.length}) · Server v
                       {adminOverview.server_version}
@@ -1849,15 +1849,15 @@ export function SettingsModal() {
                       {adminOverview.communities.map((c) => (
                         <div
                           key={c.id}
-                          className="flex items-center justify-between rounded bg-[var(--vox-bg-canvas)] px-2.5 py-1.5"
+                          className="flex items-center justify-between rounded bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5"
                         >
                           <span className="font-medium truncate">
                             {c.name}{" "}
-                            <span className="text-[11px] text-[var(--vox-text-muted)]">
+                            <span className="text-[11px] text-[var(--vekko-text-muted)]">
                               by @{c.owner_username}
                             </span>
                           </span>
-                          <span className="text-[11px] text-[var(--vox-text-secondary)]">
+                          <span className="text-[11px] text-[var(--vekko-text-secondary)]">
                             {c.member_count} members · {c.channel_count} ch
                           </span>
                         </div>
@@ -1867,7 +1867,7 @@ export function SettingsModal() {
                 </>
               )}
 
-              <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-2">
+              <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3 space-y-2">
                 <p className="text-xs font-semibold">Test SMTP Delivery</p>
                 <form
                   onSubmit={(e) => {
@@ -1897,18 +1897,18 @@ export function SettingsModal() {
               </div>
 
               {adminAuditLogs.length > 0 && (
-                <div className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-1.5">
+                <div className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3 space-y-1.5">
                   <p className="text-xs font-semibold">Recent Instance Audit Log</p>
                   <div className="max-h-32 overflow-y-auto space-y-1 text-[11px]">
                     {adminAuditLogs.map((log) => (
                       <div
                         key={log.id}
-                        className="flex items-center justify-between rounded bg-[var(--vox-bg-canvas)] px-2 py-1"
+                        className="flex items-center justify-between rounded bg-[var(--vekko-bg-canvas)] px-2 py-1"
                       >
                         <span>
                           {log.actor_name} · <span className="font-mono">{log.action}</span>
                         </span>
-                        <span className="text-[var(--vox-text-muted)]">
+                        <span className="text-[var(--vekko-text-muted)]">
                           {new Date(log.created_at).toLocaleString()}
                         </span>
                       </div>
@@ -1923,7 +1923,7 @@ export function SettingsModal() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-[var(--vox-accent)]" />
+                  <Shield className="h-4 w-4 text-[var(--vekko-accent)]" />
                   <h3 className="text-sm font-semibold">Rust Core IPC Diagnostics</h3>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => void verifyCoreIpc()}>
@@ -1933,7 +1933,7 @@ export function SettingsModal() {
               </div>
 
               {ipcState.status === "loading" && (
-                <p className="text-xs text-[var(--vox-text-secondary)]">
+                <p className="text-xs text-[var(--vekko-text-secondary)]">
                   Querying Tauri Rust core runtime...
                 </p>
               )}
@@ -1941,40 +1941,40 @@ export function SettingsModal() {
               {ipcState.status === "error" && (
                 <div
                   role="alert"
-                  className="rounded-[var(--vox-radius-md)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-3 text-xs text-[var(--vox-danger)]"
+                  className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-3 text-xs text-[var(--vekko-danger)]"
                 >
                   {ipcState.message}
                 </div>
               )}
 
               {ipcState.status === "ready" && (
-                <dl className="grid grid-cols-2 gap-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3.5 text-xs">
+                <dl className="grid grid-cols-2 gap-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3.5 text-xs">
                   <div>
-                    <dt className="text-[var(--vox-text-muted)]">Core Ping</dt>
-                    <dd className="font-mono text-[var(--vox-success)] flex items-center gap-1 mt-0.5">
+                    <dt className="text-[var(--vekko-text-muted)]">Core Ping</dt>
+                    <dd className="font-mono text-[var(--vekko-success)] flex items-center gap-1 mt-0.5">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{ipcState.ping}</span>
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--vox-text-muted)]">Version / Protocol</dt>
+                    <dt className="text-[var(--vekko-text-muted)]">Version / Protocol</dt>
                     <dd className="font-mono mt-0.5">
                       v{ipcState.info.app_version} (v{ipcState.info.protocol_version})
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--vox-text-muted)]">Platform Target</dt>
+                    <dt className="text-[var(--vekko-text-muted)]">Platform Target</dt>
                     <dd className="font-mono mt-0.5">
                       {ipcState.info.os} / {ipcState.info.arch}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--vox-text-muted)]">Media Engine</dt>
+                    <dt className="text-[var(--vekko-text-muted)]">Media Engine</dt>
                     <dd className="mt-0.5">{ipcState.info.media_engine_target}</dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-[var(--vox-text-muted)]">Log Directory</dt>
-                    <dd className="font-mono text-[11px] break-all text-[var(--vox-text-secondary)] mt-0.5">
+                    <dt className="text-[var(--vekko-text-muted)]">Log Directory</dt>
+                    <dd className="font-mono text-[11px] break-all text-[var(--vekko-text-secondary)] mt-0.5">
                       {ipcState.info.log_directory}
                     </dd>
                   </div>

@@ -1,32 +1,35 @@
-> **Experimental 0.4.5-experimental.1** · Pair both experimental branches. Group calls require the embedded str0m server. See the [reliability review and setup guide](docs/development/experimental-reliability.md). Release links below refer to stable builds.
-
 <div align="center">
-  <img src="docs/assets/vox-logo.svg" alt="Vox Logo" width="104" height="104" />
-  <h1>Vox</h1>
+  <img src="docs/assets/vekko-logo.svg" alt="Vekko Chat Logo" width="104" height="104" />
+  <h1>Vekko Chat</h1>
   <p>Private, self-hosted voice, video, and text chat.</p>
   <p>
-    <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-494cd1?style=for-the-badge" alt="Website" /></a>
-    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/Release-v0.4.4-0f172a?style=for-the-badge&logo=github" alt="Release v0.4.4" /></a>
-    <a href="https://github.com/JustyPixels/Vox-Server"><img src="https://img.shields.io/badge/Server_Repo-Vox--Server-1e293b?style=for-the-badge&logo=docker" alt="Vox Server" /></a>
+    <a href="https://justypixels.github.io/Vekko-Chat/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVekko--Chat-494cd1?style=for-the-badge" alt="Website" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1"><img src="https://img.shields.io/badge/Release-v0.4.6--experimental.1-0f172a?style=for-the-badge&logo=github" alt="Release v0.4.6-experimental.1" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Server"><img src="https://img.shields.io/badge/Server_Repo-Vekko--Server-1e293b?style=for-the-badge&logo=docker" alt="Vekko Server" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
   <p>
-    <a href="https://justypixels.github.io/Vox/">Website</a> ·
-    <a href="https://github.com/JustyPixels/Vox/releases/tag/v0.4.4">Download Windows (Setup / Portable)</a> ·
-    <a href="https://github.com/JustyPixels/Vox-Server">Self-Host Server</a> ·
+    <a href="https://justypixels.github.io/Vekko-Chat/">Website</a> ·
+    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1">Download Windows (Setup / Portable)</a> ·
+    <a href="https://github.com/JustyPixels/Vekko-Server">Self-Host Server</a> ·
     <a href="docs/user-guide.md">User Guide</a> ·
     <a href="https://ko-fi.com/justypixels">Support</a>
   </p>
 </div>
 
-Vox combines community channels, direct messages, and low-latency calls in a Rust + Tauri v2 + React 19 desktop client backed by a self-hostable Axum + PostgreSQL 17 + str0m + Coturn server. There is no telemetry and no central directory.
+## The Rebranding update
+
+[Download 0.4.6-experimental.1](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1) for Windows x64 or use the matching server source bundle. This experimental build uses the embedded str0m SFU. Install experimental builds manually. The app appears as **Vekko Chat** in Windows and **Vekko** inside the client. Existing profile IDs, server configuration keys and storage paths remain compatible. Close the previous client before installing and refresh pinned shortcuts.
+
+
+Vekko Chat combines community channels, direct messages, and low-latency calls in a Rust + Tauri v2 + React 19 desktop client backed by a self-hostable Axum + PostgreSQL 17 + str0m + Coturn server. There is no telemetry and no central directory.
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <h3>Hybrid voice and video routing</h3>
-      <p>1:1 and 2-3 person calls run peer-to-peer through browser WebRTC. Calls with 4 or more participants, community voice channels, 3-party screen sharing, and <code>Prefer SFU</code> route through the embedded Vox str0m SFU.</p>
+      <p>1:1 and 2-3 person calls run peer-to-peer through browser WebRTC. Calls with 4 or more participants, community voice channels, 3-party screen sharing, and <code>Prefer SFU</code> route through the embedded Vekko Chat str0m SFU.</p>
     </td>
     <td width="50%" valign="top">
       <h3>Privacy and security</h3>
@@ -49,20 +52,20 @@ Vox combines community channels, direct messages, and low-latency calls in a Rus
 
 | Repository | Purpose | Link |
 | :--- | :--- | :--- |
-| `JustyPixels/Vox` | Desktop client (`vox-desktop`), shared `vox-protocol`, GitHub Pages website (`site/`), Windows releases | [github.com/JustyPixels/Vox](https://github.com/JustyPixels/Vox) |
-| `JustyPixels/Vox-Server` | Self-hosted server (`vox-server`), PostgreSQL 17 migrations, Docker Compose stack, admin and backup guides | [github.com/JustyPixels/Vox-Server](https://github.com/JustyPixels/Vox-Server) |
+| `JustyPixels/Vekko-Chat` | Desktop client (`vekko-chat`), shared `vox-protocol`, GitHub Pages website (`site/`), Windows releases | [github.com/JustyPixels/Vekko-Chat](https://github.com/JustyPixels/Vekko-Chat) |
+| `JustyPixels/Vekko-Server` | Self-hosted server (`vekko-server`), PostgreSQL 17 migrations, Docker Compose stack, admin and backup guides | [github.com/JustyPixels/Vekko-Server](https://github.com/JustyPixels/Vekko-Server) |
 
-## Download v0.4.4 (Windows x64)
+## Download v0.4.6-experimental.1 (Windows x64)
 
-Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vox/releases/tag/v0.4.4):
+Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1):
 
-- Installer: `Vox_0.4.4_x64-setup.exe`
-- Portable: `Vox_0.4.4_x64-portable.zip`
+- Installer: `Vekko-Chat_0.4.6-experimental.1_x64-setup.exe`
+- Portable: `Vekko-Chat_0.4.6-experimental.1_x64-portable.zip`
 - Checksums: `SHA256SUMS.txt`
 
 ```powershell
 # Verify SHA-256 before running
-Get-FileHash .\Vox_0.4.4_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Vekko-Chat_0.4.6-experimental.1_x64-setup.exe -Algorithm SHA256
 ```
 
 ## Documentation and guides
@@ -73,9 +76,11 @@ Get-FileHash .\Vox_0.4.4_x64-setup.exe -Algorithm SHA256
 - Community: [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [MIT License](LICENSE)
 
 <div align="center">
-  <h3>Support Vox development</h3>
-  <p>Vox is MIT-licensed and built without ads or telemetry.</p>
+  <h3>Support Vekko Chat development</h3>
+  <p>Vekko Chat is MIT-licensed and built without ads or telemetry.</p>
   <a href="https://ko-fi.com/justypixels">
     <img src="https://img.shields.io/badge/Buy_Me_a_Coffee_on-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" />
   </a>
 </div>
+
+[Custom website domain with GitHub Pages and Cloudflare](docs/deployment/website-domain.md)

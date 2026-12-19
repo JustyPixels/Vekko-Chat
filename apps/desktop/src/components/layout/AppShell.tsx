@@ -431,7 +431,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[var(--vox-bg-canvas)] text-[var(--vox-text-primary)]">
+    <div className="flex h-full w-full overflow-hidden bg-[var(--vekko-bg-canvas)] text-[var(--vekko-text-primary)]">
       <ServerRail />
       <Sidebar />
       <div
@@ -440,7 +440,7 @@ export function AppShell() {
         aria-label="Resize channel sidebar"
         onMouseDown={startSidebarResize}
         onDoubleClick={() => setSidebarWidth(240)}
-        className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vox-accent)]/60 transition-colors"
+        className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vekko-accent)]/60 transition-colors"
       />
 
       <div className="flex flex-1 flex-col min-w-0">
@@ -454,7 +454,7 @@ export function AppShell() {
               aria-label="Resize member list"
               onMouseDown={startMemberResize}
               onDoubleClick={() => setMemberListWidth(240)}
-              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vox-accent)]/60 transition-colors"
+              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vekko-accent)]/60 transition-colors"
             />
           )}
           <MemberList />

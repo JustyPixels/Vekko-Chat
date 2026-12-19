@@ -48,10 +48,10 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
   };
 
   return (
-    <aside className="flex w-80 lg:w-96 shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)]">
-      <div className="flex h-12 items-center justify-between border-b border-[var(--vox-border-subtle)] px-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--vox-text-primary)]">
-          <MessageSquare className="h-4 w-4 text-[var(--vox-accent)]" />
+    <aside className="flex w-80 lg:w-96 shrink-0 flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)]">
+      <div className="flex h-12 items-center justify-between border-b border-[var(--vekko-border-subtle)] px-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--vekko-text-primary)]">
+          <MessageSquare className="h-4 w-4 text-[var(--vekko-accent)]" />
           <span>Thread</span>
         </div>
         <Button size="sm" variant="icon" aria-label="Close thread" onClick={closeThread}>
@@ -61,11 +61,13 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
 
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-2">
         {threadLoading && !root ? (
-          <p className="py-6 text-center text-xs text-[var(--vox-text-muted)]">Loading thread...</p>
+          <p className="py-6 text-center text-xs text-[var(--vekko-text-muted)]">
+            Loading thread...
+          </p>
         ) : (
           <>
             {root && (
-              <div className="border-b border-[var(--vox-border-subtle)] pb-2">
+              <div className="border-b border-[var(--vekko-border-subtle)] pb-2">
                 <MessageCard
                   id={root.id}
                   communityId={root.community_id}
@@ -92,7 +94,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
             )}
 
             {replies.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[var(--vox-text-muted)]">
+              <p className="py-4 text-center text-xs text-[var(--vekko-text-muted)]">
                 No replies yet. Start the thread below.
               </p>
             ) : (
@@ -130,7 +132,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
         )}
       </div>
 
-      <div className="relative border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-2.5">
+      <div className="relative border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] p-2.5">
         {pickerOpen && (
           <div className="absolute bottom-14 right-2 z-40">
             <EmojiGifPicker
@@ -145,7 +147,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
             />
           </div>
         )}
-        <div className="flex items-end gap-1.5 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1.5">
+        <div className="flex items-end gap-1.5 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1.5">
           <textarea
             rows={1}
             value={draft}
@@ -157,7 +159,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
               }
             }}
             placeholder="Reply in thread..."
-            className="max-h-28 flex-1 resize-none bg-transparent text-xs text-[var(--vox-text-primary)] outline-none placeholder:text-[var(--vox-text-muted)]"
+            className="max-h-28 flex-1 resize-none bg-transparent text-xs text-[var(--vekko-text-primary)] outline-none placeholder:text-[var(--vekko-text-muted)]"
           />
           <Button
             type="button"

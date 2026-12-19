@@ -45,7 +45,7 @@ mod win_border {
 
     // Outward/inward padding around the visible frame edge for soft glow & yellow-border coverage.
     const PAD: i32 = 3;
-    // Vox accent indigo (#6366F1 -> R=99, G=102, B=241)
+    // Vekko accent indigo (#6366F1 -> R=99, G=102, B=241)
     const VOX_R: f32 = 99.0;
     const VOX_G: f32 = 102.0;
     const VOX_B: f32 = 241.0;
@@ -240,11 +240,11 @@ mod win_border {
 
     pub fn spawn_capture_border_impl(target: WgcTarget, stop: Arc<AtomicBool>) {
         let _ = std::thread::Builder::new()
-            .name(String::from("vox-capture-border"))
+            .name(String::from("vekko-capture-border"))
             .spawn(move || {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     let hinstance = unsafe { GetModuleHandleW(None) }.unwrap_or_default();
-                    let class_name = w!("VoxCaptureBorderOverlay");
+                    let class_name = w!("VekkoCaptureBorderOverlay");
                     let wc = WNDCLASSW {
                         lpfnWndProc: Some(border_wnd_proc),
                         hInstance: hinstance.into(),

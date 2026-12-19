@@ -1,4 +1,4 @@
-name: Deploy Vox Website to GitHub Pages
+name: Deploy Vekko Website to GitHub Pages
 
 on:
   push:

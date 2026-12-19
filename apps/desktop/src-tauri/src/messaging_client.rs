@@ -326,7 +326,7 @@ impl AuthHttpClient {
             .json(prefs)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
 
         let status = resp.status();
         let body = resp
@@ -371,7 +371,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         let status = resp.status();
         let body = resp
             .bytes()
@@ -472,7 +472,7 @@ impl AuthHttpClient {
             .bearer_auth(access_token)
             .send()
             .await
-            .map_err(|e| format!("Could not reach Vox server: {e}"))?;
+            .map_err(|e| format!("Could not reach Vekko server: {e}"))?;
         let status = resp.status();
         let body = resp
             .bytes()

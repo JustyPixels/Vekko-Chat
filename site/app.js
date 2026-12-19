@@ -9,12 +9,12 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.4.4 · Signed Checksums",
+    badge: "v0.4.5 · SHA-256 checksums",
     messages: [
       {
-        author: "Vox Bot",
+        author: "Vekko Chat Bot",
         time: "22:00",
-        text: "Vox v0.4.4 adds seamless session token renewal, clickable Windows notifications, synced server/voice avatars, and fullscreen video fixes.",
+        text: "The Rebranding update brings Vekko Chat to Windows. Your profile and server settings stay in place.",
       },
       { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
     ],
@@ -39,7 +39,7 @@ const ROUTING_SCENARIOS = {
   screenshare: {
     mid: "LiveKit SFU<br /><span>Auto-Upgraded Session</span>",
     title: "3-party screen share upgrade",
-    desc: "When a 3-participant P2P call starts screen sharing, Vox Server issues scoped LiveKit room tokens so every peer transitions to adaptive simulcast video.",
+    desc: "When a 3-participant P2P call starts screen sharing, Vekko Server issues scoped LiveKit room tokens so every peer transitions to adaptive simulcast video.",
     tags: ["CallUpgradeToSfu Gateway Event", "1080p60 + System Audio", "Adaptive Simulcast"],
   },
   sfu: {
@@ -51,17 +51,17 @@ const ROUTING_SCENARIOS = {
 };
 
 const TERMINAL_SNIPPETS = {
-  linux: `git clone https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server/infrastructure/docker
+  linux: `git clone https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server/infrastructure/docker
 chmod +x setup.sh && ./setup.sh
 # Interactive modes: 1) 80/443  2) Custom Port+DNS-01  3) Cloudflare Tunnel  4) Tailscale  5) Local+Mailpit`,
-  winps: `git clone https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server\\infrastructure\\docker
+  winps: `git clone https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server\\infrastructure\\docker
 .\\setup.ps1
 # Or non-interactive local test with Mailpit inbox:
 .\\setup.ps1 -Mode 5`,
-  wincmd: `git clone https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server\\infrastructure\\docker
+  wincmd: `git clone https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server\\infrastructure\\docker
 setup.cmd`,
   ports: `# Open on your VPS / router firewall (varies by chosen mode)
 80, 443/tcp        # Mode 1: Caddy ACME TLS + HTTPS API + WSS (/ws/v1 & /livekit)
@@ -70,8 +70,8 @@ setup.cmd`,
 7881/tcp, 7882/udp # LiveKit WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vox_0.4.4_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vox_0.4.4_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vekko-Chat_0.4.5_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vekko-Chat_0.4.5_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
@@ -197,446 +197,37 @@ if (copyBtn) {
 
 renderTerminal("linux");
 
-/* Precision Vertical Scroll Ruler + Dynamic Section Reveals */
+/* Section navigation and reading progress */
 (() => {
-  const ruler = document.getElementById("scroll-ruler");
-  const ticksEl = document.getElementById("ruler-ticks");
-  const sectionsEl = document.getElementById("ruler-sections");
-  const viewportEl = document.getElementById("ruler-viewport");
-  const pctEl = document.getElementById("ruler-pct");
-  const cursorEl = document.getElementById("ruler-cursor");
+  const links = [...document.querySelectorAll(".page-index a")];
+  const sections = links.map(link => document.querySelector(link.hash));
+  const meter = document.querySelector(".page-progress");
+  const percent = document.querySelector(".page-percent");
+  let scheduled = false;
 
-  const sectionAnchors = [
-    { id: "top", label: "VOX", isTop: true },
-    { id: "routing", label: "HYBRID VOICE", isTop: false },
-    { id: "self-host", label: "SELF-HOST", isTop: false },
-    { id: "security", label: "SECURITY", isTop: false },
-    { id: "download", label: "DOWNLOAD", isTop: false },
-  ];
-
-  const reducedMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const clamp01 = (v) => Math.min(1, Math.max(0, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-  if (ticksEl) {
-    for (let i = 0; i <= 100; i += 1) {
-      const topPct = `${i}%`;
-      const tick = document.createElement("div");
-      const isMajor = i % 5 === 0;
-      tick.className = `ruler-tick ${isMajor ? "major" : "minor"}`;
-      tick.style.top = topPct;
-      ticksEl.appendChild(tick);
-
-      if (isMajor && i < 100) {
-        const num = document.createElement("span");
-        num.className = "ruler-num";
-        num.style.top = topPct;
-        num.textContent = String(i);
-        ticksEl.appendChild(num);
-      }
-    }
+  function updateProgress() {
+    scheduled = false;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    const current = ratio >= .999 ? sections.length - 1 :
+      sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+    links.forEach((link, index) => {
+      if (index === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+    meter.style.transform = "scaleX(" + ratio + ")";
+    percent.textContent = Math.round(ratio * 100) + "%";
   }
 
-  const flightLayer = document.createElement("div");
-  flightLayer.id = "ruler-flight-layer";
-  flightLayer.className = "ruler-flight-layer";
-  flightLayer.setAttribute("aria-hidden", "true");
-  document.body.appendChild(flightLayer);
-
-  const sectionItems = [];
-  if (sectionsEl) {
-    for (const sec of sectionAnchors) {
-      const target = document.getElementById(sec.id);
-      if (!target) continue;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `ruler-sec-btn${sec.isTop ? " is-top" : ""}`;
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        target.scrollIntoView({ behavior: "smooth" });
-      });
-
-      if (sec.isTop) {
-        const wordEl = document.querySelector(`[data-ruler-word="${sec.id}"]`);
-        if (!wordEl) continue;
-        const text = wordEl.textContent?.trim() || sec.label;
-        const computed = window.getComputedStyle(wordEl);
-        wordEl.textContent = "";
-
-        const chars = [];
-        for (const ch of Array.from(text)) {
-          const srcSpan = document.createElement("span");
-          srcSpan.className = "rw-ch";
-          srcSpan.textContent = ch;
-          wordEl.appendChild(srcSpan);
-
-          const destSpan = document.createElement("span");
-          destSpan.className = "rb-ch";
-          destSpan.textContent = ch === " " ? " " : ch.toUpperCase();
-          btn.appendChild(destSpan);
-
-          const flySpan = document.createElement("span");
-          flySpan.className = "rf-ch";
-          flySpan.textContent = ch;
-          flySpan.style.fontFamily = computed.fontFamily;
-          flySpan.style.fontSize = computed.fontSize;
-          flySpan.style.fontWeight = computed.fontWeight;
-          flySpan.style.lineHeight = computed.lineHeight;
-          flySpan.style.color = computed.color;
-          flightLayer.appendChild(flySpan);
-
-          chars.push({
-            ch,
-            srcSpan,
-            destSpan,
-            flySpan,
-            homeCenterX: 0,
-            homeDocCenterY: 0,
-            destCenterX: 0,
-            destCenterY: 0,
-            destScale: 0.14,
-          });
-        }
-
-        sectionsEl.appendChild(btn);
-        sectionItems.push({
-          id: sec.id,
-          isTop: true,
-          btn,
-          target,
-          wordEl,
-          chars,
-          secDocTop: 0,
-          secDocBottom: 0,
-        });
-      } else {
-        const vertWrap = document.createElement("span");
-        vertWrap.className = "ruler-sec-v";
-        const horizWrap = document.createElement("span");
-        horizWrap.className = "ruler-sec-h";
-        btn.append(vertWrap, horizWrap);
-
-        const chars = [];
-        for (const ch of Array.from(sec.label)) {
-          const vSpan = document.createElement("span");
-          vSpan.className = "rb-vch";
-          vSpan.textContent = ch === " " ? "\u00A0" : ch;
-          vertWrap.appendChild(vSpan);
-
-          const hSpan = document.createElement("span");
-          hSpan.className = "rb-ch";
-          hSpan.textContent = ch === " " ? " " : ch;
-          horizWrap.appendChild(hSpan);
-
-          const flySpan = document.createElement("span");
-          flySpan.className = "rf-ch";
-          flySpan.textContent = ch;
-          flySpan.style.fontFamily = "var(--font-mono)";
-          flySpan.style.fontSize = "9px";
-          flySpan.style.fontWeight = "500";
-          flySpan.style.letterSpacing = "0.08em";
-          flySpan.style.color = "var(--accent-bright)";
-          flightLayer.appendChild(flySpan);
-
-          chars.push({
-            ch,
-            vSpan,
-            hSpan,
-            flySpan,
-            vertCenterX: 0,
-            vertCenterY: 0,
-            horizCenterX: 0,
-            horizCenterY: 0,
-          });
-        }
-
-        sectionsEl.appendChild(btn);
-        sectionItems.push({
-          id: sec.id,
-          isTop: false,
-          btn,
-          target,
-          chars,
-          secDocTop: 0,
-          secDocBottom: 0,
-        });
-      }
-    }
+  function scheduleProgress() {
+    if (!scheduled) requestAnimationFrame(updateProgress);
+    scheduled = true;
   }
-
-  const measureAll = () => {
-    const scrollHeight = document.documentElement.scrollHeight;
-    const winHeight = window.innerHeight;
-    const scrollY = window.scrollY;
-
-    for (const item of sectionItems) {
-      const targetRect = item.target.getBoundingClientRect();
-      item.secDocTop = targetRect.top + scrollY;
-      item.secDocBottom = targetRect.bottom + scrollY;
-      const pct = Math.min(94, Math.max(4, (item.secDocTop / Math.max(scrollHeight, winHeight)) * 100));
-      item.btn.style.top = `${pct}%`;
-
-      if (item.isTop && item.wordEl) {
-        const srcFontPx = parseFloat(window.getComputedStyle(item.wordEl).fontSize) || 72;
-        const destFontPx = parseFloat(window.getComputedStyle(item.btn).fontSize) || 9;
-        const destScale = destFontPx / srcFontPx;
-
-        for (const c of item.chars) {
-          const sr = c.srcSpan.getBoundingClientRect();
-          const dr = c.destSpan.getBoundingClientRect();
-          c.homeCenterX = sr.left + sr.width / 2;
-          c.homeDocCenterY = sr.top + sr.height / 2 + scrollY;
-          c.destCenterX = dr.left + dr.width / 2;
-          c.destCenterY = dr.top + dr.height / 2;
-          c.destScale = destScale;
-        }
-      } else {
-        for (const c of item.chars) {
-          const vr = c.vSpan.getBoundingClientRect();
-          const hr = c.hSpan.getBoundingClientRect();
-          c.vertCenterX = vr.left + vr.width / 2;
-          c.vertCenterY = vr.top + vr.height / 2;
-          c.horizCenterX = hr.left + hr.width / 2;
-          c.horizCenterY = hr.top + hr.height / 2;
-        }
-      }
-    }
-  };
-
-  const updateRuler = () => {
-    if (!ruler || !viewportEl || !pctEl || !cursorEl) return;
-    const scrollHeight = document.documentElement.scrollHeight;
-    const winHeight = window.innerHeight;
-    const maxScroll = Math.max(1, scrollHeight - winHeight);
-    const scrollY = window.scrollY;
-    const progress = clamp01(scrollY / maxScroll);
-    const trackH = ruler.clientHeight;
-
-    const vpRatio = Math.min(1, winHeight / Math.max(1, scrollHeight));
-    const vpHeight = Math.max(44, Math.round(trackH * vpRatio));
-    const vpTop = Math.round(progress * Math.max(0, trackH - vpHeight));
-
-    viewportEl.style.top = `${vpTop}px`;
-    viewportEl.style.height = `${vpHeight}px`;
-
-    const cursorY = Math.round(progress * Math.max(0, trackH - 2));
-    cursorEl.style.top = `${cursorY}px`;
-
-    const pctInt = Math.round(progress * 100);
-    pctEl.textContent = `${String(pctInt).padStart(3, "0")}%`;
-    ruler.setAttribute("aria-valuenow", String(pctInt));
-
-    let activeIndex = 0;
-    const probe = scrollY + winHeight * 0.35;
-    sectionItems.forEach((item, idx) => {
-      if (item.secDocTop <= probe) activeIndex = idx;
-    });
-
-    const disableFlight = reducedMotion || window.innerWidth < 960;
-    const staggerSpan = 0.48;
-    const charDur = 1 - staggerSpan;
-
-    sectionItems.forEach((item, idx) => {
-      const isActive = idx === activeIndex;
-      item.btn.classList.toggle("active", isActive);
-
-      if (item.isTop) {
-        const p = clamp01(scrollY / 300);
-        if (disableFlight) {
-          item.btn.classList.toggle("docked", p >= 1);
-          for (const c of item.chars) {
-            c.srcSpan.style.opacity = "1";
-            c.flySpan.style.display = "none";
-          }
-          return;
-        }
-        if (p <= 0) {
-          item.btn.classList.remove("docked");
-          for (const c of item.chars) {
-            c.srcSpan.style.opacity = "1";
-            c.flySpan.style.display = "none";
-          }
-          return;
-        }
-        if (p >= 1) {
-          item.btn.classList.add("docked");
-          for (const c of item.chars) {
-            c.srcSpan.style.opacity = "0";
-            c.flySpan.style.display = "none";
-          }
-          return;
-        }
-
-        item.btn.classList.remove("docked");
-        const n = item.chars.length;
-        for (let k = 0; k < n; k += 1) {
-          const c = item.chars[k];
-          const order = n - 1 - k;
-          const charStart = n > 1 ? (order / (n - 1)) * staggerSpan : 0;
-          const rawT = clamp01((p - charStart) / charDur);
-          if (rawT <= 0) {
-            c.srcSpan.style.opacity = "1";
-            c.flySpan.style.display = "none";
-          } else {
-            c.srcSpan.style.opacity = "0";
-            const t = easeInOutCubic(rawT);
-            const homeY = c.homeDocCenterY - scrollY;
-            const cx = lerp(c.homeCenterX, c.destCenterX, t);
-            const cy = lerp(homeY, c.destCenterY, t) - Math.sin(t * Math.PI) * 18;
-            const scale = lerp(1, c.destScale, t);
-            const halfW = c.flySpan.offsetWidth / 2;
-            const halfH = c.flySpan.offsetHeight / 2;
-            c.flySpan.style.display = "block";
-            c.flySpan.style.transform = `translate3d(${(cx - halfW).toFixed(1)}px, ${(cy - halfH).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-            c.flySpan.style.opacity = String(c.ch === " " ? 0 : 1);
-          }
-        }
-        return;
-      }
-
-      // Non-top sections: stay on scrollbar, transitioning sideways (top-to-bottom) -> horizontal (left-to-right)
-      const enterStart = item.secDocTop - winHeight * 0.62;
-      const enterEnd = item.secDocTop - winHeight * 0.34;
-      const leaveStart = item.secDocBottom - winHeight * 0.42;
-      const leaveEnd = item.secDocBottom - winHeight * 0.16;
-
-      let p = 0;
-      if (scrollY >= enterStart && scrollY <= leaveEnd) {
-        if (scrollY < enterEnd) {
-          p = clamp01((scrollY - enterStart) / Math.max(1, enterEnd - enterStart));
-        } else if (scrollY <= leaveStart) {
-          p = 1;
-        } else {
-          p = 1 - clamp01((scrollY - leaveStart) / Math.max(1, leaveEnd - leaveStart));
-        }
-      }
-
-      if (disableFlight) {
-        const horiz = isActive;
-        for (const c of item.chars) {
-          c.vSpan.style.opacity = horiz ? "0" : "1";
-          c.hSpan.style.opacity = horiz ? "1" : "0";
-          c.flySpan.style.display = "none";
-        }
-        return;
-      }
-
-      if (p <= 0) {
-        for (const c of item.chars) {
-          c.vSpan.style.opacity = "1";
-          c.hSpan.style.opacity = "0";
-          c.flySpan.style.display = "none";
-        }
-        return;
-      }
-
-      if (p >= 1) {
-        for (const c of item.chars) {
-          c.vSpan.style.opacity = "0";
-          c.hSpan.style.opacity = "1";
-          c.flySpan.style.display = "none";
-        }
-        return;
-      }
-
-      const n = item.chars.length;
-      for (let k = 0; k < n; k += 1) {
-        const c = item.chars[k];
-        const charStart = n > 1 ? (k / (n - 1)) * staggerSpan : 0;
-        const rawT = clamp01((p - charStart) / charDur);
-
-        if (rawT <= 0) {
-          c.vSpan.style.opacity = "1";
-          c.hSpan.style.opacity = "0";
-          c.flySpan.style.display = "none";
-        } else if (rawT >= 1) {
-          c.vSpan.style.opacity = "0";
-          c.hSpan.style.opacity = "1";
-          c.flySpan.style.display = "none";
-        } else {
-          c.vSpan.style.opacity = "0";
-          c.hSpan.style.opacity = "0";
-          const t = easeInOutCubic(rawT);
-          const cx = lerp(c.vertCenterX, c.horizCenterX, t) - Math.sin(t * Math.PI) * 10;
-          const cy = lerp(c.vertCenterY, c.horizCenterY, t);
-          const rot = lerp(90, 0, t);
-          c.flySpan.style.display = "block";
-          const halfW = c.flySpan.offsetWidth / 2;
-          const halfH = c.flySpan.offsetHeight / 2;
-          c.flySpan.style.transform = `translate3d(${(cx - halfW).toFixed(1)}px, ${(cy - halfH).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
-          c.flySpan.style.opacity = String(c.ch === " " ? 0 : 1);
-        }
-      }
-    });
-  };
-
-  if (ruler) {
-    let dragging = false;
-    const scrubToClientY = (clientY) => {
-      const rect = ruler.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo({ top: ratio * maxScroll, behavior: "auto" });
-    };
-
-    ruler.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      ruler.setPointerCapture(e.pointerId);
-      scrubToClientY(e.clientY);
-    });
-    ruler.addEventListener("pointermove", (e) => {
-      if (dragging) scrubToClientY(e.clientY);
-    });
-    ruler.addEventListener("pointerup", (e) => {
-      if (dragging) {
-        dragging = false;
-        ruler.releasePointerCapture(e.pointerId);
-      }
-    });
-    ruler.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
-        e.preventDefault();
-        window.scrollBy({ top: window.innerHeight * 0.25, behavior: "smooth" });
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
-        e.preventDefault();
-        window.scrollBy({ top: -window.innerHeight * 0.25, behavior: "smooth" });
-      }
-    });
-  }
-
-  let rafPending = false;
-  const scheduleRulerUpdate = () => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      rafPending = false;
-      updateRuler();
-    });
-  };
-
-  window.addEventListener("scroll", scheduleRulerUpdate, { passive: true });
-  window.addEventListener("resize", () => {
-    measureAll();
-    updateRuler();
-  });
-  window.addEventListener("load", () => {
-    measureAll();
-    updateRuler();
-  });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      measureAll();
-      updateRuler();
-    });
-  }
-  measureAll();
-  updateRuler();
+  window.addEventListener("scroll", scheduleProgress, { passive: true });
+  window.addEventListener("hashchange", scheduleProgress);
+  window.addEventListener("resize", scheduleProgress);
+  new ResizeObserver(scheduleProgress).observe(document.body);
+  updateProgress();
 
   const revealTargets = document.querySelectorAll("main > section");
   if ("IntersectionObserver" in window) {

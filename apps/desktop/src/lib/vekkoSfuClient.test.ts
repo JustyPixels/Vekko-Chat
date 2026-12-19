@@ -121,7 +121,7 @@ class FakeRTCPeerConnection {
   }
 }
 
-describe("VoxSfuClient", () => {
+describe("VekkoSfuClient", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     FakeRTCPeerConnection.lastInstance = null;
@@ -146,8 +146,8 @@ describe("VoxSfuClient", () => {
   };
 
   it("cancels a join if the user leaves in the same tick", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     const joining = client.connect("room", "", options);
     await client.disconnect();
     await joining;
@@ -156,8 +156,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("uses the selected input and the saved processing settings", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     Object.assign(navigator.mediaDevices, {
       enumerateDevices: async () => [{ kind: "audioinput", label: "USB Mic", deviceId: "usb" }],
     });
@@ -174,8 +174,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("negotiates receive-only audio after permission denial without retrying", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
       new DOMException("denied", "NotAllowedError"),
     );
@@ -190,8 +190,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("stops late microphone capture when leaving during permission prompt", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     const track = new FakeTrack("late", "audio");
     let release!: (stream: MediaStream) => void;
     vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
@@ -209,8 +209,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("releases the microphone when joining fails", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     sendSignalMock.mockRejectedValueOnce(new Error("join failed"));
     await expect(client.connect("room", "", options)).rejects.toThrow("join failed");
     expect(FakeRTCPeerConnection.lastInstance?.sentTracks[0]?.stopped).toBe(true);
@@ -218,8 +218,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("keeps transferred camera and screen tracks and starts gated", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     const camera = new FakeTrack("cam", "video"),
       screen = new FakeTrack("screen", "video");
     client.setPendingLocalCamera(new FakeMediaStream("c", [camera]) as unknown as MediaStream);
@@ -238,8 +238,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("serializes back-to-back server SDP and retries a crossed local offer", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     await client.connect("room", "vox-sfu:user", options);
     const pc = FakeRTCPeerConnection.lastInstance!;
     const local = vi.spyOn(pc, "setLocalDescription");
@@ -264,8 +264,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("adds independent screen senders after joining and stops both without stopping voice", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     await client.connect("room", "vox-sfu:user", options);
     await client.handleSignal({ action: "answer", room_name: "room", sdp: "v=0" });
     const pc = FakeRTCPeerConnection.lastInstance!;
@@ -301,8 +301,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("connects, sends join + offer with track_hints, and handles answer", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     const onConnectionState = vi.fn();
 
     await client.connect("voice_123", "vox-sfu:user-1", {
@@ -346,8 +346,8 @@ describe("VoxSfuClient", () => {
   });
 
   it("classifies remote screen_video and camera tracks from server renegotiation offers", async () => {
-    const { VoxSfuClient } = await import("./voxSfuClient");
-    const client = new VoxSfuClient();
+    const { VekkoSfuClient } = await import("./vekkoSfuClient");
+    const client = new VekkoSfuClient();
     const onVideoTracksChanged = vi.fn();
 
     await client.connect("call_999", "vox-sfu:user-1", {

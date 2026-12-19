@@ -99,7 +99,7 @@ pub fn run() {
             let initial_desktop_settings =
                 tauri::async_runtime::block_on(storage.load_desktop_settings()).unwrap_or_default();
 
-            tracing::info!(%log_directory, "vox-desktop initialized");
+            tracing::info!(%log_directory, "vekko-chat initialized");
 
             let initial_voice = tauri::async_runtime::block_on(storage.voice_settings())?;
             let media = Arc::new(NativeMediaEngine::new());
@@ -351,6 +351,6 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {
-            tracing::error!(?err, "error while running vox-desktop");
+            tracing::error!(?err, "error while running vekko-chat");
         });
 }

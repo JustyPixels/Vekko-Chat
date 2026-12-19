@@ -98,13 +98,13 @@ export const INITIAL_CURRENT_USER: PreviewUser = {
   displayName: "Alex Mercer",
   color: "#14b8a6",
   status: "online",
-  customStatus: "Testing Vox Experimental",
+  customStatus: "Testing Vekko Experimental",
 };
 
 export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
   {
-    id: "comm-vox-core",
-    name: "Vox Core",
+    id: "comm-vekko-core",
+    name: "Vekko Core",
     initials: "VC",
     description: "Self-hosted communication platform engineering & architecture.",
     accentColor: "#14b8a6",
@@ -113,7 +113,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
     channels: [
       {
         id: "ch-general",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "general",
         kind: "text",
         topic: "General community discussion & offline preview",
@@ -122,27 +122,27 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
       },
       {
         id: "ch-architecture",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "architecture",
         kind: "text",
         topic: "Rust + Tauri v2 + str0m SFU + Coturn design notes",
       },
       {
         id: "ch-releases",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "releases",
         kind: "text",
         topic: "Verified milestone updates",
       },
       {
         id: "vc-lounge",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "Engineering Lounge",
         kind: "voice",
       },
       {
         id: "vc-standup",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "Daily Sync",
         kind: "voice",
       },
@@ -156,7 +156,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
         roleBadge: "Owner",
         color: "#14b8a6",
         status: "online",
-        customStatus: "Testing Vox Experimental",
+        customStatus: "Testing Vekko Experimental",
       },
       {
         id: "user-elena",
@@ -242,7 +242,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
     id: "comm-design",
     name: "Design Guild",
     initials: "DG",
-    description: "Vox Obsidian & Alabaster design tokens and accessibility.",
+    description: "Vekko Obsidian & Alabaster design tokens and accessibility.",
     accentColor: "#a855f7",
     channels: [
       {
@@ -292,7 +292,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorColor: "#38bdf8",
       timestamp: "Today at 20:12",
       content:
-        "Welcome to the Vox offline preview! Explore channels, try the voice layout, or open Settings to test your camera and speakers.",
+        "Welcome to the Vekko offline preview! Explore channels, try the voice layout, or open Settings to test your camera and speakers.",
       reactions: [
         { emoji: "🚀", count: 3, reactedByMe: true },
         { emoji: "👍", count: 2, reactedByMe: false },
@@ -309,7 +309,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
         "Messages and calls here are simulated. Connect to a server to chat with other people.",
       replyTo: {
         authorName: "Elena Vance",
-        snippet: "Welcome to the Vox offline preview!...",
+        snippet: "Welcome to the Vekko offline preview!...",
       },
       reactions: [{ emoji: "✅", count: 2, reactedByMe: false }],
     },
@@ -336,7 +336,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorRole: "Owner",
       authorColor: "#14b8a6",
       timestamp: "Today at 19:40",
-      content: "Direct calls can use P2P. Community voice runs through the Vox str0m SFU.",
+      content: "Direct calls can use P2P. Community voice runs through the Vekko str0m SFU.",
       reactions: [{ emoji: "🦀", count: 4, reactedByMe: true }],
     },
   ],
@@ -472,7 +472,7 @@ export const PREVIEW_NOTIFICATIONS: PreviewNotification[] = [
   {
     id: "notif-1",
     category: "mention",
-    title: "Mention in #general (Vox Core)",
+    title: "Mention in #general (Vekko Core)",
     body: "Elena Vance mentioned @alex in the offline preview thread.",
     timestamp: "10m ago",
     read: false,

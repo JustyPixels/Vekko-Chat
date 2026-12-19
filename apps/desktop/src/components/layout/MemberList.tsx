@@ -41,9 +41,9 @@ export function MemberList() {
       <aside
         aria-label="Community Members"
         style={{ width: memberListWidth }}
-        className="flex shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-3"
+        className="flex shrink-0 flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-3"
       >
-        <h2 className="px-2 pb-1 text-xs font-medium text-[var(--vox-text-muted)]">
+        <h2 className="px-2 pb-1 text-xs font-medium text-[var(--vekko-text-muted)]">
           Members · {details.members.length}
         </h2>
         <div className="space-y-0.5">
@@ -68,7 +68,7 @@ export function MemberList() {
                     status: effectiveStatus,
                   })
                 }
-                className="flex w-full items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2 py-1.5 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left"
+                className="flex w-full items-center gap-2.5 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-pointer text-left"
               >
                 <Avatar
                   name={member.display_name}
@@ -81,7 +81,7 @@ export function MemberList() {
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-xs font-medium">{member.display_name}</span>
                     {member.is_owner && (
-                      <span className="rounded bg-[var(--vox-accent-subtle)] px-1 py-0.5 text-[9px] font-semibold text-[var(--vox-accent)]">
+                      <span className="rounded bg-[var(--vekko-accent-subtle)] px-1 py-0.5 text-[9px] font-semibold text-[var(--vekko-accent)]">
                         Owner
                       </span>
                     )}
@@ -174,7 +174,7 @@ export function MemberList() {
     <aside
       aria-label="Community Members"
       style={{ width: memberListWidth }}
-      className="flex shrink-0 flex-col border-l border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)] p-3 overflow-y-auto space-y-4"
+      className="flex shrink-0 flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-4"
     >
       {GROUP_ORDER.map((group) => {
         const members = community.members.filter((m) => m.roleGroup === group);
@@ -182,7 +182,7 @@ export function MemberList() {
 
         return (
           <div key={group}>
-            <h2 className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+            <h2 className="px-2 pb-1.5 text-xs font-medium text-[var(--vekko-text-muted)]">
               {group} · {members.length}
             </h2>
             <div className="space-y-0.5">
@@ -203,7 +203,7 @@ export function MemberList() {
                     </>
                   }
                 >
-                  <div className="flex items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2 py-1.5 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-default">
+                  <div className="flex items-center gap-2.5 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-default">
                     <Avatar
                       name={member.displayName}
                       color={member.color}
@@ -219,13 +219,13 @@ export function MemberList() {
                           {member.displayName}
                         </span>
                         {member.roleBadge && (
-                          <span className="rounded bg-[var(--vox-bg-elevated)] px-1 py-0.5 text-[9px] font-semibold text-[var(--vox-text-secondary)]">
+                          <span className="rounded bg-[var(--vekko-bg-elevated)] px-1 py-0.5 text-[9px] font-semibold text-[var(--vekko-text-secondary)]">
                             {member.roleBadge}
                           </span>
                         )}
                       </div>
                       {member.customStatus && (
-                        <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
+                        <p className="truncate text-[11px] text-[var(--vekko-text-muted)]">
                           {member.customStatus}
                         </p>
                       )}

@@ -92,11 +92,11 @@ export function SlidingTabs<T extends string>({
             height: pill.height,
             transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
           }}
-          className="vox-water-pill pointer-events-none absolute top-0 left-0 rounded-[var(--vox-radius-sm)]"
+          className="vekko-water-pill pointer-events-none absolute top-0 left-0 rounded-[var(--vekko-radius-sm)]"
         >
           <span
             data-splashing={splashing ? "true" : "false"}
-            className="vox-water-pill-inner block h-full w-full rounded-[inherit] bg-[var(--vox-accent-subtle)] ring-1 ring-[var(--vox-accent)]/40"
+            className="vekko-water-pill-inner block h-full w-full rounded-[inherit] bg-[var(--vekko-accent-subtle)] ring-1 ring-[var(--vekko-accent)]/40"
           />
         </span>
       )}
@@ -113,10 +113,10 @@ export function SlidingTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative z-10 inline-flex items-center gap-2 rounded-[var(--vox-radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+              "relative z-10 inline-flex items-center gap-2 rounded-[var(--vekko-radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
               active
-                ? "text-[var(--vox-accent)] font-semibold"
-                : "text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)]",
+                ? "text-[var(--vekko-accent)] font-semibold"
+                : "text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)]",
               orientation === "vertical" && "w-full justify-start text-left py-2",
               itemClassName,
             )}

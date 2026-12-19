@@ -6,11 +6,11 @@ use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberI
 pub fn init_logging(log_dir: &Path) -> Result<WorkerGuard, std::io::Error> {
     std::fs::create_dir_all(log_dir)?;
 
-    let file_appender = tracing_appender::rolling::daily(log_dir, "vox-desktop.log");
+    let file_appender = tracing_appender::rolling::daily(log_dir, "vekko-chat.log");
     let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
 
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("vox_desktop=info,tauri=info"));
+        .unwrap_or_else(|_| EnvFilter::new("vekko_chat=info,tauri=info"));
 
     tracing_subscriber::registry()
         .with(filter)
@@ -30,7 +30,7 @@ fn install_panic_hook() {
             .location()
             .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
             .unwrap_or_else(|| String::from("unknown"));
-        tracing::error!(%location, "vox-desktop panicked");
+        tracing::error!(%location, "vekko-chat panicked");
         default_hook(panic_info);
     }));
 }

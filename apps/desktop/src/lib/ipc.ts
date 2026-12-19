@@ -121,7 +121,7 @@ export function formatError(err: unknown, fallback = "An unexpected error occurr
 
 function requireTauri(): void {
   if (!isTauriRuntime()) {
-    throw new Error("Tauri IPC is unavailable outside the Vox desktop window.");
+    throw new Error("Tauri IPC is unavailable outside the Vekko desktop window.");
   }
 }
 
@@ -277,7 +277,7 @@ export async function sessionsRevokeOthers(): Promise<{ message: string }> {
   return invoke<{ message: string }>("sessions_revoke_others");
 }
 
-export const VOX_PERMISSIONS = {
+export const VEKKO_PERMISSIONS = {
   ADMINISTRATOR: 1 << 0,
   MANAGE_SERVER: 1 << 1,
   MANAGE_CHANNELS: 1 << 2,
@@ -311,7 +311,7 @@ export const VOX_PERMISSIONS = {
 } as const;
 
 export function hasPermission(mask: number, perm: number): boolean {
-  return (mask & VOX_PERMISSIONS.ADMINISTRATOR) !== 0 || (mask & perm) === perm;
+  return (mask & VEKKO_PERMISSIONS.ADMINISTRATOR) !== 0 || (mask & perm) === perm;
 }
 
 export interface CommunitySummary {

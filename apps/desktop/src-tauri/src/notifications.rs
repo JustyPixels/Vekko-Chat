@@ -59,7 +59,7 @@ mod win_toast {
 
     use super::NotificationClickPayload;
 
-    const VOX_AUMID: &str = "org.voxchat.desktop.experimental";
+    const VEKKO_AUMID: &str = "org.voxchat.desktop.experimental";
     const MAX_LIVE_TOASTS: usize = 12;
 
     static ACTIVE_TOASTS: OnceLock<Mutex<VecDeque<ToastNotification>>> = OnceLock::new();
@@ -97,7 +97,7 @@ mod win_toast {
             )
             .is_ok()
             {
-                let display_name: Vec<u16> = "Vox\0".encode_utf16().collect();
+                let display_name: Vec<u16> = "Vekko Chat\0".encode_utf16().collect();
                 let bytes = std::slice::from_raw_parts(
                     display_name.as_ptr().cast::<u8>(),
                     display_name.len() * 2,
@@ -143,7 +143,7 @@ mod win_toast {
         toast.Activated(&handler)?;
 
         let notifier =
-            ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(VOX_AUMID))?;
+            ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(VEKKO_AUMID))?;
         notifier.Show(&toast)?;
 
         let store = ACTIVE_TOASTS.get_or_init(|| Mutex::new(VecDeque::new()));

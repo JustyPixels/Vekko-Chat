@@ -1,7 +1,7 @@
 {
-  "name": "@vox/desktop",
+  "name": "@vekko/desktop",
   "private": true,
-  "version": "0.4.5-experimental.3",
+  "version": "0.4.6-experimental.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

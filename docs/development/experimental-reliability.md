@@ -1,4 +1,4 @@
-# Experimental Vox reliability review · 0.4.5-experimental.3
+# Experimental Vekko Chat reliability review · 0.4.5-experimental.3
 
 ## Video latency and speech indicators · experimental.3
 
@@ -64,7 +64,7 @@ Back up PostgreSQL and attachments before upgrading. Apply the bundled migration
 
 Use the paired server with the experimental desktop. The isolated stack publishes HTTPS on 8444. Select a trusted hostname and certificate for the test clients. Configure SMTP or a test mailbox separately if registration requires email. The isolated stack does not include Coturn. Test TURN separately on restrictive networks.
 
-From the desktop checkout, run PowerShell 7 with sibling directories Vox and Vox-Server.
+From the desktop checkout, run PowerShell 7 with sibling directories Vekko Chat and Vekko-Server.
 
     ./scripts/build-release.ps1 -SelfHostOnly
     pnpm format:check
@@ -81,7 +81,7 @@ In Settings → Voice & Video, use **Play test sound** for the system default sp
 
 P2P and str0m request the selected microphone on the next connection. A missing or unidentifiable device can fall back to the default. Calls request WebRTC noise suppression and automatic gain control. The native mic test uses RNNoise. Echo cancellation applies for the current session. A denied microphone opens receive-only audio on the SFU. Rejoin after granting permission to transmit.
 
-For local verification, switch the camera between 720p and 480p, then stop and check the track state. In a two-peer WebRTC loopback, monitor decoded audio at the receiver while muting and unmuting. Verify video keeps advancing and both local tracks end on disconnect. Synthetic devices and local signaling exercise the client independently of the server. Run `cargo test -p vox-sfu` in Vox-Server for str0m forwarding and teardown.
+For local verification, switch the camera between 720p and 480p, then stop and check the track state. In a two-peer WebRTC loopback, monitor decoded audio at the receiver while muting and unmuting. Verify video keeps advancing and both local tracks end on disconnect. Synthetic devices and local signaling exercise the client independently of the server. Run `cargo test -p vox-sfu` in Vekko-Server for str0m forwarding and teardown.
 
 ## Experimental screen share regression
 

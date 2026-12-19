@@ -17,13 +17,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5 w-full">
         {label && (
-          <label htmlFor={inputId} className="text-xs font-medium text-[var(--vox-text-secondary)]">
+          <label
+            htmlFor={inputId}
+            className="text-xs font-medium text-[var(--vekko-text-secondary)]"
+          >
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {leadingIcon && (
-            <span className="pointer-events-none absolute left-3 text-[var(--vox-text-muted)]">
+            <span className="pointer-events-none absolute left-3 text-[var(--vekko-text-muted)]">
               {leadingIcon}
             </span>
           )}
@@ -32,10 +35,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             aria-invalid={error ? true : undefined}
             className={cn(
-              "w-full h-9 rounded-[var(--vox-radius-sm)] border bg-[var(--vox-bg-canvas)] px-3 text-sm text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] transition-colors",
+              "w-full h-9 rounded-[var(--vekko-radius-sm)] border bg-[var(--vekko-bg-canvas)] px-3 text-sm text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] transition-colors",
               error
-                ? "border-[var(--vox-danger)]"
-                : "border-[var(--vox-border-subtle)] focus:border-[var(--vox-accent)]",
+                ? "border-[var(--vekko-danger)]"
+                : "border-[var(--vekko-border-subtle)] focus:border-[var(--vekko-accent)]",
               Boolean(leadingIcon) && "pl-9",
               className,
             )}
@@ -43,12 +46,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           />
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[var(--vox-danger)]">
+          <p role="alert" className="text-xs text-[var(--vekko-danger)]">
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p className="text-xs text-[var(--vox-text-muted)]">{helperText}</p>
+          <p className="text-xs text-[var(--vekko-text-muted)]">{helperText}</p>
         )}
       </div>
     );

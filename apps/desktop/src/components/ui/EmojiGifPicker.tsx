@@ -233,8 +233,8 @@ export function EmojiGifPicker({
       : [{ id: "emoji" as const, label: "Emojis", icon: <Smile className="h-3.5 w-3.5" /> }];
 
   return (
-    <div className="w-88 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-2.5 shadow-2xl">
-      <div className="mb-2 border-b border-[var(--vox-border-subtle)] pb-2">
+    <div className="w-88 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-2.5 shadow-2xl">
+      <div className="mb-2 border-b border-[var(--vekko-border-subtle)] pb-2">
         <SlidingTabs
           aria-label="Picker mode"
           items={tabItems}
@@ -246,14 +246,14 @@ export function EmojiGifPicker({
 
       {tab === "emoji" ? (
         <div>
-          <div className="mb-2 flex items-center gap-1.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1">
-            <Search className="h-3.5 w-3.5 text-[var(--vox-text-muted)]" />
+          <div className="mb-2 flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1">
+            <Search className="h-3.5 w-3.5 text-[var(--vekko-text-muted)]" />
             <input
               type="text"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Search all emojis (smile, rocket, cat...)"
-              className="w-full bg-transparent text-xs text-[var(--vox-text-primary)] outline-none placeholder:text-[var(--vox-text-muted)]"
+              className="w-full bg-transparent text-xs text-[var(--vekko-text-primary)] outline-none placeholder:text-[var(--vekko-text-muted)]"
             />
           </div>
 
@@ -265,8 +265,8 @@ export function EmojiGifPicker({
                 className={cn(
                   "shrink-0 rounded px-2 py-0.5 text-[10px] font-medium cursor-pointer",
                   activeGroup === "all"
-                    ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                    : "text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)]",
+                    ? "bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                    : "text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)]",
                 )}
               >
                 All
@@ -279,8 +279,8 @@ export function EmojiGifPicker({
                   className={cn(
                     "shrink-0 rounded px-2 py-0.5 text-[10px] font-medium cursor-pointer",
                     activeGroup === grp.slug
-                      ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                      : "text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)]",
+                      ? "bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                      : "text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)]",
                   )}
                 >
                   {grp.emojis[0]?.emoji} {grp.name.split(" ")[0]}
@@ -292,7 +292,7 @@ export function EmojiGifPicker({
           <div className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
             {!q && activeGroup === "all" && recentEmojis.length > 0 && (
               <div>
-                <p className="mb-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
+                <p className="mb-1 text-[11px] font-medium text-[var(--vekko-text-muted)]">
                   Recently Used
                 </p>
                 <div className="grid grid-cols-8 gap-1">
@@ -305,7 +305,7 @@ export function EmojiGifPicker({
                         onSelectEmoji(em);
                         onClose?.();
                       }}
-                      className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--vox-bg-hover)] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--vekko-bg-hover)] cursor-pointer"
                     >
                       {em}
                     </button>
@@ -316,7 +316,7 @@ export function EmojiGifPicker({
 
             {filteredCustom.length > 0 && (
               <div>
-                <p className="mb-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
+                <p className="mb-1 text-[11px] font-medium text-[var(--vekko-text-muted)]">
                   Server Emojis
                 </p>
                 <div className="grid grid-cols-7 gap-1">
@@ -331,7 +331,7 @@ export function EmojiGifPicker({
                           onSelectEmoji(`:${ce.name}:`);
                           onClose?.();
                         }}
-                        className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--vox-bg-hover)] cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--vekko-bg-hover)] cursor-pointer"
                       >
                         {src ? (
                           <img src={src} alt={`:${ce.name}:`} className="h-6 w-6 object-contain" />
@@ -347,7 +347,7 @@ export function EmojiGifPicker({
 
             {filteredGroups.map((cat) => (
               <div key={cat.slug}>
-                <p className="mb-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
+                <p className="mb-1 text-[11px] font-medium text-[var(--vekko-text-muted)]">
                   {cat.name}
                 </p>
                 <div className="grid grid-cols-8 gap-1">
@@ -361,7 +361,7 @@ export function EmojiGifPicker({
                         onSelectEmoji(em.emoji);
                         onClose?.();
                       }}
-                      className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--vox-bg-hover)] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--vekko-bg-hover)] cursor-pointer"
                     >
                       {em.emoji}
                     </button>
@@ -373,8 +373,8 @@ export function EmojiGifPicker({
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="flex items-center gap-1.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1">
-            <Search className="h-3.5 w-3.5 text-[var(--vox-text-muted)]" />
+          <div className="flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1">
+            <Search className="h-3.5 w-3.5 text-[var(--vekko-text-muted)]" />
             <input
               type="text"
               value={gifSearch}
@@ -385,7 +385,7 @@ export function EmojiGifPicker({
                 }
               }}
               placeholder="Search GIFs..."
-              className="w-full bg-transparent text-xs text-[var(--vox-text-primary)] outline-none placeholder:text-[var(--vox-text-muted)]"
+              className="w-full bg-transparent text-xs text-[var(--vekko-text-primary)] outline-none placeholder:text-[var(--vekko-text-muted)]"
             />
           </div>
 
@@ -401,8 +401,8 @@ export function EmojiGifPicker({
                 className={cn(
                   "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium cursor-pointer transition-colors",
                   gifChip === chip.id
-                    ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                    : "bg-[var(--vox-bg-elevated)] text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)]",
+                    ? "bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                    : "bg-[var(--vekko-bg-elevated)] text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)]",
                 )}
               >
                 {chip.label}
@@ -413,24 +413,23 @@ export function EmojiGifPicker({
           {gifChip !== "saved" && isTauriRuntime() ? (
             <div className="max-h-48 overflow-y-auto pr-0.5">
               {gifLoading ? (
-                <p className="py-6 text-center text-[11px] text-[var(--vox-text-muted)]">
+                <p className="py-6 text-center text-[11px] text-[var(--vekko-text-muted)]">
                   Searching GIFs...
                 </p>
               ) : gifSearchError ? (
                 <p className="py-4 text-center text-[11px] text-rose-400">{gifSearchError}</p>
               ) : gifConfigured === false ? (
-                <div className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 text-center text-[11px] text-[var(--vox-text-secondary)] space-y-1">
-                  <p className="font-medium text-[var(--vox-text-primary)]">
+                <div className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3 text-center text-[11px] text-[var(--vekko-text-secondary)] space-y-1">
+                  <p className="font-medium text-[var(--vekko-text-primary)]">
                     GIF Search Not Configured on Server
                   </p>
                   <p>
-                    Server admins can set <code>VOX_KLIPY_API_KEY</code> or{" "}
-                    <code>VOX_GIPHY_API_KEY</code> to enable live GIF search. You can still upload
-                    GIFs or paste URLs below.
+                    Server admins can configure Klipy or GIPHY to enable live GIF search. You can
+                    still upload GIFs or paste URLs below.
                   </p>
                 </div>
               ) : gifResults.length === 0 ? (
-                <p className="py-6 text-center text-[11px] text-[var(--vox-text-muted)]">
+                <p className="py-6 text-center text-[11px] text-[var(--vekko-text-muted)]">
                   No GIFs matched your search.
                 </p>
               ) : (
@@ -445,7 +444,7 @@ export function EmojiGifPicker({
                         onSelectGifUrl?.(gif.url);
                         onClose?.();
                       }}
-                      className="overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] hover:border-[var(--vox-accent)] cursor-pointer"
+                      className="overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] hover:border-[var(--vekko-accent)] cursor-pointer"
                     >
                       <img
                         src={gif.preview_url}
@@ -458,19 +457,19 @@ export function EmojiGifPicker({
                 </div>
               )}
               {gifConfigured && (
-                <p className="mt-1 text-right text-[9px] text-[var(--vox-text-muted)]">
+                <p className="mt-1 text-right text-[9px] text-[var(--vekko-text-muted)]">
                   Powered by {gifProvider}
                 </p>
               )}
             </div>
           ) : (
             <div>
-              <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-[var(--vox-text-muted)]">
+              <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-[var(--vekko-text-muted)]">
                 <Star className="h-3 w-3" />
                 <span>Saved GIFs</span>
               </p>
               {favoriteGifs.length === 0 ? (
-                <p className="py-4 text-center text-[11px] text-[var(--vox-text-muted)]">
+                <p className="py-4 text-center text-[11px] text-[var(--vekko-text-muted)]">
                   GIFs you send appear here for quick reuse.
                 </p>
               ) : (
@@ -483,7 +482,7 @@ export function EmojiGifPicker({
                         onSelectGifUrl?.(gifUrl);
                         onClose?.();
                       }}
-                      className="overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] hover:border-[var(--vox-accent)] cursor-pointer"
+                      className="overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] hover:border-[var(--vekko-accent)] cursor-pointer"
                     >
                       <img src={gifUrl} alt="Saved GIF" className="h-20 w-full object-cover" />
                     </button>
@@ -521,7 +520,7 @@ export function EmojiGifPicker({
             </div>
           )}
 
-          <div className="space-y-1 border-t border-[var(--vox-border-subtle)] pt-2">
+          <div className="space-y-1 border-t border-[var(--vekko-border-subtle)] pt-2">
             <div className="flex gap-1.5">
               <input
                 type="url"
@@ -534,7 +533,7 @@ export function EmojiGifPicker({
                   }
                 }}
                 placeholder="Paste GIF URL (https://...)"
-                className="flex-1 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1 text-xs text-[var(--vox-text-primary)] outline-none"
+                className="flex-1 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1 text-xs text-[var(--vekko-text-primary)] outline-none"
               />
               <Button size="sm" variant="primary" onClick={handleInsertGifUrl}>
                 Send

@@ -4,8 +4,8 @@ import { AuthScreen } from "./components/auth/AuthScreen";
 import { AppShell } from "./components/layout/AppShell";
 import { TitleBar } from "./components/layout/TitleBar";
 import { OnboardingWizard } from "./components/onboarding/OnboardingWizard";
-import { Button, LoadingState, TextEditContextMenu, VoxTooltipProvider } from "./components/ui";
-import { VoxLogo } from "./components/VoxLogo";
+import { Button, LoadingState, TextEditContextMenu, VekkoTooltipProvider } from "./components/ui";
+import { VekkoLogo } from "./components/VekkoLogo";
 import {
   formatError,
   isTauriRuntime,
@@ -71,7 +71,7 @@ export function App() {
       setPendingRelease(result);
       setUpdateVersion(result.latest_version);
       setUpdateGate("updating");
-      setUpdateDetail(`Downloading Vox v${result.latest_version}...`);
+      setUpdateDetail(`Downloading Vekko v${result.latest_version}...`);
 
       await updaterInstall({
         portableUrl: result.portable_url,
@@ -123,7 +123,7 @@ export function App() {
         setPendingRelease(result);
         setUpdateVersion(result.latest_version);
         setUpdateGate("updating");
-        setUpdateDetail(`Downloading Vox v${result.latest_version}...`);
+        setUpdateDetail(`Downloading Vekko v${result.latest_version}...`);
 
         await updaterInstall({
           portableUrl: result.portable_url,
@@ -191,7 +191,7 @@ export function App() {
     }
     setUpdateError(null);
     setUpdatePercent(0);
-    setUpdateDetail(`Downloading Vox v${pendingRelease.latest_version}...`);
+    setUpdateDetail(`Downloading Vekko v${pendingRelease.latest_version}...`);
     let unlisten: (() => void) | undefined;
     try {
       unlisten = await listenUpdaterProgress((evt) => {
@@ -213,21 +213,21 @@ export function App() {
   const renderScreen = () => {
     if (updateGate !== "ready") {
       return (
-        <div className="flex h-full w-full items-center justify-center bg-[var(--vox-bg-canvas)] p-6">
-          <div className="w-full max-w-sm rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-6 text-center shadow-lg">
-            <VoxLogo variant="badge" className="mx-auto mb-4 h-14 w-14" />
-            <h1 className="text-sm font-semibold text-[var(--vox-text-primary)]">
+        <div className="flex h-full w-full items-center justify-center bg-[var(--vekko-bg-canvas)] p-6">
+          <div className="w-full max-w-sm rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-6 text-center shadow-lg">
+            <VekkoLogo variant="badge" className="mx-auto mb-4 h-14 w-14" />
+            <h1 className="text-sm font-semibold text-[var(--vekko-text-primary)]">
               {updateGate === "updating"
-                ? `Updating Vox${updateVersion ? ` to v${updateVersion}` : ""}`
-                : "Starting Vox"}
+                ? `Updating Vekko${updateVersion ? ` to v${updateVersion}` : ""}`
+                : "Starting Vekko"}
             </h1>
-            <p className="mt-1.5 text-xs text-[var(--vox-text-secondary)]">
+            <p className="mt-1.5 text-xs text-[var(--vekko-text-secondary)]">
               {updateError ?? updateDetail}
             </p>
             {updateGate === "updating" && !updateError && (
-              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--vox-bg-elevated)]">
+              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--vekko-bg-elevated)]">
                 <div
-                  className="h-full rounded-full bg-[var(--vox-accent)] transition-[width] duration-150"
+                  className="h-full rounded-full bg-[var(--vekko-accent)] transition-[width] duration-150"
                   style={{ width: `${Math.max(5, Math.min(100, updatePercent))}%` }}
                 />
               </div>
@@ -249,8 +249,8 @@ export function App() {
 
     if (!bootstrapped) {
       return (
-        <div className="h-full w-full flex items-center justify-center bg-[var(--vox-bg-canvas)]">
-          <LoadingState label="Initializing Vox..." />
+        <div className="h-full w-full flex items-center justify-center bg-[var(--vekko-bg-canvas)]">
+          <LoadingState label="Initializing Vekko..." />
         </div>
       );
     }
@@ -270,21 +270,21 @@ export function App() {
   };
 
   return (
-    <VoxTooltipProvider>
-      <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--vox-bg-canvas)] text-[var(--vox-text-primary)]">
+    <VekkoTooltipProvider>
+      <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--vekko-bg-canvas)] text-[var(--vekko-text-primary)]">
         <TitleBar />
         <div className="flex-1 min-h-0 flex overflow-hidden">{renderScreen()}</div>
       </div>
       {zoomNotice && (
         <div
           aria-live="polite"
-          className="pointer-events-none fixed bottom-4 right-4 z-[130] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/95 px-3 py-1.5 font-mono text-xs font-semibold text-[var(--vox-text-primary)] shadow-lg backdrop-blur-sm"
+          className="pointer-events-none fixed bottom-4 right-4 z-[130] rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/95 px-3 py-1.5 font-mono text-xs font-semibold text-[var(--vekko-text-primary)] shadow-lg backdrop-blur-sm"
         >
           Zoom {zoomNotice}
         </div>
       )}
       <TextEditContextMenu />
-    </VoxTooltipProvider>
+    </VekkoTooltipProvider>
   );
 }
 

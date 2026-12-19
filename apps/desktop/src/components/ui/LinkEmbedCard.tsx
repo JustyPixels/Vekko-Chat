@@ -64,34 +64,38 @@ function SingleEmbedCard({ url }: { url: string }) {
 
   return (
     <>
-      <div className="mt-2 max-w-md rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] border-l-4 border-l-[var(--vox-accent)] bg-[var(--vox-bg-elevated)] p-2.5 text-xs">
+      <div className="mt-2 max-w-md rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] border-l-4 border-l-[var(--vekko-accent)] bg-[var(--vekko-bg-elevated)] p-2.5 text-xs">
         {embed.site_name && (
-          <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">{embed.site_name}</p>
+          <p className="text-[11px] font-medium text-[var(--vekko-text-muted)]">
+            {embed.site_name}
+          </p>
         )}
         {embed.title && (
           <a
             href={embed.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--vox-accent)] hover:underline"
+            className="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--vekko-accent)] hover:underline"
           >
             <span className="line-clamp-2">{embed.title}</span>
             <ExternalLink className="h-3 w-3 shrink-0" />
           </a>
         )}
         {embed.description && (
-          <p className="mt-1 line-clamp-3 text-[var(--vox-text-secondary)]">{embed.description}</p>
+          <p className="mt-1 line-clamp-3 text-[var(--vekko-text-secondary)]">
+            {embed.description}
+          </p>
         )}
         {thumbUrl && (
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="mt-2 block overflow-hidden rounded-[var(--vox-radius-sm)] cursor-zoom-in"
+            className="mt-2 block overflow-hidden rounded-[var(--vekko-radius-sm)] cursor-zoom-in"
           >
             <img
               src={thumbUrl}
               alt={embed.title ?? embed.site_name ?? "Link preview"}
-              className="max-h-56 w-auto rounded-[var(--vox-radius-sm)] object-contain"
+              className="max-h-56 w-auto rounded-[var(--vekko-radius-sm)] object-contain"
             />
           </button>
         )}

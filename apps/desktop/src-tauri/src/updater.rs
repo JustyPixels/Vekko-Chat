@@ -6,8 +6,9 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::DesktopState;
 
-const GITHUB_RELEASES_API: &str = "https://api.github.com/repos/JustyPixels/Vox/releases/latest";
-const ALLOWED_RELEASE_PREFIX: &str = "https://github.com/JustyPixels/Vox/releases/download/";
+const GITHUB_RELEASES_API: &str =
+    "https://api.github.com/repos/JustyPixels/Vekko-Chat/releases/latest";
+const ALLOWED_RELEASE_PREFIX: &str = "https://github.com/JustyPixels/Vekko-Chat/releases/download/";
 const MAX_EXE_BYTES: usize = 100 * 1024 * 1024;
 const MIN_EXE_BYTES: usize = 100 * 1024;
 
@@ -136,7 +137,7 @@ pub fn extract_exe_from_zip(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
             .map_err(|e| format!("Failed reading zip entry: {e}"))?;
         let name = file.name().replace('\\', "/");
         let file_only = name.rsplit('/').next().unwrap_or(&name);
-        if file_only.eq_ignore_ascii_case("vox-desktop.exe") {
+        if file_only.eq_ignore_ascii_case("vekko-chat.exe") {
             let size_hint = usize::try_from(file.size()).unwrap_or(0);
             if size_hint > MAX_EXE_BYTES {
                 return Err(String::from("Extracted executable exceeds 100 MiB limit."));
@@ -144,13 +145,13 @@ pub fn extract_exe_from_zip(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
             let mut buf = Vec::with_capacity(size_hint.min(MAX_EXE_BYTES));
             file.take((MAX_EXE_BYTES + 1) as u64)
                 .read_to_end(&mut buf)
-                .map_err(|e| format!("Failed extracting vox-desktop.exe: {e}"))?;
+                .map_err(|e| format!("Failed extracting vekko-chat.exe: {e}"))?;
             if buf.len() > MAX_EXE_BYTES {
                 return Err(String::from("Extracted executable exceeds 100 MiB limit."));
             }
             if buf.len() < MIN_EXE_BYTES || !buf.starts_with(b"MZ") {
                 return Err(String::from(
-                    "Extracted vox-desktop.exe failed executable sanity check.",
+                    "Extracted vekko-chat.exe failed executable sanity check.",
                 ));
             }
             return Ok(buf);
@@ -158,7 +159,7 @@ pub fn extract_exe_from_zip(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
     }
 
     Err(String::from(
-        "Portable update archive did not contain vox-desktop.exe.",
+        "Portable update archive did not contain vekko-chat.exe.",
     ))
 }
 
@@ -309,7 +310,7 @@ pub async fn download_and_apply_update(
         || installer_url.is_some_and(|u| !is_allowed_release_download_url(u))
     {
         return Err(String::from(
-            "Update download URLs must originate from GitHub JustyPixels/Vox releases.",
+            "Update download URLs must originate from GitHub JustyPixels/Vekko-Chat releases.",
         ));
     }
 
@@ -363,12 +364,12 @@ pub async fn download_and_apply_update(
                     return Err(format!("Failed swapping updated binary: {err}"));
                 }
 
-                emit_progress(app, "restarting", 100, "Restarting Vox...");
+                emit_progress(app, "restarting", 100, "Restarting Vekko...");
                 let pid_arg = std::process::id().to_string();
                 std::process::Command::new(&current_exe)
                     .args(["--wait-pid", &pid_arg])
                     .spawn()
-                    .map_err(|e| format!("Failed relaunching Vox: {e}"))?;
+                    .map_err(|e| format!("Failed relaunching Vekko: {e}"))?;
 
                 let state = app.state::<DesktopState>();
                 state.quitting.store(true, Ordering::SeqCst);
@@ -400,7 +401,7 @@ pub async fn download_and_apply_update(
     let bytes = download_verified_asset(app, http, inst_url, &sums_text, file_name).await?;
     emit_progress(app, "installing", 95, "Launching setup installer...");
 
-    let update_dir = std::env::temp_dir().join("vox-updates");
+    let update_dir = std::env::temp_dir().join("vekko-updates");
     std::fs::create_dir_all(&update_dir)
         .map_err(|e| format!("Failed creating update staging directory: {e}"))?;
     let dest = update_dir.join(file_name);
@@ -454,16 +455,16 @@ mod tests {
         assert!(!is_newer_version("0.3.2", "0.3.2"));
         assert!(!is_newer_version("0.3.2", "0.3.1"));
 
-        let sums = "05919ab46b0cbc7298dd48042731c3c578d0825c7754d9cbd08858b26baf99b3  Vox_0.3.1_x64-setup.exe\n";
+        let sums = "05919ab46b0cbc7298dd48042731c3c578d0825c7754d9cbd08858b26baf99b3  Vekko-Chat_0.3.1_x64-setup.exe\n";
         assert_eq!(
-            parse_sha256sums(sums, "Vox_0.3.1_x64-setup.exe").as_deref(),
+            parse_sha256sums(sums, "Vekko-Chat_0.3.1_x64-setup.exe").as_deref(),
             Some("05919ab46b0cbc7298dd48042731c3c578d0825c7754d9cbd08858b26baf99b3")
         );
         assert!(is_allowed_release_download_url(
-            "https://github.com/JustyPixels/Vox/releases/download/v0.3.2/Vox_0.3.2_x64-setup.exe"
+            "https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.3.2/Vekko-Chat_0.3.2_x64-setup.exe"
         ));
         assert!(!is_allowed_release_download_url(
-            "https://evil.example.com/Vox_0.3.2_x64-setup.exe"
+            "https://evil.example.com/Vekko-Chat_0.3.2_x64-setup.exe"
         ));
     }
 
@@ -472,14 +473,14 @@ mod tests {
         let mut fake_exe = vec![0u8; MIN_EXE_BYTES + 64];
         fake_exe[0] = b'M';
         fake_exe[1] = b'Z';
-        let valid_zip = build_test_zip("vox-desktop.exe", &fake_exe);
+        let valid_zip = build_test_zip("vekko-chat.exe", &fake_exe);
         let extracted = extract_exe_from_zip(&valid_zip).expect("extract valid exe");
         assert_eq!(extracted.len(), fake_exe.len());
 
         let wrong_entry = build_test_zip("readme.txt", b"hello");
         assert!(extract_exe_from_zip(&wrong_entry).is_err());
 
-        let bad_header = build_test_zip("vox-desktop.exe", &vec![b'X'; MIN_EXE_BYTES + 64]);
+        let bad_header = build_test_zip("vekko-chat.exe", &vec![b'X'; MIN_EXE_BYTES + 64]);
         assert!(extract_exe_from_zip(&bad_header).is_err());
     }
 }

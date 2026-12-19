@@ -11,11 +11,15 @@ import {
 describe("parseSafeMessageSegments (T-05 XSS/URL hardening)", () => {
   it("parses https/http/mailto links and strips trailing punctuation", () => {
     const segments = parseSafeMessageSegments(
-      "Check https://vox.example.com/docs, or mailto:hi@vox.test!",
+      "Check https://vekko.example.com/docs, or mailto:hi@vox.test!",
     );
     expect(segments).toEqual([
       { type: "text", text: "Check " },
-      { type: "link", href: "https://vox.example.com/docs", label: "https://vox.example.com/docs" },
+      {
+        type: "link",
+        href: "https://vekko.example.com/docs",
+        label: "https://vekko.example.com/docs",
+      },
       { type: "text", text: ", or " },
       { type: "link", href: "mailto:hi@vox.test", label: "mailto:hi@vox.test" },
       { type: "text", text: "!" },

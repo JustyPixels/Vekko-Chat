@@ -10,10 +10,10 @@ import {
   LoadingState,
   MessageCard,
   VoiceControls,
-  VoxTooltipProvider,
+  VekkoTooltipProvider,
 } from "../components/ui";
 
-describe("Vox UI Primitives", () => {
+describe("Vekko UI Primitives", () => {
   it("renders Button variants and disables when loading", () => {
     const onClick = vi.fn();
     render(
@@ -76,13 +76,13 @@ describe("Vox UI Primitives", () => {
         id="m-1"
         authorName="Elena Vance"
         timestamp="20:15"
-        content="Hello Vox!"
+        content="Hello Vekko!"
         reactions={[{ emoji: "🚀", count: 2, reactedByMe: false }]}
         onToggleReaction={onToggleReaction}
       />,
     );
 
-    expect(screen.getByText("Hello Vox!")).toBeInTheDocument();
+    expect(screen.getByText("Hello Vekko!")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /🚀/i }));
     expect(onToggleReaction).toHaveBeenCalledWith("m-1", "🚀");
   });
@@ -93,7 +93,7 @@ describe("Vox UI Primitives", () => {
     const onDisconnect = vi.fn();
 
     render(
-      <VoxTooltipProvider>
+      <VekkoTooltipProvider>
         <VoiceControls
           muted={false}
           deafened={false}
@@ -101,7 +101,7 @@ describe("Vox UI Primitives", () => {
           onToggleDeafen={onToggleDeafen}
           onDisconnect={onDisconnect}
         />
-      </VoxTooltipProvider>,
+      </VekkoTooltipProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Mute" }));

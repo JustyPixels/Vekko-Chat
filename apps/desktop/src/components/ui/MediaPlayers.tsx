@@ -19,7 +19,7 @@ function formatTime(sec: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
+export function VekkoAudioPlayer({ src, label }: { src: string; label: string }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -56,7 +56,7 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
 
   return (
     <div
-      className="mb-2 flex items-center gap-2.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-2"
+      className="mb-2 flex items-center gap-2.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-2"
       aria-label={label}
     >
       <audio
@@ -74,7 +74,7 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause audio" : "Play audio"}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--vox-accent)] text-white transition-transform active:scale-95 cursor-pointer"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--vekko-accent)] text-white transition-transform active:scale-95 cursor-pointer"
       >
         {playing ? (
           <Pause className="h-3.5 w-3.5" />
@@ -98,14 +98,14 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
             const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
             el.currentTime = ratio * duration;
           }}
-          className="relative h-1.5 w-full cursor-pointer overflow-hidden rounded-full bg-[var(--vox-bg-elevated)]"
+          className="relative h-1.5 w-full cursor-pointer overflow-hidden rounded-full bg-[var(--vekko-bg-elevated)]"
         >
           <div
-            className="h-full rounded-full bg-[var(--vox-accent)] transition-[width] duration-75"
+            className="h-full rounded-full bg-[var(--vekko-accent)] transition-[width] duration-75"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-[var(--vox-text-muted)]">
+        <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-[var(--vekko-text-muted)]">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
@@ -115,7 +115,7 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
         type="button"
         onClick={cycleSpeed}
         title="Playback speed"
-        className="rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+        className="rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
       >
         {SPEED_STEPS[speedIdx]}x
       </button>
@@ -124,7 +124,7 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
         type="button"
         onClick={() => setMuted((m) => !m)}
         aria-label={muted ? "Unmute audio" : "Mute audio"}
-        className="rounded p-1 text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+        className="rounded p-1 text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
       >
         {muted || volume === 0 ? (
           <VolumeX className="h-3.5 w-3.5" />
@@ -145,13 +145,13 @@ export function VoxAudioPlayer({ src, label }: { src: string; label: string }) {
           setVolume(val);
           if (val > 0 && muted) setMuted(false);
         }}
-        className="h-1 w-14 accent-[var(--vox-accent)] cursor-pointer"
+        className="h-1 w-14 accent-[var(--vekko-accent)] cursor-pointer"
       />
     </div>
   );
 }
 
-export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
+export function VekkoVideoPlayer({ src, label }: { src: string; label: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -224,7 +224,7 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
       className={
         isFullscreen
           ? "group relative flex h-screen w-screen items-center justify-center overflow-hidden bg-black"
-          : "group relative mb-2 overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-black"
+          : "group relative mb-2 overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-black"
       }
     >
       <video
@@ -251,7 +251,7 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
           type="button"
           onClick={togglePlay}
           aria-label="Play video"
-          className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--vox-accent)]/90 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer"
+          className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--vekko-accent)]/90 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer"
         >
           <Play className="h-5 w-5 translate-x-[1px]" />
         </button>
@@ -279,7 +279,7 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
           className="relative h-1.5 w-full cursor-pointer overflow-hidden rounded-full bg-white/20"
         >
           <div
-            className="h-full rounded-full bg-[var(--vox-accent)]"
+            className="h-full rounded-full bg-[var(--vekko-accent)]"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -318,7 +318,7 @@ export function VoxVideoPlayer({ src, label }: { src: string; label: string }) {
                 setVolume(val);
                 if (val > 0 && muted) setMuted(false);
               }}
-              className="h-1 w-14 accent-[var(--vox-accent)] cursor-pointer"
+              className="h-1 w-14 accent-[var(--vekko-accent)] cursor-pointer"
             />
             <span className="ml-1 text-[10px] font-mono tabular-nums text-white/80">
               {formatTime(currentTime)} / {formatTime(duration)}

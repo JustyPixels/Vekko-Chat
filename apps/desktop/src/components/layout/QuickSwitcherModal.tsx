@@ -212,16 +212,16 @@ export function QuickSwitcherModal() {
   if (!quickSwitcherOpen) return null;
 
   const renderIcon = (item: QuickSwitcherItem) => {
-    if (item.kind === "voice") return <Volume2 className="h-4 w-4 text-[var(--vox-accent)]" />;
-    if (item.kind === "channel") return <Hash className="h-4 w-4 text-[var(--vox-text-muted)]" />;
-    if (item.kind === "dm") return <MessageSquare className="h-4 w-4 text-[var(--vox-accent)]" />;
+    if (item.kind === "voice") return <Volume2 className="h-4 w-4 text-[var(--vekko-accent)]" />;
+    if (item.kind === "channel") return <Hash className="h-4 w-4 text-[var(--vekko-text-muted)]" />;
+    if (item.kind === "dm") return <MessageSquare className="h-4 w-4 text-[var(--vekko-accent)]" />;
     if (item.id === "view-friends")
-      return <Users className="h-4 w-4 text-[var(--vox-text-secondary)]" />;
+      return <Users className="h-4 w-4 text-[var(--vekko-text-secondary)]" />;
     if (item.id === "view-notifications")
-      return <Bell className="h-4 w-4 text-[var(--vox-text-secondary)]" />;
+      return <Bell className="h-4 w-4 text-[var(--vekko-text-secondary)]" />;
     if (item.id === "view-settings")
-      return <Settings className="h-4 w-4 text-[var(--vox-text-secondary)]" />;
-    return <Hash className="h-4 w-4 text-[var(--vox-text-muted)]" />;
+      return <Settings className="h-4 w-4 text-[var(--vekko-text-secondary)]" />;
+    return <Hash className="h-4 w-4 text-[var(--vekko-text-muted)]" />;
   };
 
   return (
@@ -233,11 +233,11 @@ export function QuickSwitcherModal() {
       onClick={() => setQuickSwitcherOpen(false)}
     >
       <div
-        className="vox-animate-modal w-full max-w-lg overflow-hidden rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] shadow-[var(--vox-shadow-lg)]"
+        className="vekko-animate-modal w-full max-w-lg overflow-hidden rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] shadow-[var(--vekko-shadow-lg)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-[var(--vox-border-subtle)] px-3.5 py-3">
-          <Search className="h-4 w-4 text-[var(--vox-text-muted)] shrink-0" />
+        <div className="flex items-center gap-2.5 border-b border-[var(--vekko-border-subtle)] px-3.5 py-3">
+          <Search className="h-4 w-4 text-[var(--vekko-text-muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -265,16 +265,16 @@ export function QuickSwitcherModal() {
             }}
             placeholder="Jump to channel, DM, community, or settings"
             aria-label="Jump to channel, DM, community, or settings"
-            className="flex-1 bg-transparent text-sm text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] outline-none"
+            className="flex-1 bg-transparent text-sm text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none"
           />
-          <kbd className="rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vox-text-muted)]">
+          <kbd className="rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vekko-text-muted)]">
             Esc
           </kbd>
         </div>
 
         <div className="max-h-72 overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[var(--vox-text-muted)]">
+            <p className="py-8 text-center text-xs text-[var(--vekko-text-muted)]">
               No matching channels, DMs, or views
             </p>
           ) : (
@@ -287,19 +287,19 @@ export function QuickSwitcherModal() {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={item.onSelect}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-[var(--vox-radius-sm)] px-3 py-2 text-left transition-colors cursor-pointer",
+                    "flex w-full items-center justify-between gap-3 rounded-[var(--vekko-radius-sm)] px-3 py-2 text-left transition-colors cursor-pointer",
                     active
-                      ? "bg-[var(--vox-bg-active)] text-[var(--vox-text-primary)]"
-                      : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
+                      ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-text-primary)]"
+                      : "text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)]",
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     {renderIcon(item)}
-                    <span className="truncate text-sm font-medium text-[var(--vox-text-primary)]">
+                    <span className="truncate text-sm font-medium text-[var(--vekko-text-primary)]">
                       {item.label}
                     </span>
                   </div>
-                  <span className="shrink-0 truncate text-xs text-[var(--vox-text-muted)]">
+                  <span className="shrink-0 truncate text-xs text-[var(--vekko-text-muted)]">
                     {item.subtitle}
                   </span>
                 </button>
@@ -308,10 +308,10 @@ export function QuickSwitcherModal() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-3.5 py-2 text-[11px] text-[var(--vox-text-muted)]">
+        <div className="flex items-center justify-between border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-3.5 py-2 text-[11px] text-[var(--vekko-text-muted)]">
           <span>Use arrow keys and Enter to switch</span>
           <div className="flex items-center gap-1.5">
-            <kbd className="rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px]">
+            <kbd className="rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px]">
               Ctrl K
             </kbd>
           </div>

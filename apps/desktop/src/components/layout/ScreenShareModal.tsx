@@ -258,7 +258,7 @@ export function ScreenShareModal({
         {error && (
           <div
             role="alert"
-            className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 px-3 py-2 text-xs text-[var(--vox-danger)]"
+            className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 px-3 py-2 text-xs text-[var(--vekko-danger)]"
           >
             {error}
           </div>
@@ -272,10 +272,10 @@ export function ScreenShareModal({
                 key={src.id}
                 type="button"
                 onClick={() => setSelectedId(src.id)}
-                className={`group flex flex-col overflow-hidden rounded-[var(--vox-radius-md)] border text-left transition-colors cursor-pointer ${
+                className={`group flex flex-col overflow-hidden rounded-[var(--vekko-radius-md)] border text-left transition-colors cursor-pointer ${
                   active
-                    ? "border-[var(--vox-accent)] ring-2 ring-[var(--vox-accent)]/40 bg-[var(--vox-bg-elevated)]"
-                    : "border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] hover:border-[var(--vox-accent)]/60"
+                    ? "border-[var(--vekko-accent)] ring-2 ring-[var(--vekko-accent)]/40 bg-[var(--vekko-bg-elevated)]"
+                    : "border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] hover:border-[var(--vekko-accent)]/60"
                 }`}
               >
                 <div className="aspect-video w-full bg-black/80 overflow-hidden flex items-center justify-center">
@@ -286,14 +286,14 @@ export function ScreenShareModal({
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <Monitor className="h-6 w-6 text-[var(--vox-text-muted)]" />
+                    <Monitor className="h-6 w-6 text-[var(--vekko-text-muted)]" />
                   )}
                 </div>
                 <div className="p-2 space-y-0.5">
-                  <p className="truncate text-xs font-medium text-[var(--vox-text-primary)]">
+                  <p className="truncate text-xs font-medium text-[var(--vekko-text-primary)]">
                     {src.title}
                   </p>
-                  <p className="truncate text-[10px] text-[var(--vox-text-muted)]">
+                  <p className="truncate text-[10px] text-[var(--vekko-text-muted)]">
                     {src.app_name ?? "Display"} · {src.width}×{src.height}
                   </p>
                 </div>
@@ -301,16 +301,16 @@ export function ScreenShareModal({
             );
           })}
           {!loading && filtered.length === 0 && (
-            <p className="col-span-full py-8 text-center text-xs text-[var(--vox-text-muted)]">
+            <p className="col-span-full py-8 text-center text-xs text-[var(--vekko-text-muted)]">
               No {tab === "screen" ? "displays" : "visible application windows"} found.
             </p>
           )}
         </div>
 
-        <div className="space-y-3 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3">
+        <div className="space-y-3 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-1">
-              <span className="block text-[11px] font-medium text-[var(--vox-text-secondary)]">
+              <span className="block text-[11px] font-medium text-[var(--vekko-text-secondary)]">
                 Stream Quality
               </span>
               <SlidingTabs<QualityTier>
@@ -325,20 +325,20 @@ export function ScreenShareModal({
                 qualityTier === "audio_only" ? "opacity-40 pointer-events-none" : ""
               }`}
             >
-              <span className="block text-[11px] font-medium text-[var(--vox-text-secondary)]">
+              <span className="block text-[11px] font-medium text-[var(--vekko-text-secondary)]">
                 Frame Rate
               </span>
               <SlidingTabs<FpsTier> items={FPS_OPTIONS} value={fpsTier} onChange={setFpsTier} />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--vox-border-subtle)]/70">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--vekko-border-subtle)]/70">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--vox-text-primary)]">
-                <Volume2 className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--vekko-text-primary)]">
+                <Volume2 className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
                 <span>{tab === "window" ? "Share Application Audio" : "Share System Audio"}</span>
               </div>
-              <p className="text-[11px] text-[var(--vox-text-muted)]">
+              <p className="text-[11px] text-[var(--vekko-text-muted)]">
                 {effective.audioOnly
                   ? "Audio only. No video frames are captured."
                   : isCappedToSource
@@ -346,7 +346,7 @@ export function ScreenShareModal({
                     : `Streaming ${effective.width}×${effective.height} @ ${effective.fps} FPS`}
               </p>
               {tab === "window" && (shareAudio || effective.audioOnly) && (
-                <p className="text-[11px] text-[var(--vox-text-secondary)]">
+                <p className="text-[11px] text-[var(--vekko-text-secondary)]">
                   Includes audio from the app and its child processes, including other windows they
                   own.
                 </p>

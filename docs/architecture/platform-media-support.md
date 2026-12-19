@@ -2,7 +2,7 @@
 
 > Experimental desktop · Windows native capture
 
-The experimental branch publishes browser WebRTC tracks over P2P or the embedded str0m SFU. The desktop uses Tauri channels to deliver JPEG frames and stereo float PCM at 48 kHz from Windows to WebView2. Window capture checks the window handle against its owning process. If Windows Graphics Capture fails, PrintWindow can supply window pixels. Vox never substitutes a crop of the desktop for a selected application.
+The experimental branch publishes browser WebRTC tracks over P2P or the embedded str0m SFU. The desktop uses Tauri channels to deliver JPEG frames and stereo float PCM at 48 kHz from Windows to WebView2. Window capture checks the window handle against its owning process. If Windows Graphics Capture fails, PrintWindow can supply window pixels. Vekko Chat never substitutes a crop of the desktop for a selected application.
 
 ---
 
@@ -14,7 +14,7 @@ The experimental branch publishes browser WebRTC tracks over P2P or the embedded
 | Camera Capture (str0m) | WebView2 `navigator.mediaDevices.getUserMedia` | Supports device enumeration, `480p30` / `720p30` / `1080p30` presets, and VP8/H264 simulcast. |
 | Screen & Window Capture (SFU) | Windows Graphics Capture with a window-only PrintWindow fallback | Supports `720p30`, `1080p30`, `1080p60` presets. |
 | Application Audio | WASAPI process loopback | Includes the selected process tree. Requires Windows support. Failure stops startup without switching to system audio. |
-| Display Audio | WASAPI loopback | Attempts to exclude Vox. The default render device fallback may include other apps. |
+| Display Audio | WASAPI loopback | Attempts to exclude Vekko Chat. The default render device fallback may include other apps. |
 
 ---
 
