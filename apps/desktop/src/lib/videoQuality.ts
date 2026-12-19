@@ -10,7 +10,9 @@ export function videoEncoding(track: MediaStreamTrack, screen: boolean): RTCRtpE
         ? 5
         : pixels <= 1920 * 1080
           ? 8
-          : 14
+          : pixels <= 2560 * 1440
+            ? 14
+            : 20
     : pixels <= 1280 * 720
       ? 2.5
       : 4;

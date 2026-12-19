@@ -628,7 +628,7 @@ mod win_capture {
                             return;
                         }
                         let frame_interval =
-                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 30)));
+                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 60)));
                         let w = mon.rect.right - mon.rect.left;
                         let h = mon.rect.bottom - mon.rect.top;
                         unsafe {
@@ -689,7 +689,7 @@ mod win_capture {
                         }
                         let hwnd = HWND(hwnd_val as *mut core::ffi::c_void);
                         let frame_interval =
-                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 30)));
+                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 60)));
                         while !stop_video.load(Ordering::Relaxed) {
                             let started = Instant::now();
                             let is_valid = window_matches(hwnd_val,pid_val);

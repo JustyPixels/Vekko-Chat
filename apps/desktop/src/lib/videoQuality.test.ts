@@ -1,3 +1,4 @@
+import { videoStats } from "./videoStats";
 import { it, expect } from "vitest";
 import { videoStartBitrate, videoEncoding } from "./videoQuality";
 it("uses adaptive screen ceilings and favors motion at game frame rates", () => {
@@ -17,4 +18,71 @@ it("sets start bitrate once and preserves audio, RTX and sendonly sections", () 
     prefix + video.replace("VP8/90000", "VP8/90000\r\na=fmtp:96 x-google-start-bitrate=4000") + end,
   );
   expect(videoStartBitrate(out)).toBe(out);
+});
+
+it("allows 30 Mbps on a 4K60 screen", () => {
+  const t = {
+    getSettings: () => ({ width: 3840, height: 2160, frameRate: 60 }),
+  } as MediaStreamTrack;
+  expect(videoEncoding(t, true)).toEqual({ maxBitrate: 30000000, maxFramerate: 60 });
+});
+it("reports interval rates and queue delay without carrying stale samples", () => {
+  const sample = videoStats();
+  const report = (t: number) =>
+    new Map([
+      [
+        "id",
+        {
+          id: "id",
+          kind: "video",
+          type: "inbound-rtp",
+          timestamp: 1000 * t,
+          frameWidth: 1920,
+          frameHeight: 1080,
+          framesDecoded: 60 * t,
+          bytesReceived: 1000000 * t,
+          jitterBufferDelay: 3 * t,
+          jitterBufferEmittedCount: 60 * t,
+          totalDecodeTime: 0.12 * t,
+        },
+      ],
+    ]) as unknown as RTCStatsReport;
+  expect(sample(report(1))).toEqual([]);
+  expect(sample(report(2))[0]).toContain("60 fps · 8.00 Mbps · buffer 50 ms · decode 2.0 ms");
+  expect(sample(new Map() as unknown as RTCStatsReport)).toEqual([]);
+  expect(sample(report(5))).toEqual([]);
+});
+
+it("backs off a sustained overloaded 4K screen without penalizing static content", () => {
+  const sample = videoStats();
+  let scale = 1;
+  const sender = {
+    track: { id: "screen" },
+    getParameters: () => ({ encodings: [{ maxFramerate: 60 }] }),
+    setParameters: async (p: RTCRtpSendParameters) => {
+      scale = p.encodings[0].scaleResolutionDownBy ?? 1;
+    },
+  } as unknown as RTCRtpSender;
+  for (let i = 0; i < 8; i++) {
+    const stats = new Map<string, unknown>([
+      ["source", { trackIdentifier: "screen" }],
+      [
+        "out",
+        {
+          id: "out",
+          mediaSourceId: "source",
+          kind: "video",
+          type: "outbound-rtp",
+          timestamp: 1000 * i,
+          framesEncoded: i * 10,
+          bytesSent: i * 1000,
+          totalEncodeTime: Math.max(0, i - 4) * 0.8,
+          frameWidth: 3840,
+          frameHeight: 2160,
+        },
+      ],
+    ]);
+    sample(stats as unknown as RTCStatsReport, sender);
+    expect(scale).toBe(i < 7 ? 1 : 2);
+  }
 });

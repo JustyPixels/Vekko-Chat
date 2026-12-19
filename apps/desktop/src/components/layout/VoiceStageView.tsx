@@ -379,6 +379,7 @@ export function VoiceStageView({
     sfuSession,
     voiceChannelStates,
     activeSpeakerIds,
+    videoStats,
     videoTracks,
     participantVolumes,
     screenAudioVolumes,
@@ -454,6 +455,16 @@ export function VoiceStageView({
 
     return (
       <div className="flex flex-1 flex-col justify-between bg-[var(--vox-bg-surface)] p-6 gap-4 overflow-y-auto">
+        {videoTracks.length > 0 && videoStats.length > 0 && (
+          <details className="self-end max-w-full text-xs text-[var(--vox-text-secondary)]">
+            <summary className="cursor-pointer select-none">Video statistics</summary>
+            <div className="mt-2 space-y-1 rounded-lg bg-[var(--vox-bg-elevated)] p-3 tabular-nums">
+              {videoStats.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          </details>
+        )}
         {/* Centered Unified Stage */}
         <div className="my-auto flex flex-col items-center justify-center gap-4 w-full max-w-6xl mx-auto py-4">
           {spotlightedScreen && (
@@ -477,8 +488,9 @@ export function VoiceStageView({
                 avatarKey={resolveAvatarKey(spotlightedCamParticipant.user_id)}
                 isSelf={user?.id === spotlightedCamParticipant.user_id}
                 speaking={
-                  activeSpeakerIds.includes(spotlightedCamParticipant.user_id) ||
-                  spotlightedCamParticipant.speaking
+                  sfuSession
+                    ? activeSpeakerIds.includes(spotlightedCamParticipant.user_id)
+                    : spotlightedCamParticipant.speaking
                 }
                 cameraTrack={findCameraFor(
                   spotlightedCamParticipant.user_id,
@@ -510,7 +522,7 @@ export function VoiceStageView({
               .filter((p) => `cam:${p.user_id}` !== spotlightKey)
               .map((p) => {
                 const isSelf = user?.id === p.user_id;
-                const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+                const speaking = sfuSession ? activeSpeakerIds.includes(p.user_id) : p.speaking;
                 const cam = findCameraFor(p.user_id, isSelf);
                 return (
                   <ParticipantStageCard

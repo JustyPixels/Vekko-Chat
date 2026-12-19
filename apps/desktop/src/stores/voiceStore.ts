@@ -99,6 +99,7 @@ interface VoiceState {
   sfuSession: SfuSessionState | null;
   voiceChannelStates: Record<string, VoiceChannelStateDto>;
   activeSpeakerIds: string[];
+  videoStats: string[];
   videoTracks: SfuVideoTrackInfo[];
   participantVolumes: Record<string, number>;
   screenAudioVolumes: Record<string, number>;
@@ -186,6 +187,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   sfuSession: null,
   voiceChannelStates: {},
   activeSpeakerIds: [],
+  videoStats: [],
   videoTracks: [],
   participantVolumes: {},
   screenAudioVolumes: {},
@@ -368,6 +370,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         microphone: get().settings,
         muted: microphoneMuted(get()) || !tokenResp.can_publish,
         deafened,
+        onVideoStats: (videoStats) => set({ videoStats }),
         onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
         onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
         onConnectionState: (connectionState) =>
@@ -416,6 +419,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     set({
       sfuSession: null,
       activeSpeakerIds: [],
+      videoStats: [],
       videoTracks: [],
       cameraOn: false,
       screenSharing: false,
@@ -833,6 +837,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
               muted: microphoneMuted(get()),
               deafened,
               onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
+              onVideoStats: (videoStats) => set({ videoStats }),
               onDiagnostics: (diagnostics) => set({ diagnostics }),
               onError: (msg) => set({ error: msg }),
             })
@@ -964,6 +969,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
             microphone: settings,
             muted: microphoneMuted(get()),
             deafened,
+            onVideoStats: (videoStats) => set({ videoStats }),
             onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
             onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
             onConnectionState: (connectionState) =>
@@ -1021,6 +1027,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       sfuSession: null,
       voiceChannelStates: {},
       activeSpeakerIds: [],
+      videoStats: [],
       videoTracks: [],
       participantVolumes: {},
       screenAudioVolumes: {},

@@ -219,7 +219,7 @@ export function Sidebar() {
             }}
           />
           {participants.map((p) => {
-            const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+            const speaking = sfuSession ? activeSpeakerIds.includes(p.user_id) : p.speaking;
             const memberAvatarKey =
               p.user_id === authUser.id
                 ? authUser.avatar_key
@@ -735,7 +735,9 @@ export function Sidebar() {
                                 }}
                               />
                               {participants.map((p) => {
-                                const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+                                const speaking = sfuSession
+                                  ? activeSpeakerIds.includes(p.user_id)
+                                  : p.speaking;
                                 return (
                                   <div
                                     key={p.user_id}

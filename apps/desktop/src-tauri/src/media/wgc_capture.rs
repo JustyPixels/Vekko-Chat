@@ -57,6 +57,15 @@ pub(crate) fn scale_bgra_strided_to_rgb_into(
         return;
     }
 
+    // A native-size window needs only a channel shuffle. Avoid a division per pixel.
+    if (src_w, src_h) == (dst_w, dst_h) {
+        for (src, dst) in bgra.chunks(row_pitch).zip(rgb.chunks_exact_mut(dst_w * 3)) {
+            for (pixel, out) in src.chunks_exact(4).zip(dst.chunks_exact_mut(3)) {
+                out.copy_from_slice(&[pixel[2], pixel[1], pixel[0]]);
+            }
+        }
+        return;
+    }
     for dy in 0..dst_h {
         let sy = (dy * src_h) / dst_h;
         let row_start = sy * row_pitch;
@@ -425,6 +434,14 @@ mod win_wgc {
 mod tests {
     use super::{compute_capped_output_size, scale_bgra_strided_to_rgb};
 
+    #[test]
+    fn native_size_conversion_skips_row_padding() {
+        let bytes = [1, 2, 3, 255, 99, 99, 99, 99, 4, 5, 6, 255];
+        assert_eq!(
+            scale_bgra_strided_to_rgb(&bytes, 1, 2, 8, 1, 2),
+            vec![3, 2, 1, 6, 5, 4]
+        );
+    }
     #[test]
     fn compute_capped_output_size_never_upscales_and_preserves_aspect() {
         assert_eq!(

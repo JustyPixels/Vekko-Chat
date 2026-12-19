@@ -1,3 +1,4 @@
+import { parseResolutionAndFps } from "./screenPreset";
 import type { MicrophoneSettings } from "./microphone";
 export interface SfuVideoTrackInfo {
   key: string;
@@ -19,6 +20,7 @@ export interface SfuConnectOptions {
   onPingSample?: (rttMs: number) => void;
   onDisconnected?: () => void;
   onError?: (message: string) => void;
+  onVideoStats?: (lines: string[]) => void;
 }
 
 export interface CameraCaptureOptions {
@@ -84,11 +86,11 @@ export async function captureScreenStream(opts?: ScreenCaptureOptions): Promise<
   if (!md.getDisplayMedia) {
     throw new Error("Screen sharing (getDisplayMedia) is unavailable in this runtime.");
   }
-  const preset = mapVideoPreset(opts?.resolution ?? "1080p30");
+  const preset = parseResolutionAndFps(opts?.resolution ?? "1080p30");
   const videoConstraints: MediaTrackConstraints = {
     width: { ideal: preset.width },
     height: { ideal: preset.height },
-    frameRate: { ideal: preset.frameRate ?? 30 },
+    frameRate: { ideal: preset.fps, max: preset.fps },
   };
 
   try {
@@ -102,7 +104,7 @@ export async function captureScreenStream(opts?: ScreenCaptureOptions): Promise<
       throw err;
     }
     if (opts?.audio ?? true) {
-      return await md.getDisplayMedia({ video: true, audio: false });
+      return await md.getDisplayMedia({ video: videoConstraints, audio: false });
     }
     throw err;
   }

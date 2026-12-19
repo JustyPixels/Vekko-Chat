@@ -1,3 +1,4 @@
+import { videoStats } from "./videoStats";
 import { videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
@@ -20,6 +21,7 @@ export interface P2pConnectCallbacks {
   onVideoTracksChanged?: (tracks: SfuVideoTrackInfo[]) => void;
   onDiagnostics?: (diag: VoiceDiagnosticsDto) => void;
   onError?: (message: string) => void;
+  onVideoStats?: (lines: string[]) => void;
 }
 
 interface PeerSlot {
@@ -604,6 +606,7 @@ class P2pWebRtcClient {
     this.callbacks?.onVideoTracksChanged?.(Array.from(this.videoTracks.values()));
   }
 
+  private sampleVideo = videoStats();
   private startStatsLoop(): void {
     if (this.statsTimer) return;
     this.statsTimer = setInterval(() => {
@@ -616,6 +619,9 @@ class P2pWebRtcClient {
   private async collectDiagnostics(callId: string, slot: PeerSlot): Promise<void> {
     try {
       const stats = await slot.pc.getStats();
+      if (this.callId !== callId) return;
+      const lines = this.sampleVideo(stats, slot.screenVideoSender);
+      this.callbacks?.onVideoStats?.(lines);
       let candidateType = "none";
       let rttMs: number | null = null;
       let packetsSent = 0;
@@ -689,6 +695,7 @@ class P2pWebRtcClient {
     if (this.statsTimer) {
       clearInterval(this.statsTimer);
       this.statsTimer = null;
+      this.sampleVideo = videoStats();
     }
     for (const slot of this.peers.values()) {
       try {

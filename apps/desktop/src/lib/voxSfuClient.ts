@@ -1,3 +1,4 @@
+import { videoStats } from "./videoStats";
 import { videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
@@ -692,12 +693,16 @@ export class VoxSfuClient {
     if (this.pingTimer) {
       clearInterval(this.pingTimer);
     }
+    const sample = videoStats();
     this.pingTimer = setInterval(() => {
       const pc = this.pc;
       if (!pc) return;
       void pc
         .getStats()
         .then((stats) => {
+          if (this.pc !== pc) return;
+          const lines = sample(stats, this.screenVideoSender);
+          this.options?.onVideoStats?.(lines);
           stats.forEach((report) => {
             if (
               report.type === "candidate-pair" &&
