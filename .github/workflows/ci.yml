@@ -1,4 +1,4 @@
-name: Vox Desktop CI
+name: Vekko Chat CI
 
 on:
   push:

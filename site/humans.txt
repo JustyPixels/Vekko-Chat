@@ -4,10 +4,10 @@
   Support: https://ko-fi.com/justypixels
 
 /* PROJECT */
-  Name: Vox
+  Name: Vekko Chat
   Version: 0.4.1
   License: MIT
   Repositories:
-    - https://github.com/JustyPixels/Vox
-    - https://github.com/JustyPixels/Vox-Server
+    - https://github.com/JustyPixels/Vekko-Chat
+    - https://github.com/JustyPixels/Vekko-Server
   Built with: Rust, Tauri v2, React 19, Tailwind CSS, PostgreSQL 17, LiveKit, Coturn, Caddy

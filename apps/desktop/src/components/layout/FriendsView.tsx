@@ -203,11 +203,11 @@ export function FriendsView() {
         );
       }
       return (
-        <div className="flex-1 overflow-y-auto divide-y divide-[var(--vox-border-subtle)]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[var(--vekko-border-subtle)]">
           {liveFriends.map((friend) => (
             <div
               key={friend.user_id}
-              className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vox-radius-sm)] hover:bg-[var(--vox-bg-hover)] transition-colors"
+              className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vekko-radius-sm)] hover:bg-[var(--vekko-bg-hover)] transition-colors"
             >
               <button
                 type="button"
@@ -236,11 +236,11 @@ export function FriendsView() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-semibold">{friend.display_name}</span>
-                    <span className="text-xs text-[var(--vox-text-muted)]">
+                    <span className="text-xs text-[var(--vekko-text-muted)]">
                       {formatUserHandle(friend.username, friend.tag)}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-[var(--vox-text-secondary)]">
+                  <p className="truncate text-xs text-[var(--vekko-text-secondary)]">
                     {friend.custom_status ?? friend.status}
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export function FriendsView() {
                     void blockUser(friend.user_id).catch((e) => setActionError(String(e)))
                   }
                 >
-                  <ShieldBan className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+                  <ShieldBan className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
                 </Button>
               </div>
             </div>
@@ -304,14 +304,14 @@ export function FriendsView() {
         <div className="flex-1 overflow-y-auto space-y-4">
           {liveIncoming.length > 0 && (
             <div>
-              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vekko-text-muted)]">
                 Incoming · {liveIncoming.length}
               </p>
-              <div className="divide-y divide-[var(--vox-border-subtle)]">
+              <div className="divide-y divide-[var(--vekko-border-subtle)]">
                 {liveIncoming.map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-[var(--vox-radius-sm)] hover:bg-[var(--vox-bg-hover)]"
+                    className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-[var(--vekko-radius-sm)] hover:bg-[var(--vekko-bg-hover)]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar
@@ -323,7 +323,7 @@ export function FriendsView() {
                       />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{req.display_name}</p>
-                        <p className="truncate text-xs text-[var(--vox-text-muted)]">
+                        <p className="truncate text-xs text-[var(--vekko-text-muted)]">
                           {formatUserHandle(req.username, req.tag)} · Incoming request
                         </p>
                       </div>
@@ -359,14 +359,14 @@ export function FriendsView() {
 
           {liveOutgoing.length > 0 && (
             <div>
-              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+              <p className="px-2 pb-1.5 text-xs font-medium text-[var(--vekko-text-muted)]">
                 Outgoing · {liveOutgoing.length}
               </p>
-              <div className="divide-y divide-[var(--vox-border-subtle)]">
+              <div className="divide-y divide-[var(--vekko-border-subtle)]">
                 {liveOutgoing.map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-[var(--vox-radius-sm)] hover:bg-[var(--vox-bg-hover)]"
+                    className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-[var(--vekko-radius-sm)] hover:bg-[var(--vekko-bg-hover)]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar
@@ -378,7 +378,7 @@ export function FriendsView() {
                       />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{req.display_name}</p>
-                        <p className="truncate text-xs text-[var(--vox-text-muted)]">
+                        <p className="truncate text-xs text-[var(--vekko-text-muted)]">
                           {formatUserHandle(req.username, req.tag)} · Outgoing request
                         </p>
                       </div>
@@ -412,17 +412,17 @@ export function FriendsView() {
     }
 
     return (
-      <div className="flex-1 overflow-y-auto divide-y divide-[var(--vox-border-subtle)]">
+      <div className="flex-1 overflow-y-auto divide-y divide-[var(--vekko-border-subtle)]">
         {liveBlocked.map((b) => (
           <div
             key={b.user_id}
-            className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vox-radius-sm)] hover:bg-[var(--vox-bg-hover)]"
+            className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vekko-radius-sm)] hover:bg-[var(--vekko-bg-hover)]"
           >
             <div className="flex items-center gap-3 min-w-0">
               <Avatar name={b.display_name} size="md" status="offline" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{b.display_name}</p>
-                <p className="truncate text-xs text-[var(--vox-text-muted)]">@{b.username}</p>
+                <p className="truncate text-xs text-[var(--vekko-text-muted)]">@{b.username}</p>
               </div>
             </div>
             <Button
@@ -439,7 +439,7 @@ export function FriendsView() {
   };
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 bg-[var(--vox-bg-surface)] p-5 gap-4">
+    <div className="flex flex-1 flex-col min-h-0 bg-[var(--vekko-bg-surface)] p-5 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingTabs
           aria-label="Friends filter tabs"
@@ -448,14 +448,14 @@ export function FriendsView() {
             label: tab.label,
             badge:
               isLive && tab.value === "pending" && incomingRequests.length > 0 ? (
-                <span className="ml-1 rounded-full bg-[var(--vox-accent)] px-1.5 py-0.2 text-[10px] text-white">
+                <span className="ml-1 rounded-full bg-[var(--vekko-accent)] px-1.5 py-0.2 text-[10px] text-white">
                   {incomingRequests.length}
                 </span>
               ) : undefined,
           }))}
           value={friendsTab}
           onChange={setFriendsTab}
-          className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1"
+          className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] p-1"
         />
 
         <div className="flex items-center gap-2">
@@ -484,7 +484,7 @@ export function FriendsView() {
       </div>
 
       {actionError && (
-        <div className="rounded-[var(--vox-radius-sm)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        <div className="rounded-[var(--vekko-radius-sm)] border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {actionError}
         </div>
       )}
@@ -505,11 +505,11 @@ export function FriendsView() {
           }
         />
       ) : (
-        <div className="flex-1 overflow-y-auto divide-y divide-[var(--vox-border-subtle)]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[var(--vekko-border-subtle)]">
           {filteredPreview.map((friend) => (
             <div
               key={friend.id}
-              className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vox-radius-sm)] hover:bg-[var(--vox-bg-hover)] transition-colors"
+              className="flex items-center justify-between gap-3 py-3 px-2 rounded-[var(--vekko-radius-sm)] hover:bg-[var(--vekko-bg-hover)] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar
@@ -521,9 +521,11 @@ export function FriendsView() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-semibold">{friend.displayName}</span>
-                    <span className="text-xs text-[var(--vox-text-muted)]">@{friend.username}</span>
+                    <span className="text-xs text-[var(--vekko-text-muted)]">
+                      @{friend.username}
+                    </span>
                   </div>
-                  <p className="truncate text-xs text-[var(--vox-text-secondary)]">
+                  <p className="truncate text-xs text-[var(--vekko-text-secondary)]">
                     {friend.customStatus ?? friend.status}
                   </p>
                 </div>
@@ -552,7 +554,7 @@ export function FriendsView() {
         description={
           isLive
             ? "Enter a Username#TAG (or unique username) to send a friend request."
-            : "Friend requests require an authenticated Vox server connection."
+            : "Friend requests require an authenticated Vekko server connection."
         }
       >
         {isLive ? (
@@ -587,8 +589,8 @@ export function FriendsView() {
             </div>
           </form>
         ) : (
-          <p className="text-sm text-[var(--vox-text-secondary)]">
-            Sign in to a Vox server to send friend requests, accept incoming requests, and manage
+          <p className="text-sm text-[var(--vekko-text-secondary)]">
+            Sign in to a Vekko server to send friend requests, accept incoming requests, and manage
             blocked users.
           </p>
         )}

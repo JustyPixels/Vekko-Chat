@@ -141,7 +141,7 @@ function ParticipantStageCard({
       className={`group relative flex flex-col items-center justify-center overflow-hidden transition-[border-color,box-shadow] ${
         isFullscreen
           ? "h-screen w-screen max-w-none rounded-none border-0 bg-black"
-          : `rounded-[var(--vox-radius-lg)] border bg-[var(--vox-bg-elevated)] ${
+          : `rounded-[var(--vekko-radius-lg)] border bg-[var(--vekko-bg-elevated)] ${
               spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
             }`
       } ${
@@ -149,7 +149,7 @@ function ParticipantStageCard({
           ? "border-emerald-400 ring-2 ring-emerald-400/35"
           : isFullscreen
             ? ""
-            : "border-[var(--vox-border-subtle)]"
+            : "border-[var(--vekko-border-subtle)]"
       }`}
     >
       {cameraTrack ? (
@@ -195,7 +195,7 @@ function ParticipantStageCard({
             </button>
           </div>
           <div className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 text-xs text-white backdrop-blur-sm">
-            <Video className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+            <Video className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
             <span>
               {participant.display_name}
               {isSelf ? " (You)" : ""}
@@ -230,7 +230,7 @@ function ParticipantStageCard({
               {participant.display_name}
               {isSelf ? " (You)" : ""}
             </p>
-            <p className="text-xs text-[var(--vox-text-secondary)]">
+            <p className="text-xs text-[var(--vekko-text-secondary)]">
               {participant.deafened
                 ? "Deafened"
                 : participant.muted
@@ -241,7 +241,7 @@ function ParticipantStageCard({
             </p>
           </div>
           {!isSelf && (
-            <label className="w-full max-w-[160px] text-[10px] text-[var(--vox-text-muted)] space-y-1">
+            <label className="w-full max-w-[160px] text-[10px] text-[var(--vekko-text-muted)] space-y-1">
               <span className="flex justify-between">
                 <span>Volume</span>
                 <span>{Math.round(volume * 100)}%</span>
@@ -288,7 +288,7 @@ function ScreenTile({
       className={`group relative overflow-hidden bg-black transition-colors ${
         isFullscreen
           ? "flex h-screen w-screen max-w-none items-center justify-center rounded-none border-0"
-          : `rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] ${
+          : `rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] ${
               spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
             }`
       }`}
@@ -460,7 +460,7 @@ export function VoiceStageView({
     );
 
     return (
-      <div className="flex flex-1 flex-col justify-between bg-[var(--vox-bg-surface)] p-6 gap-4 overflow-y-auto">
+      <div className="flex flex-1 flex-col justify-between bg-[var(--vekko-bg-surface)] p-6 gap-4 overflow-y-auto">
         {/* Centered Unified Stage */}
         <div className="my-auto flex flex-col items-center justify-center gap-4 w-full max-w-6xl mx-auto py-4">
           {spotlightedScreen && (
@@ -575,16 +575,16 @@ export function VoiceStageView({
   if (user) {
     const lobbyParticipants = channelId ? (voiceChannelStates[channelId]?.participants ?? []) : [];
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-[var(--vox-bg-surface)] p-6">
-        <div className="w-full max-w-md rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]">
+      <div className="flex flex-1 flex-col items-center justify-center bg-[var(--vekko-bg-surface)] p-6">
+        <div className="w-full max-w-md rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-6 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]">
             <Volume2 className="h-6 w-6" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[var(--vox-text-primary)]">
+            <h2 className="text-base font-semibold text-[var(--vekko-text-primary)]">
               {channelName}
             </h2>
-            <p className="mt-1 text-xs text-[var(--vox-text-secondary)]">
+            <p className="mt-1 text-xs text-[var(--vekko-text-secondary)]">
               {lobbyParticipants.length > 0
                 ? `${lobbyParticipants.length} member${lobbyParticipants.length === 1 ? "" : "s"} currently in this voice channel`
                 : "No one is currently in this voice channel."}
@@ -595,7 +595,7 @@ export function VoiceStageView({
               {lobbyParticipants.map((p) => (
                 <div
                   key={p.user_id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] px-2.5 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] px-2.5 py-1 text-xs"
                 >
                   <Avatar name={p.display_name} size="xs" />
                   <span>{p.display_name}</span>
@@ -630,20 +630,20 @@ export function VoiceStageView({
   const screenSharing = voiceSession?.screenSharing ?? false;
 
   return (
-    <div className="flex flex-1 flex-col justify-between bg-[var(--vox-bg-surface)] p-6">
+    <div className="flex flex-1 flex-col justify-between bg-[var(--vekko-bg-surface)] p-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs text-[var(--vox-text-secondary)]">
-          <Radio className="h-4 w-4 text-[var(--vox-success)]" />
+        <div className="flex items-center gap-2 text-xs text-[var(--vekko-text-secondary)]">
+          <Radio className="h-4 w-4 text-[var(--vekko-success)]" />
           <span>Voice Stage Preview — {channelName}</span>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-1 text-xs text-[var(--vox-text-secondary)]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-1 text-xs text-[var(--vekko-text-secondary)]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
           <span>Target: LiveKit SFU · Direct P2P WebRTC</span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4 my-auto max-w-4xl mx-auto w-full py-8">
-        <div className="flex w-72 sm:w-80 aspect-video flex-col items-center justify-center gap-3 rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-6">
+        <div className="flex w-72 sm:w-80 aspect-video flex-col items-center justify-center gap-3 rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-6">
           <Avatar
             name={currentUser.displayName}
             color={currentUser.color}
@@ -652,7 +652,7 @@ export function VoiceStageView({
           />
           <div className="text-center">
             <p className="text-sm font-semibold">{currentUser.displayName}</p>
-            <p className="text-xs text-[var(--vox-text-secondary)]">
+            <p className="text-xs text-[var(--vekko-text-secondary)]">
               {muted ? "Muted" : "Speaking Preview"}
               {cameraOn ? " · Camera On" : ""}
               {screenSharing ? " · Sharing Screen" : ""}
@@ -673,8 +673,8 @@ export function VoiceStageView({
           onToggleScreenShare={toggleScreenShare}
           onDisconnect={leavePreviewVoice}
         />
-        <p className="text-[11px] text-[var(--vox-text-muted)]">
-          UI controls preview only — sign in to a Vox server to join live voice channels.
+        <p className="text-[11px] text-[var(--vekko-text-muted)]">
+          UI controls preview only — sign in to a Vekko server to join live voice channels.
         </p>
       </div>
     </div>

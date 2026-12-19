@@ -627,7 +627,7 @@ mod tests {
         let updated = WizardStepState {
             step: 3,
             completed: false,
-            server_url: Some(String::from("https://vox.example.com")),
+            server_url: Some(String::from("https://vekko.example.com")),
             pending_email: Some(String::from("alice@example.com")),
         };
         storage

@@ -22,6 +22,6 @@ export { SlidingTabs, type SlidingTabItem, type SlidingTabsProps } from "./Slidi
 export { EmptyState, ErrorState, LoadingState } from "./StateViews";
 export { Switch, type SwitchProps } from "./Switch";
 export { TextEditContextMenu } from "./TextEditContextMenu";
-export { Tooltip, VoxTooltipProvider, type TooltipProps } from "./Tooltip";
+export { Tooltip, VekkoTooltipProvider, type TooltipProps } from "./Tooltip";
 export { type ProfileCardSubject, UserProfileModal } from "./UserProfileModal";
 export { VoiceControls, type VoiceControlsProps } from "./VoiceControls";

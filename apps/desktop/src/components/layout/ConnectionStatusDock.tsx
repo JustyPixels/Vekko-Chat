@@ -11,7 +11,7 @@ import { Button, Tooltip } from "../ui";
 function PingSparkline({ samples }: { samples: number[] }) {
   if (samples.length < 2) {
     return (
-      <div className="flex h-12 items-center justify-center rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)]/70 text-[11px] text-[var(--vox-text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)]/70 text-[11px] text-[var(--vekko-text-muted)]">
         Collecting ping samples...
       </div>
     );
@@ -32,7 +32,7 @@ function PingSparkline({ samples }: { samples: number[] }) {
     .join(" ");
 
   return (
-    <div className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)]/70 p-1.5">
+    <div className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)]/70 p-1.5">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-11 w-full overflow-visible"
@@ -40,7 +40,7 @@ function PingSparkline({ samples }: { samples: number[] }) {
       >
         <polyline
           fill="none"
-          stroke="var(--vox-accent)"
+          stroke="var(--vekko-accent)"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -101,14 +101,14 @@ export function ConnectionStatusDock() {
 
   const pingColor =
     voiceError != null
-      ? "text-[var(--vox-danger)]"
+      ? "text-[var(--vekko-danger)]"
       : !isConnected
         ? "text-amber-400"
         : currentPingMs == null || currentPingMs < 80
-          ? "text-[var(--vox-success)]"
+          ? "text-[var(--vekko-success)]"
           : currentPingMs < 180
             ? "text-amber-400"
-            : "text-[var(--vox-danger)]";
+            : "text-[var(--vekko-danger)]";
 
   const transportLabel = isSfu
     ? "LiveKit SFU"
@@ -132,13 +132,13 @@ export function ConnectionStatusDock() {
   return (
     <div
       ref={containerRef}
-      className="relative border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/75 px-2.5 py-2"
+      className="relative border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/75 px-2.5 py-2"
     >
       {popoverOpen && (
         <div
           role="dialog"
           aria-label="Connection details"
-          className="vox-animate-view absolute bottom-full left-2 right-2 mb-2 z-40 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-3 shadow-[var(--vox-shadow-lg)] space-y-2.5"
+          className="vekko-animate-view absolute bottom-full left-2 right-2 mb-2 z-40 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-3 shadow-[var(--vekko-shadow-lg)] space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold">
@@ -152,17 +152,17 @@ export function ConnectionStatusDock() {
             )}
           </div>
 
-          <div className="space-y-1 text-[11px] text-[var(--vox-text-secondary)]">
+          <div className="space-y-1 text-[11px] text-[var(--vekko-text-secondary)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[var(--vox-text-muted)]">
+              <span className="inline-flex items-center gap-1 text-[var(--vekko-text-muted)]">
                 <ShieldCheck className="h-3 w-3" />
                 Transport
               </span>
-              <span className="font-medium text-[var(--vox-text-primary)]">{transportLabel}</span>
+              <span className="font-medium text-[var(--vekko-text-primary)]">{transportLabel}</span>
             </div>
             {serverUrl && (
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[var(--vox-text-muted)]">
+                <span className="inline-flex items-center gap-1 text-[var(--vekko-text-muted)]">
                   <Server className="h-3 w-3" />
                   Server
                 </span>
@@ -174,13 +174,13 @@ export function ConnectionStatusDock() {
             {!isSfu && diagnostics && (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--vox-text-muted)]">ICE / Candidate</span>
+                  <span className="text-[var(--vekko-text-muted)]">ICE / Candidate</span>
                   <span>
                     {diagnostics.ice_connection_state} · {diagnostics.candidate_type}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--vox-text-muted)]">Codec / Loss</span>
+                  <span className="text-[var(--vekko-text-muted)]">Codec / Loss</span>
                   <span>
                     {diagnostics.codec} · {diagnostics.packets_lost} lost
                   </span>
@@ -190,7 +190,7 @@ export function ConnectionStatusDock() {
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[10px] text-[var(--vox-text-muted)]">
+            <div className="flex items-center justify-between text-[10px] text-[var(--vekko-text-muted)]">
               <span>Ping over time</span>
               <span className="tabular-nums">{avgPing != null ? `avg ${avgPing} ms` : "-"}</span>
             </div>
@@ -198,13 +198,13 @@ export function ConnectionStatusDock() {
           </div>
 
           {upgradeNotice && (
-            <div className="rounded-[var(--vox-radius-sm)] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
+            <div className="rounded-[var(--vekko-radius-sm)] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
               {upgradeNotice}
             </div>
           )}
 
           {voiceError && (
-            <div className="flex items-start justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 px-2.5 py-1.5 text-[11px] text-[var(--vox-danger)]">
+            <div className="flex items-start justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 px-2.5 py-1.5 text-[11px] text-[var(--vekko-danger)]">
               <span className="inline-flex items-start gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span>{voiceError}</span>
@@ -226,7 +226,7 @@ export function ConnectionStatusDock() {
           type="button"
           onClick={() => setPopoverOpen((v) => !v)}
           aria-label="Inspect voice connection"
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--vox-radius-sm)] px-1.5 py-1 text-left hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--vekko-radius-sm)] px-1.5 py-1 text-left hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-pointer"
         >
           <Wifi className={cn("h-4 w-4 shrink-0", pingColor)} />
           <div className="min-w-0 flex-1">
@@ -235,12 +235,14 @@ export function ConnectionStatusDock() {
                 {isConnected ? "Voice Connected" : "Connecting..."}
               </span>
               {currentPingMs != null && (
-                <span className="text-[10px] font-mono tabular-nums text-[var(--vox-text-muted)]">
+                <span className="text-[10px] font-mono tabular-nums text-[var(--vekko-text-muted)]">
                   {currentPingMs}ms
                 </span>
               )}
             </div>
-            <p className="truncate text-[11px] text-[var(--vox-text-secondary)]">{channelLabel}</p>
+            <p className="truncate text-[11px] text-[var(--vekko-text-secondary)]">
+              {channelLabel}
+            </p>
           </div>
         </button>
 
@@ -279,7 +281,7 @@ export function ConnectionStatusDock() {
                   void hangupCall();
                 }
               }}
-              className="text-[var(--vox-danger)] hover:bg-[var(--vox-danger)]/15"
+              className="text-[var(--vekko-danger)] hover:bg-[var(--vekko-danger)]/15"
             >
               <PhoneOff className="h-4 w-4" />
             </Button>

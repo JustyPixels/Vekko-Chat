@@ -87,9 +87,9 @@ export function resolveProfileCardAppearance(style?: ProfileStyleDto | null): {
   if (fontEntry && fontEntry.id !== "default") {
     inlineStyle.fontFamily = fontEntry.cssFont;
   }
-  inlineStyle["--vox-profile-glow"] = `${accent}66`;
+  inlineStyle["--vekko-profile-glow"] = `${accent}66`;
 
-  let borderClass = "border border-[var(--vox-border-subtle)]";
+  let borderClass = "border border-[var(--vekko-border-subtle)]";
   if (s.border_style === "accent") {
     borderClass = "border-2";
     inlineStyle.borderColor = accent;
@@ -106,7 +106,8 @@ export function resolveProfileCardAppearance(style?: ProfileStyleDto | null): {
     inlineStyle.boxShadow = `inset 0 0 0 1px ${accent}55, 0 10px 28px -8px ${accent}55`;
   }
 
-  const animClass = s.animation && s.animation !== "none" ? `vox-profile-anim-${s.animation}` : "";
+  const animClass =
+    s.animation && s.animation !== "none" ? `vekko-profile-anim-${s.animation}` : "";
 
   return {
     className: `${borderClass} ${animClass}`.trim(),

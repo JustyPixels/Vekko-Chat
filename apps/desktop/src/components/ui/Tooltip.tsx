@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 
-export function VoxTooltipProvider({ children }: { children: ReactNode }) {
+export function VekkoTooltipProvider({ children }: { children: ReactNode }) {
   return <RadixTooltip.Provider delayDuration={250}>{children}</RadixTooltip.Provider>;
 }
 
@@ -19,10 +19,10 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
         <RadixTooltip.Content
           side={side}
           sideOffset={6}
-          className="z-50 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vox-text-primary)] shadow-[var(--vox-shadow-md)]"
+          className="z-50 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vekko-text-primary)] shadow-[var(--vekko-shadow-md)]"
         >
           {content}
-          <RadixTooltip.Arrow className="fill-[var(--vox-bg-elevated)]" />
+          <RadixTooltip.Arrow className="fill-[var(--vekko-bg-elevated)]" />
         </RadixTooltip.Content>
       </RadixTooltip.Portal>
     </RadixTooltip.Root>

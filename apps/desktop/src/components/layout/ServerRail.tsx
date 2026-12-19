@@ -22,7 +22,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useCommunityStore } from "../../stores/communityStore";
 import { type CommunityFolder, type FolderIconId, useFolderStore } from "../../stores/folderStore";
 import { useUiStore } from "../../stores/uiStore";
-import { VoxLogo } from "../VoxLogo";
+import { VekkoLogo } from "../VekkoLogo";
 import {
   Button,
   ContextMenu,
@@ -202,17 +202,17 @@ export function ServerRail() {
   return (
     <nav
       aria-label="Communities and Home"
-      className="flex w-[68px] shrink-0 flex-col items-center gap-2.5 border-r border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] py-3 overflow-y-auto"
+      className="flex w-[68px] shrink-0 flex-col items-center gap-2.5 border-r border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] py-3 overflow-y-auto"
     >
       <ServerIcon
         name="Home & Direct Messages"
         active={activeScope === "home"}
         unreadCount={totalUnreadDms}
         onClick={() => selectHome()}
-        icon={<VoxLogo variant="mark" className="h-7 w-7" />}
+        icon={<VekkoLogo variant="mark" className="h-7 w-7" />}
       />
 
-      <div className="h-px w-8 bg-[var(--vox-border-subtle)]" />
+      <div className="h-px w-8 bg-[var(--vekko-border-subtle)]" />
 
       <div className="flex w-full flex-col items-center gap-2">
         {folders.map((folder) => {
@@ -301,7 +301,7 @@ export function ServerRail() {
             type="button"
             aria-label="Create Server Folder"
             onClick={() => openCreateFolderModal()}
-            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] text-[var(--vox-text-secondary)] hover:border-[var(--vox-accent)] hover:text-[var(--vox-accent)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] text-[var(--vekko-text-secondary)] hover:border-[var(--vekko-accent)] hover:text-[var(--vekko-accent)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
           >
             <FolderPlus className="h-5 w-5" />
           </button>
@@ -312,7 +312,7 @@ export function ServerRail() {
             type="button"
             aria-label="Add or Join Community"
             onClick={() => setAddCommunityModalOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-dashed border-[var(--vox-border-strong)] bg-[var(--vox-bg-elevated)] text-[var(--vox-accent)] hover:border-[var(--vox-accent)] hover:bg-[var(--vox-accent-subtle)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-[22px] hover:rounded-[14px] border border-dashed border-[var(--vekko-border-strong)] bg-[var(--vekko-bg-elevated)] text-[var(--vekko-accent)] hover:border-[var(--vekko-accent)] hover:bg-[var(--vekko-accent-subtle)] transition-[background-color,border-color,color,border-radius] cursor-pointer"
           >
             <Plus className="h-5 w-5" />
           </button>
@@ -356,7 +356,7 @@ export function ServerRail() {
           />
 
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[var(--vox-text-secondary)]">Folder Color</p>
+            <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">Folder Color</p>
             <div className="flex items-center gap-2">
               {FOLDER_COLORS.map((c) => (
                 <button
@@ -377,23 +377,23 @@ export function ServerRail() {
                 aria-label="Custom folder color"
                 value={folderColor}
                 onChange={(e) => setFolderColor(e.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border border-[var(--vox-border-subtle)] bg-transparent p-0.5"
+                className="h-7 w-9 cursor-pointer rounded border border-[var(--vekko-border-subtle)] bg-transparent p-0.5"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[var(--vox-text-secondary)]">Folder Icon</p>
+            <p className="text-xs font-medium text-[var(--vekko-text-secondary)]">Folder Icon</p>
             <div className="grid grid-cols-4 gap-1.5">
               {FOLDER_ICONS.map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setFolderIcon(id)}
-                  className={`flex flex-col items-center gap-1 rounded-[var(--vox-radius-sm)] border p-2 text-[10px] cursor-pointer transition-colors ${
+                  className={`flex flex-col items-center gap-1 rounded-[var(--vekko-radius-sm)] border p-2 text-[10px] cursor-pointer transition-colors ${
                     folderIcon === id
-                      ? "border-[var(--vox-accent)] bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                      : "border-[var(--vox-border-subtle)] text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]"
+                      ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                      : "border-[var(--vekko-border-subtle)] text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)]"
                   }`}
                 >
                   <Icon className="h-4 w-4" />

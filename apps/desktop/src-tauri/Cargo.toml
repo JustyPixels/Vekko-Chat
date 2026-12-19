@@ -1,12 +1,12 @@
 [package]
-name = "vox-desktop"
+name = "vekko-chat"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "vox_desktop_lib"
+name = "vekko_chat_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

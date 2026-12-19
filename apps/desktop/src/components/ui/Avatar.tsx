@@ -24,10 +24,10 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
 };
 
 const STATUS_DOT_CLASSES: Record<PresenceStatus, string> = {
-  online: "bg-[var(--vox-success)]",
-  idle: "bg-[var(--vox-warning)]",
-  dnd: "bg-[var(--vox-danger)]",
-  offline: "bg-[var(--vox-text-muted)]",
+  online: "bg-[var(--vekko-success)]",
+  idle: "bg-[var(--vekko-warning)]",
+  dnd: "bg-[var(--vekko-danger)]",
+  offline: "bg-[var(--vekko-text-muted)]",
 };
 
 export function Avatar({
@@ -56,7 +56,7 @@ export function Avatar({
           "flex items-center justify-center rounded-full font-semibold text-white overflow-hidden select-none transition-shadow",
           SIZE_CLASSES[size],
           isSpeaking &&
-            "ring-2 ring-[var(--vox-success)] ring-offset-2 ring-offset-[var(--vox-bg-surface)]",
+            "ring-2 ring-[var(--vekko-success)] ring-offset-2 ring-offset-[var(--vekko-bg-surface)]",
         )}
         style={{ backgroundColor: resolvedSrc ? undefined : color }}
       >
@@ -71,7 +71,7 @@ export function Avatar({
           title={status}
           aria-label={`Status: ${status}`}
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-[var(--vox-bg-sidebar)]",
+            "absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-[var(--vekko-bg-sidebar)]",
             size === "xs" || size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3",
             STATUS_DOT_CLASSES[status],
           )}

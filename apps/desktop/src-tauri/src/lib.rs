@@ -99,7 +99,7 @@ pub fn run() {
             let initial_desktop_settings =
                 tauri::async_runtime::block_on(storage.load_desktop_settings()).unwrap_or_default();
 
-            tracing::info!(%log_directory, "vox-desktop initialized");
+            tracing::info!(%log_directory, "vekko-chat initialized");
 
             app.manage(DesktopState {
                 log_directory,
@@ -340,6 +340,6 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {
-            tracing::error!(?err, "error while running vox-desktop");
+            tracing::error!(?err, "error while running vekko-chat");
         });
 }

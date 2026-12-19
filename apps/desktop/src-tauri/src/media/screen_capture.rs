@@ -575,7 +575,7 @@ mod win_capture {
             let stop_video = Arc::clone(&stop);
             spawn_capture_border(WgcTarget::Monitor(mon.hmon), Arc::clone(&stop));
             std::thread::Builder::new()
-                .name(String::from("vox-screen-video"))
+                .name(String::from("vekko-screen-video"))
                 .spawn(move || {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         if let Err(wgc_err) = run_wgc_capture(
@@ -646,7 +646,7 @@ mod win_capture {
             let stop_video = Arc::clone(&stop);
             spawn_capture_border(WgcTarget::Window(hwnd_val), Arc::clone(&stop));
             std::thread::Builder::new()
-                .name(String::from("vox-window-video"))
+                .name(String::from("vekko-window-video"))
                 .spawn(move || {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         if let Err(wgc_err) = run_wgc_capture(

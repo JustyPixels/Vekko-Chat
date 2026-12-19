@@ -56,7 +56,7 @@ export function IncomingCallModal() {
       aria-label={`Incoming call from ${incomingInvite.from_display_name}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-xs rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-6 shadow-2xl flex flex-col items-center text-center gap-4">
+      <div className="w-full max-w-xs rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-6 shadow-2xl flex flex-col items-center text-center gap-4">
         <div className="relative">
           <span className="absolute -inset-2 rounded-full bg-emerald-500/20 animate-ping" />
           <Avatar name={incomingInvite.from_display_name} size="lg" isSpeaking />
@@ -64,10 +64,10 @@ export function IncomingCallModal() {
 
         <div className="space-y-1">
           <p className="text-xs font-medium text-emerald-400">Incoming Voice Call</p>
-          <h2 className="text-lg font-semibold text-[var(--vox-text-primary)]">
+          <h2 className="text-lg font-semibold text-[var(--vekko-text-primary)]">
             {incomingInvite.from_display_name}
           </h2>
-          <p className="text-xs text-[var(--vox-text-muted)]">
+          <p className="text-xs text-[var(--vekko-text-muted)]">
             P2P Encrypted Audio · Click Accept to join
           </p>
         </div>

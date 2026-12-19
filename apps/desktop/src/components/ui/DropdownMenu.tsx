@@ -19,7 +19,7 @@ export function DropdownMenu({
         <RadixDropdown.Content
           align={align}
           sideOffset={6}
-          className="z-50 min-w-[180px] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-1.5 shadow-[var(--vox-shadow-lg)]"
+          className="z-50 min-w-[180px] rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-1.5 shadow-[var(--vekko-shadow-lg)]"
         >
           {children}
         </RadixDropdown.Content>
@@ -43,10 +43,10 @@ export function DropdownMenuItem({
     <RadixDropdown.Item
       onSelect={onSelect}
       className={cn(
-        "flex items-center gap-2 rounded-[var(--vox-radius-sm)] px-2.5 py-1.5 text-xs font-medium cursor-pointer outline-none select-none transition-colors",
+        "flex items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2.5 py-1.5 text-xs font-medium cursor-pointer outline-none select-none transition-colors",
         destructive
-          ? "text-[var(--vox-danger)] focus:bg-[var(--vox-danger)]/15"
-          : "text-[var(--vox-text-primary)] focus:bg-[var(--vox-bg-hover)]",
+          ? "text-[var(--vekko-danger)] focus:bg-[var(--vekko-danger)]/15"
+          : "text-[var(--vekko-text-primary)] focus:bg-[var(--vekko-bg-hover)]",
       )}
     >
       {icon}
@@ -56,12 +56,12 @@ export function DropdownMenuItem({
 }
 
 export function DropdownMenuSeparator() {
-  return <RadixDropdown.Separator className="my-1 h-px bg-[var(--vox-border-subtle)]" />;
+  return <RadixDropdown.Separator className="my-1 h-px bg-[var(--vekko-border-subtle)]" />;
 }
 
 export function DropdownMenuLabel({ children }: { children: ReactNode }) {
   return (
-    <RadixDropdown.Label className="px-2.5 py-1 text-xs font-medium text-[var(--vox-text-muted)]">
+    <RadixDropdown.Label className="px-2.5 py-1 text-xs font-medium text-[var(--vekko-text-muted)]">
       {children}
     </RadixDropdown.Label>
   );

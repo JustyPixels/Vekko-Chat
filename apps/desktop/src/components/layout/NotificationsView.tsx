@@ -31,9 +31,9 @@ export function NotificationsView() {
   const unreadCount = visible.filter((n) => !n.read).length;
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 bg-[var(--vox-bg-surface)] p-5 gap-4">
+    <div className="flex flex-1 flex-col min-h-0 bg-[var(--vekko-bg-surface)] p-5 gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[var(--vox-text-secondary)]">
+        <p className="text-xs text-[var(--vekko-text-secondary)]">
           {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}
           {isLive ? "" : " (UI Preview)"}
         </p>
@@ -72,18 +72,20 @@ export function NotificationsView() {
                 }
               }}
               className={cn(
-                "rounded-[var(--vox-radius-md)] border p-3.5 transition-colors",
-                isLive ? "cursor-pointer hover:border-[var(--vox-accent)]/70" : "",
+                "rounded-[var(--vekko-radius-md)] border p-3.5 transition-colors",
+                isLive ? "cursor-pointer hover:border-[var(--vekko-accent)]/70" : "",
                 notif.read
-                  ? "border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/40"
-                  : "border-[var(--vox-accent)]/50 bg-[var(--vox-accent-subtle)]",
+                  ? "border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/40"
+                  : "border-[var(--vekko-accent)]/50 bg-[var(--vekko-accent-subtle)]",
               )}
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">{notif.title}</h3>
-                <span className="text-[11px] text-[var(--vox-text-muted)]">{notif.timestamp}</span>
+                <span className="text-[11px] text-[var(--vekko-text-muted)]">
+                  {notif.timestamp}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-[var(--vox-text-secondary)]">{notif.body}</p>
+              <p className="mt-1 text-xs text-[var(--vekko-text-secondary)]">{notif.body}</p>
             </div>
           ))}
         </div>

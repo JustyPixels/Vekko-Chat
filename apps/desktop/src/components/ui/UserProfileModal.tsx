@@ -70,7 +70,7 @@ export function UserProfileModal({
         <div className="space-y-4">
           <div
             style={cardAppearance.inlineStyle}
-            className={`relative overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-elevated)] ${cardAppearance.className}`}
+            className={`relative overflow-hidden rounded-[var(--vekko-radius-md)] bg-[var(--vekko-bg-elevated)] ${cardAppearance.className}`}
           >
             {cardAppearance.overlayGradient && (
               <div
@@ -79,7 +79,7 @@ export function UserProfileModal({
                 className="pointer-events-none absolute inset-0 z-0"
               />
             )}
-            <div className="relative z-10 h-28 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+            <div className="relative z-10 h-28 w-full border-b border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]">
               {bannerUrl && (
                 <img
                   src={bannerUrl}
@@ -90,7 +90,7 @@ export function UserProfileModal({
             </div>
             <div className="relative z-10 px-4 pb-4">
               <div className="-mt-8 mb-2 flex items-end justify-between">
-                <div className="rounded-full border-4 border-[var(--vox-bg-elevated)] bg-[var(--vox-bg-elevated)]">
+                <div className="rounded-full border-4 border-[var(--vekko-bg-elevated)] bg-[var(--vekko-bg-elevated)]">
                   <Avatar
                     name={displayName}
                     userId={userId}
@@ -100,13 +100,13 @@ export function UserProfileModal({
                   />
                 </div>
               </div>
-              <p className="text-base font-bold text-[var(--vox-text-primary)]">{displayName}</p>
-              <p className="text-xs font-mono text-[var(--vox-text-muted)]">
+              <p className="text-base font-bold text-[var(--vekko-text-primary)]">{displayName}</p>
+              <p className="text-xs font-mono text-[var(--vekko-text-muted)]">
                 {formatUserHandle(username, tag)}
               </p>
-              <div className="mt-3 border-t border-[var(--vox-border-subtle)] pt-3">
-                <p className="text-xs font-medium text-[var(--vox-text-muted)]">About Me</p>
-                <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--vox-text-secondary)]">
+              <div className="mt-3 border-t border-[var(--vekko-border-subtle)] pt-3">
+                <p className="text-xs font-medium text-[var(--vekko-text-muted)]">About Me</p>
+                <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[var(--vekko-text-secondary)]">
                   {bio?.trim() ? bio : "No bio set yet."}
                 </p>
               </div>

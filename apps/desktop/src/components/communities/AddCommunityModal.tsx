@@ -73,13 +73,13 @@ export function AddCommunityModal({
       description={
         user
           ? "Create a new self-hosted community or join an existing one with an invite code."
-          : "Connect to a Vox server to create or join communities."
+          : "Connect to a Vekko server to create or join communities."
       }
     >
       {!user ? (
         <div className="space-y-4">
-          <p className="text-sm text-[var(--vox-text-secondary)]">
-            You are currently in offline UI Preview Mode. Connect to a Vox server and sign in to
+          <p className="text-sm text-[var(--vekko-text-secondary)]">
+            You are currently in offline UI Preview Mode. Connect to a Vekko server and sign in to
             create or join real communities.
           </p>
           <div className="flex justify-end gap-2">
@@ -100,14 +100,14 @@ export function AddCommunityModal({
         </div>
       ) : (
         <Tabs.Root value={tab} onValueChange={(v) => setTab(v as "create" | "join")}>
-          <Tabs.List className="mb-4 inline-flex gap-1 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] p-1">
+          <Tabs.List className="mb-4 inline-flex gap-1 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] p-1">
             <Tabs.Trigger
               value="create"
               className={cn(
-                "rounded-[var(--vox-radius-sm)] px-3 py-1 text-xs font-medium cursor-pointer",
+                "rounded-[var(--vekko-radius-sm)] px-3 py-1 text-xs font-medium cursor-pointer",
                 tab === "create"
-                  ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                  : "text-[var(--vox-text-secondary)]",
+                  ? "bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                  : "text-[var(--vekko-text-secondary)]",
               )}
             >
               Create Community
@@ -115,10 +115,10 @@ export function AddCommunityModal({
             <Tabs.Trigger
               value="join"
               className={cn(
-                "rounded-[var(--vox-radius-sm)] px-3 py-1 text-xs font-medium cursor-pointer",
+                "rounded-[var(--vekko-radius-sm)] px-3 py-1 text-xs font-medium cursor-pointer",
                 tab === "join"
-                  ? "bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                  : "text-[var(--vox-text-secondary)]",
+                  ? "bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                  : "text-[var(--vekko-text-secondary)]",
               )}
             >
               Join via Invite
@@ -128,7 +128,7 @@ export function AddCommunityModal({
           {error && (
             <div
               role="alert"
-              className="mb-3 rounded-[var(--vox-radius-sm)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-2.5 text-xs text-[var(--vox-danger)]"
+              className="mb-3 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-2.5 text-xs text-[var(--vekko-danger)]"
             >
               {error}
             </div>

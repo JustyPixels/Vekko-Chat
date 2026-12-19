@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bell, Hash, PhoneCall, Pin, PinOff, Search, Users, Volume2, X } from "lucide-react";
 
 import { cn } from "../../lib/cn";
-import { hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
+import { hasPermission, VEKKO_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle } from "../../lib/profileMedia";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
 import { useAuthStore } from "../../stores/authStore";
@@ -55,21 +55,21 @@ export function ChannelHeader() {
 
   let title = "Friends";
   let subtitle: string | undefined;
-  let icon = <Users className="h-4 w-4 text-[var(--vox-accent)]" />;
+  let icon = <Users className="h-4 w-4 text-[var(--vekko-accent)]" />;
 
   if (activeScope === "home") {
     if (homeView === "notifications") {
       title = "Notifications";
-      icon = <Bell className="h-4 w-4 text-[var(--vox-accent)]" />;
+      icon = <Bell className="h-4 w-4 text-[var(--vekko-accent)]" />;
     } else if (homeView === "dm") {
       if (user && liveDm) {
         title = liveDm.peer_display_name;
         subtitle = formatUserHandle(liveDm.peer_username, liveDm.peer_tag);
-        icon = <Hash className="h-4 w-4 text-[var(--vox-accent)]" />;
+        icon = <Hash className="h-4 w-4 text-[var(--vekko-accent)]" />;
       } else if (!user && previewDm) {
         title = previewDm.peerName;
         subtitle = "Direct Message Preview";
-        icon = <Hash className="h-4 w-4 text-[var(--vox-accent)]" />;
+        icon = <Hash className="h-4 w-4 text-[var(--vekko-accent)]" />;
       }
     }
   } else if (channel) {
@@ -77,9 +77,9 @@ export function ChannelHeader() {
     subtitle = channel.topic;
     icon =
       channel.kind === "voice" ? (
-        <Volume2 className="h-4 w-4 text-[var(--vox-accent)]" />
+        <Volume2 className="h-4 w-4 text-[var(--vekko-accent)]" />
       ) : (
-        <Hash className="h-4 w-4 text-[var(--vox-text-muted)]" />
+        <Hash className="h-4 w-4 text-[var(--vekko-text-muted)]" />
       );
   }
 
@@ -95,7 +95,7 @@ export function ChannelHeader() {
     activeCommunityId == null ||
     hasPermission(
       detailsById[activeCommunityId]?.community.my_permissions ?? 0,
-      VOX_PERMISSIONS.MANAGE_MESSAGES,
+      VEKKO_PERMISSIONS.MANAGE_MESSAGES,
     );
 
   const runSearch = (nextHasAtt = hasAttachmentsOnly, nextScope = searchScope) => {
@@ -110,12 +110,12 @@ export function ChannelHeader() {
   };
 
   return (
-    <header className="relative flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] px-4">
+    <header className="relative flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         {icon}
-        <h1 className="truncate text-sm font-semibold text-[var(--vox-text-primary)]">{title}</h1>
+        <h1 className="truncate text-sm font-semibold text-[var(--vekko-text-primary)]">{title}</h1>
         {subtitle && (
-          <span className="hidden md:inline truncate border-l border-[var(--vox-border-subtle)] pl-2.5 text-xs text-[var(--vox-text-secondary)]">
+          <span className="hidden md:inline truncate border-l border-[var(--vekko-border-subtle)] pl-2.5 text-xs text-[var(--vekko-text-secondary)]">
             {subtitle}
           </span>
         )}
@@ -145,7 +145,7 @@ export function ChannelHeader() {
                 setSearchOpen(false);
                 if (next) void loadPins(activeChatChannelId).catch(() => {});
               }}
-              className={cn(pinsOpen && "text-[var(--vox-accent)]")}
+              className={cn(pinsOpen && "text-[var(--vekko-accent)]")}
             >
               <Pin className="h-4 w-4" />
               {pins.length > 0 && (
@@ -187,7 +187,7 @@ export function ChannelHeader() {
               aria-label="Toggle Member List"
               aria-pressed={memberListOpen}
               onClick={toggleMemberList}
-              className={cn(memberListOpen && "text-[var(--vox-accent)]")}
+              className={cn(memberListOpen && "text-[var(--vekko-accent)]")}
             >
               <Users className="h-4 w-4" />
             </Button>
@@ -196,9 +196,9 @@ export function ChannelHeader() {
       </div>
 
       {pinsOpen && activeChatChannelId && (
-        <div className="absolute right-4 top-12 z-40 w-96 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-3 shadow-2xl">
-          <div className="mb-2 flex items-center justify-between border-b border-[var(--vox-border-subtle)] pb-2">
-            <span className="text-xs font-semibold text-[var(--vox-text-primary)]">
+        <div className="absolute right-4 top-12 z-40 w-96 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-3 shadow-2xl">
+          <div className="mb-2 flex items-center justify-between border-b border-[var(--vekko-border-subtle)] pb-2">
+            <span className="text-xs font-semibold text-[var(--vekko-text-primary)]">
               Pinned Messages ({pins.length})
             </span>
             <Button
@@ -211,7 +211,7 @@ export function ChannelHeader() {
             </Button>
           </div>
           {pins.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[var(--vox-text-muted)]">
+            <p className="py-6 text-center text-xs text-[var(--vekko-text-muted)]">
               No pinned messages in this channel.
             </p>
           ) : (
@@ -219,10 +219,10 @@ export function ChannelHeader() {
               {pins.map((msg) => (
                 <div
                   key={msg.id}
-                  className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5 text-xs"
+                  className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--vox-text-primary)]">
+                    <span className="font-semibold text-[var(--vekko-text-primary)]">
                       {msg.author_display_name}
                     </span>
                     <div className="flex items-center gap-1">
@@ -248,7 +248,7 @@ export function ChannelHeader() {
                       )}
                     </div>
                   </div>
-                  <p className="mt-1 line-clamp-3 text-[var(--vox-text-secondary)]">
+                  <p className="mt-1 line-clamp-3 text-[var(--vekko-text-secondary)]">
                     {msg.content || "[Attachment]"}
                   </p>
                 </div>
@@ -259,8 +259,8 @@ export function ChannelHeader() {
       )}
 
       {searchOpen && user && (
-        <div className="absolute right-4 top-12 z-40 w-[26rem] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-3 shadow-2xl">
-          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--vox-border-subtle)] pb-2">
+        <div className="absolute right-4 top-12 z-40 w-[26rem] rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-3 shadow-2xl">
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--vekko-border-subtle)] pb-2">
             <div className="flex items-center gap-1.5 text-xs">
               {activeCommunityId && (
                 <button
@@ -270,7 +270,7 @@ export function ChannelHeader() {
                     setSearchScope(next);
                     runSearch(hasAttachmentsOnly, next);
                   }}
-                  className="rounded border border-[var(--vox-border-subtle)] px-2 py-0.5 text-[11px] text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+                  className="rounded border border-[var(--vekko-border-subtle)] px-2 py-0.5 text-[11px] text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
                 >
                   Scope: {searchScope === "channel" ? "This Channel" : "All Channels"}
                 </button>
@@ -285,8 +285,8 @@ export function ChannelHeader() {
                 className={cn(
                   "rounded border px-2 py-0.5 text-[11px] cursor-pointer",
                   hasAttachmentsOnly
-                    ? "border-[var(--vox-accent)] bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)]"
-                    : "border-[var(--vox-border-subtle)] text-[var(--vox-text-secondary)]",
+                    ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]"
+                    : "border-[var(--vekko-border-subtle)] text-[var(--vekko-text-secondary)]",
                 )}
               >
                 Has files
@@ -302,9 +302,9 @@ export function ChannelHeader() {
             </Button>
           </div>
           {searchLoading ? (
-            <p className="py-6 text-center text-xs text-[var(--vox-text-muted)]">Searching...</p>
+            <p className="py-6 text-center text-xs text-[var(--vekko-text-muted)]">Searching...</p>
           ) : searchResults.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[var(--vox-text-muted)]">
+            <p className="py-6 text-center text-xs text-[var(--vekko-text-muted)]">
               No matching messages found.
             </p>
           ) : (
@@ -312,10 +312,10 @@ export function ChannelHeader() {
               {searchResults.map((msg) => (
                 <div
                   key={msg.id}
-                  className="rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5 text-xs"
+                  className="rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--vox-text-primary)]">
+                    <span className="font-semibold text-[var(--vekko-text-primary)]">
                       {msg.author_display_name}
                     </span>
                     <Button
@@ -332,7 +332,7 @@ export function ChannelHeader() {
                       Jump
                     </Button>
                   </div>
-                  <p className="mt-1 line-clamp-3 text-[var(--vox-text-secondary)]">
+                  <p className="mt-1 line-clamp-3 text-[var(--vekko-text-secondary)]">
                     {msg.content || "[Attachment]"}
                   </p>
                 </div>

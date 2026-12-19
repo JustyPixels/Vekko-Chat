@@ -147,7 +147,7 @@ describe("voiceStore", () => {
     vi.restoreAllMocks();
     useAuthStore.setState({
       serverInfo: {
-        server_name: "Test Vox",
+        server_name: "Test Vekko",
         api_version: "v1",
         protocol_version: 1,
         min_client_version: "0.1.0",

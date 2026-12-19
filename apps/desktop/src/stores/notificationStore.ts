@@ -250,7 +250,7 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
     if (get().preferences.notification_sounds) {
       playNotificationChime();
     }
-    await notificationsSendOs("Vox Notification Test", "Desktop notifications are active.");
+    await notificationsSendOs("Vekko Notification Test", "Desktop notifications are active.");
   },
 
   reset: () =>

@@ -7,7 +7,7 @@ pub fn start_loopback_audio(
     mut on_chunk: Box<dyn FnMut(Vec<u8>) + Send>,
 ) -> Result<(), String> {
     std::thread::Builder::new()
-        .name(String::from("vox-wasapi-loopback"))
+        .name(String::from("vekko-wasapi-loopback"))
         .spawn(move || {
             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 run_windows_loopback(target_pid, &stop, &mut on_chunk)
@@ -112,7 +112,7 @@ mod win_impl {
         }
         let _com = ComGuard;
 
-        // Try Windows 10/11 Process Loopback first (supports per-app isolation AND excluding Vox from system audio)
+        // Try Windows 10/11 Process Loopback first (supports per-app isolation AND excluding Vekko from system audio)
         let client = match activate_process_loopback(target_pid) {
             Ok(c) => c,
             Err(err) => {

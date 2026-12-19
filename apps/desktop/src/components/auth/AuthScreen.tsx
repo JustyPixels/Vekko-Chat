@@ -12,7 +12,7 @@ import {
   formatError,
 } from "../../lib/ipc";
 import { useAuthStore } from "../../stores/authStore";
-import { VoxLogo } from "../VoxLogo";
+import { VekkoLogo } from "../VekkoLogo";
 import { Button, Input } from "../ui";
 
 type AuthSubMode = "login" | "register" | "verify" | "forgot" | "reset";
@@ -49,7 +49,7 @@ export function AuthScreen() {
       setEditingServer(false);
       setNotice(`Connected to ${result.info.server_name}.`);
     } catch (err) {
-      setError(formatError(err, "Failed to connect to Vox server."));
+      setError(formatError(err, "Failed to connect to Vekko server."));
     } finally {
       setBusy(false);
     }
@@ -152,14 +152,16 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--vox-bg-canvas)] text-[var(--vox-text-primary)] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-6 shadow-[var(--vox-shadow-lg)] space-y-5">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--vox-border-subtle)] pb-4">
+    <div className="h-full w-full overflow-y-auto bg-[var(--vekko-bg-canvas)] text-[var(--vekko-text-primary)] flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-6 shadow-[var(--vekko-shadow-lg)] space-y-5">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--vekko-border-subtle)] pb-4">
           <div className="flex items-center gap-2.5">
-            <VoxLogo variant="badge" className="h-9 w-9 shrink-0" />
+            <VekkoLogo variant="badge" className="h-9 w-9 shrink-0" />
             <div>
-              <h1 className="text-sm font-semibold">{activeInfo?.server_name ?? "Vox Sign In"}</h1>
-              <p className="text-[11px] text-[var(--vox-text-muted)] truncate max-w-[230px]">
+              <h1 className="text-sm font-semibold">
+                {activeInfo?.server_name ?? "Vekko Sign In"}
+              </h1>
+              <p className="text-[11px] text-[var(--vekko-text-muted)] truncate max-w-[230px]">
                 {activeUrl}
               </p>
             </div>
@@ -180,7 +182,7 @@ export function AuthScreen() {
         {error && (
           <div
             role="alert"
-            className="rounded-[var(--vox-radius-md)] border border-[var(--vox-danger)]/40 bg-[var(--vox-danger)]/10 p-3 text-xs text-[var(--vox-danger)]"
+            className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-danger)]/40 bg-[var(--vekko-danger)]/10 p-3 text-xs text-[var(--vekko-danger)]"
           >
             {error}
           </div>
@@ -189,7 +191,7 @@ export function AuthScreen() {
         {notice && (
           <div
             role="status"
-            className="rounded-[var(--vox-radius-md)] border border-[var(--vox-accent)]/40 bg-[var(--vox-accent-subtle)] p-3 text-xs text-[var(--vox-accent)]"
+            className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-accent)]"
           >
             {notice}
           </div>
@@ -198,13 +200,13 @@ export function AuthScreen() {
         {editingServer && (
           <form
             onSubmit={(e) => void handleProbeServer(e)}
-            className="rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-3 space-y-2.5"
+            className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-3 space-y-2.5"
           >
             <Input
               label="Server Address"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://vox.example.com"
+              placeholder="https://vekko.example.com"
               required
             />
             <div className="flex justify-end">
@@ -217,7 +219,7 @@ export function AuthScreen() {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <KeyRound className="h-4 w-4 text-[var(--vox-accent)]" />
+            <KeyRound className="h-4 w-4 text-[var(--vekko-accent)]" />
             <span>
               {mode === "login"
                 ? "Sign in"
@@ -404,11 +406,11 @@ export function AuthScreen() {
           </form>
         )}
 
-        <div className="border-t border-[var(--vox-border-subtle)] pt-3 flex justify-end">
+        <div className="border-t border-[var(--vekko-border-subtle)] pt-3 flex justify-end">
           <button
             type="button"
             onClick={() => void reopenWizard()}
-            className="text-[11px] text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] underline cursor-pointer"
+            className="text-[11px] text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-secondary)] underline cursor-pointer"
           >
             Re-run First-Time Setup Wizard
           </button>

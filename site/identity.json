@@ -1,7 +1,7 @@
 {
-  "name": "Vox",
+  "name": "Vekko Chat",
   "tagline": "Your community's voice, on hardware you own",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "license": "MIT",
   "author": {
     "name": "JustyPixels",
@@ -9,11 +9,11 @@
     "support": "https://ko-fi.com/justypixels"
   },
   "repositories": {
-    "desktop": "https://github.com/JustyPixels/Vox",
-    "server": "https://github.com/JustyPixels/Vox-Server"
+    "desktop": "https://github.com/JustyPixels/Vekko-Chat",
+    "server": "https://github.com/JustyPixels/Vekko-Server"
   },
-  "website": "https://justypixels.github.io/Vox/",
-  "logo": "https://justypixels.github.io/Vox/assets/vox-logo.svg",
+  "website": "https://justypixels.github.io/Vekko-Chat/",
+  "logo": "https://justypixels.github.io/Vekko-Chat/assets/vekko-logo.svg",
   "stack": [
     "Rust",
     "Tauri v2",

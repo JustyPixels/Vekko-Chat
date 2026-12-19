@@ -28,7 +28,7 @@ import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "./ContextMen
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { ImageLightbox } from "./ImageLightbox";
 import { LinkEmbedList } from "./LinkEmbedCard";
-import { VoxAudioPlayer, VoxVideoPlayer } from "./MediaPlayers";
+import { VekkoAudioPlayer, VekkoVideoPlayer } from "./MediaPlayers";
 import { RichMessageContent } from "./RichMessageContent";
 
 function formatFileSize(bytes: number): string {
@@ -106,18 +106,18 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
   const MediaIcon = isAudio ? FileAudio : isVideo ? FileVideo : FileText;
 
   return (
-    <div className="mt-2 max-w-md rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-2.5">
+    <div className="mt-2 max-w-md rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-2.5">
       {att.is_inline_image && mediaUrl && (
         <>
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="mb-2 block overflow-hidden rounded-[var(--vox-radius-sm)] cursor-zoom-in"
+            className="mb-2 block overflow-hidden rounded-[var(--vekko-radius-sm)] cursor-zoom-in"
           >
             <img
               src={mediaUrl}
               alt={att.original_name}
-              className="max-h-64 w-auto rounded-[var(--vox-radius-sm)] object-contain"
+              className="max-h-64 w-auto rounded-[var(--vekko-radius-sm)] object-contain"
             />
           </button>
           <ImageLightbox
@@ -130,16 +130,18 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
         </>
       )}
 
-      {isAudio && mediaUrl && <VoxAudioPlayer src={mediaUrl} label={`Play ${att.original_name}`} />}
+      {isAudio && mediaUrl && (
+        <VekkoAudioPlayer src={mediaUrl} label={`Play ${att.original_name}`} />
+      )}
 
       {isVideo && mediaUrl && (
-        <VoxVideoPlayer src={mediaUrl} label={`Watch ${att.original_name}`} />
+        <VekkoVideoPlayer src={mediaUrl} label={`Watch ${att.original_name}`} />
       )}
 
       {isPlayable && !mediaUrl && !shouldAutoLoad && isTauriRuntime() && (
-        <div className="mb-2 flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-2">
-          <span className="text-[11px] text-[var(--vox-text-secondary)]">
-            {isVideo ? "Video ready to stream in Vox" : "Audio ready to play in Vox"}
+        <div className="mb-2 flex items-center justify-between rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-2">
+          <span className="text-[11px] text-[var(--vekko-text-secondary)]">
+            {isVideo ? "Video ready to stream in Vekko" : "Audio ready to play in Vekko"}
           </span>
           <Button
             size="sm"
@@ -157,12 +159,12 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
 
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <MediaIcon className="h-4 w-4 shrink-0 text-[var(--vox-accent)]" />
+          <MediaIcon className="h-4 w-4 shrink-0 text-[var(--vekko-accent)]" />
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-[var(--vox-text-primary)]">
+            <p className="truncate text-xs font-medium text-[var(--vekko-text-primary)]">
               {att.original_name}
             </p>
-            <p className="text-[11px] text-[var(--vox-text-muted)]">
+            <p className="text-[11px] text-[var(--vekko-text-muted)]">
               {formatFileSize(att.size_bytes)} · {att.mime_type}
             </p>
           </div>
@@ -269,14 +271,14 @@ export function MessageCard({
     <article
       data-message-id={id}
       className={cn(
-        "group relative flex gap-3 rounded-[var(--vox-radius-sm)] px-3 hover:bg-[var(--vox-bg-hover)] transition-all duration-300",
+        "group relative flex gap-3 rounded-[var(--vekko-radius-sm)] px-3 hover:bg-[var(--vekko-bg-hover)] transition-all duration-300",
         compact ? "py-1.5" : "py-2.5",
         highlighted &&
-          "bg-[var(--vox-accent)]/15 ring-2 ring-[var(--vox-accent)]/75 shadow-[0_0_24px_-8px_var(--vox-accent)] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-1 before:rounded-full before:bg-[var(--vox-accent)]",
+          "bg-[var(--vekko-accent)]/15 ring-2 ring-[var(--vekko-accent)]/75 shadow-[0_0_24px_-8px_var(--vekko-accent)] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-1 before:rounded-full before:bg-[var(--vekko-accent)]",
       )}
     >
       {highlighted && (
-        <span className="pointer-events-none absolute right-3 -top-2.5 z-10 rounded-full border border-[var(--vox-accent)]/60 bg-[var(--vox-bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--vox-accent)] shadow-sm">
+        <span className="pointer-events-none absolute right-3 -top-2.5 z-10 rounded-full border border-[var(--vekko-accent)]/60 bg-[var(--vekko-bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--vekko-accent)] shadow-sm">
           {highlightOrigin === "notification" ? "From notification" : "Highlighted"}
         </span>
       )}
@@ -292,9 +294,9 @@ export function MessageCard({
 
       <div className="min-w-0 flex-1">
         {replyTo && (
-          <div className="mb-1 flex items-center gap-1.5 text-xs text-[var(--vox-text-muted)]">
+          <div className="mb-1 flex items-center gap-1.5 text-xs text-[var(--vekko-text-muted)]">
             <Reply className="h-3 w-3 shrink-0" />
-            <span className="font-medium text-[var(--vox-text-secondary)]">
+            <span className="font-medium text-[var(--vekko-text-secondary)]">
               {replyTo.authorName}
             </span>
             <span className="truncate">{replyTo.snippet}</span>
@@ -309,11 +311,11 @@ export function MessageCard({
             {authorName}
           </span>
           {authorRole && (
-            <span className="rounded bg-[var(--vox-accent-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vox-accent)]">
+            <span className="rounded bg-[var(--vekko-accent-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vekko-accent)]">
               {authorRole}
             </span>
           )}
-          <time className="text-[11px] text-[var(--vox-text-muted)]">{timestamp}</time>
+          <time className="text-[11px] text-[var(--vekko-text-muted)]">{timestamp}</time>
           {pinned && (
             <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
               <Pin className="h-2.5 w-2.5" />
@@ -338,9 +340,9 @@ export function MessageCard({
                 }
               }}
               autoFocus
-              className="w-full rounded-[var(--vox-radius-sm)] border border-[var(--vox-accent)] bg-[var(--vox-bg-canvas)] px-2.5 py-1 text-sm text-[var(--vox-text-primary)] outline-none"
+              className="w-full rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-accent)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1 text-sm text-[var(--vekko-text-primary)] outline-none"
             />
-            <p className="text-[11px] text-[var(--vox-text-muted)]">
+            <p className="text-[11px] text-[var(--vekko-text-muted)]">
               Press Enter to save, Escape to cancel
             </p>
           </div>
@@ -369,8 +371,8 @@ export function MessageCard({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors cursor-pointer",
                   reaction.reactedByMe
-                    ? "border-[var(--vox-accent)] bg-[var(--vox-accent-subtle)] text-[var(--vox-accent)] font-medium"
-                    : "border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] text-[var(--vox-text-secondary)] hover:border-[var(--vox-border-strong)]",
+                    ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)] font-medium"
+                    : "border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] text-[var(--vekko-text-secondary)] hover:border-[var(--vekko-border-strong)]",
                 )}
               >
                 <span>{reaction.emoji}</span>
@@ -384,7 +386,7 @@ export function MessageCard({
             <button
               type="button"
               onClick={() => onOpenThread(id)}
-              className="inline-flex items-center gap-1.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vox-accent)] hover:border-[var(--vox-accent)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vekko-accent)] hover:border-[var(--vekko-accent)] transition-colors cursor-pointer"
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>
@@ -395,7 +397,7 @@ export function MessageCard({
         )}
       </div>
 
-      <div className="relative opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-start rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-0.5 shadow-sm">
+      <div className="relative opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-start rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-0.5 shadow-sm">
         <Button
           variant="icon"
           aria-label="Add thumbs up reaction"
@@ -441,7 +443,7 @@ export function MessageCard({
         )}
         {canDelete && onDelete && (
           <Button variant="icon" aria-label="Delete message" onClick={() => onDelete(id)}>
-            <Trash2 className="h-3.5 w-3.5 text-[var(--vox-danger)]" />
+            <Trash2 className="h-3.5 w-3.5 text-[var(--vekko-danger)]" />
           </Button>
         )}
         <Button variant="icon" aria-label="Copy message" onClick={() => onCopy?.(content)}>

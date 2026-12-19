@@ -15,7 +15,7 @@ export function TextEditContextMenu() {
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-vox-custom-context="true"]')) {
+      if (target?.closest('[data-vekko-custom-context="true"]')) {
         return;
       }
       e.preventDefault();
@@ -121,14 +121,14 @@ export function TextEditContextMenu() {
       ref={menuRef}
       role="menu"
       style={{ left: menu.x, top: menu.y }}
-      className="fixed z-[120] min-w-[168px] rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] p-1 shadow-[var(--vox-shadow-lg)]"
+      className="fixed z-[120] min-w-[168px] rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-1 shadow-[var(--vekko-shadow-lg)]"
     >
       {canWrite && (
         <button
           type="button"
           disabled={!selectedText}
           onClick={() => void handleCut()}
-          className="flex w-full items-center gap-2 rounded-[var(--vox-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)] disabled:opacity-40 cursor-pointer"
+          className="flex w-full items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)] disabled:opacity-40 cursor-pointer"
         >
           <Scissors className="h-3.5 w-3.5" />
           <span>Cut</span>
@@ -138,7 +138,7 @@ export function TextEditContextMenu() {
         type="button"
         disabled={!selectedText}
         onClick={() => void handleCopy()}
-        className="flex w-full items-center gap-2 rounded-[var(--vox-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)] disabled:opacity-40 cursor-pointer"
+        className="flex w-full items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)] disabled:opacity-40 cursor-pointer"
       >
         <Copy className="h-3.5 w-3.5" />
         <span>Copy</span>
@@ -147,7 +147,7 @@ export function TextEditContextMenu() {
         <button
           type="button"
           onClick={() => void handlePaste()}
-          className="flex w-full items-center gap-2 rounded-[var(--vox-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)] cursor-pointer"
+          className="flex w-full items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)] cursor-pointer"
         >
           <Clipboard className="h-3.5 w-3.5" />
           <span>Paste</span>
@@ -157,7 +157,7 @@ export function TextEditContextMenu() {
         <button
           type="button"
           onClick={handleSelectAll}
-          className="flex w-full items-center gap-2 rounded-[var(--vox-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)] cursor-pointer"
+          className="flex w-full items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2.5 py-1.5 text-xs text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)] cursor-pointer"
         >
           <TextSelect className="h-3.5 w-3.5" />
           <span>Select All</span>

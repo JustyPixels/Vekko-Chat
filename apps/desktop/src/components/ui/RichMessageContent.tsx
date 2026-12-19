@@ -20,8 +20,8 @@ function SpoilerSpan({ children }: { children: React.ReactNode }) {
       className={cn(
         "inline rounded px-1 py-0.5 transition-colors cursor-pointer",
         revealed
-          ? "bg-[var(--vox-bg-canvas)]/80 text-[var(--vox-text-primary)]"
-          : "bg-[var(--vox-text-muted)]/35 text-transparent select-none hover:bg-[var(--vox-text-muted)]/45",
+          ? "bg-[var(--vekko-bg-canvas)]/80 text-[var(--vekko-text-primary)]"
+          : "bg-[var(--vekko-text-muted)]/35 text-transparent select-none hover:bg-[var(--vekko-text-muted)]/45",
       )}
     >
       <span className={revealed ? "" : "opacity-0"}>{children}</span>
@@ -67,7 +67,7 @@ function renderInlineNodes(
         return (
           <code
             key={key}
-            className="rounded bg-[var(--vox-bg-canvas)] px-1 py-0.5 font-mono text-xs text-[var(--vox-accent)]"
+            className="rounded bg-[var(--vekko-bg-canvas)] px-1 py-0.5 font-mono text-xs text-[var(--vekko-accent)]"
           >
             {node.text}
           </code>
@@ -79,7 +79,7 @@ function renderInlineNodes(
             href={node.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--vox-accent)] underline underline-offset-2 hover:opacity-85"
+            className="text-[var(--vekko-accent)] underline underline-offset-2 hover:opacity-85"
           >
             {node.label}
           </a>
@@ -116,7 +116,7 @@ function renderInlineNodes(
         return (
           <span
             key={key}
-            className="rounded bg-[var(--vox-accent-subtle)] px-1 py-0.5 font-medium text-[var(--vox-accent)]"
+            className="rounded bg-[var(--vekko-accent-subtle)] px-1 py-0.5 font-medium text-[var(--vekko-accent)]"
           >
             {node.text}
           </span>
@@ -139,13 +139,13 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
   };
 
   return (
-    <div className="my-1.5 overflow-hidden rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)]">
-      <div className="flex items-center justify-between border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--vox-text-muted)]">
+    <div className="my-1.5 overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)]">
+      <div className="flex items-center justify-between border-b border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--vekko-text-muted)]">
         <span className="font-mono uppercase">{language || "code"}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 hover:text-[var(--vox-text-primary)] cursor-pointer"
+          className="inline-flex items-center gap-1 hover:text-[var(--vekko-text-primary)] cursor-pointer"
         >
           {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
           <span>{copied ? "Copied" : "Copy"}</span>
@@ -160,10 +160,10 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
                 : tok.kind === "string"
                   ? "text-emerald-400"
                   : tok.kind === "comment"
-                    ? "text-[var(--vox-text-muted)] italic"
+                    ? "text-[var(--vekko-text-muted)] italic"
                     : tok.kind === "number"
                       ? "text-amber-300"
-                      : "text-[var(--vox-text-primary)]";
+                      : "text-[var(--vekko-text-primary)]";
             return (
               <span key={idx} className={cls}>
                 {tok.text}
@@ -190,7 +190,7 @@ function renderBlock(
             ? "text-sm font-bold"
             : "text-sm font-semibold";
       return (
-        <div key={idx} className={cn("mt-1 mb-0.5 text-[var(--vox-text-primary)]", size)}>
+        <div key={idx} className={cn("mt-1 mb-0.5 text-[var(--vekko-text-primary)]", size)}>
           {renderInlineNodes(block.children, communityId, `h-${idx}`)}
         </div>
       );
@@ -199,7 +199,7 @@ function renderBlock(
       return (
         <blockquote
           key={idx}
-          className="my-1 border-l-2 border-[var(--vox-accent)] pl-2.5 text-sm text-[var(--vox-text-secondary)] whitespace-pre-wrap"
+          className="my-1 border-l-2 border-[var(--vekko-accent)] pl-2.5 text-sm text-[var(--vekko-text-secondary)] whitespace-pre-wrap"
         >
           {renderInlineNodes(block.children, communityId, `bq-${idx}`)}
         </blockquote>
@@ -241,10 +241,12 @@ export function RichMessageContent({
   const blocks = parseRichMessage(content);
 
   return (
-    <div className="mt-0.5 text-sm text-[var(--vox-text-primary)]">
+    <div className="mt-0.5 text-sm text-[var(--vekko-text-primary)]">
       {blocks.map((block, idx) => renderBlock(block, idx, communityId))}
       {edited && (
-        <span className="ml-1 inline-block text-[10px] text-[var(--vox-text-muted)]">(edited)</span>
+        <span className="ml-1 inline-block text-[10px] text-[var(--vekko-text-muted)]">
+          (edited)
+        </span>
       )}
     </div>
   );

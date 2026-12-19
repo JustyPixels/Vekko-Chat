@@ -136,4 +136,4 @@ fs.writeFileSync(
   ]),
 );
 
-console.log("Generated Vox icons in", ICONS_DIR);
+console.log("Generated Vekko icons in", ICONS_DIR);

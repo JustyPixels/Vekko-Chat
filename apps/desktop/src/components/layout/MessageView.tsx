@@ -21,7 +21,7 @@ import {
   clipboardReadFiles,
   hasPermission,
   isTauriRuntime,
-  VOX_PERMISSIONS,
+  VEKKO_PERMISSIONS,
 } from "../../lib/ipc";
 import { playMessageSendSound } from "../../lib/sounds";
 import { useAuthStore } from "../../stores/authStore";
@@ -124,7 +124,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     ? (detailsById[activeCommunityId]?.community.my_permissions ?? 0)
     : 0;
   const canPinMessages =
-    activeCommunityId == null || hasPermission(myPerms, VOX_PERMISSIONS.MANAGE_MESSAGES);
+    activeCommunityId == null || hasPermission(myPerms, VEKKO_PERMISSIONS.MANAGE_MESSAGES);
 
   useEffect(() => {
     if (!isLive || !channelId) return;
@@ -359,7 +359,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     return (
       <ErrorState
         title="Connection Interrupted"
-        message="Unable to reach the Vox server for this channel."
+        message="Unable to reach the Vekko server for this channel."
         onRetry={() => setViewMode("normal")}
       />
     );
@@ -367,11 +367,11 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
 
   const renderDayDivider = (iso: string) => (
     <div className="my-3 flex items-center gap-3 px-2 select-none" aria-hidden="true">
-      <div className="h-px flex-1 bg-[var(--vox-border-subtle)]" />
-      <span className="text-[11px] font-medium text-[var(--vox-text-muted)]">
+      <div className="h-px flex-1 bg-[var(--vekko-border-subtle)]" />
+      <span className="text-[11px] font-medium text-[var(--vekko-text-muted)]">
         {formatDayDivider(iso)}
       </span>
-      <div className="h-px flex-1 bg-[var(--vox-border-subtle)]" />
+      <div className="h-px flex-1 bg-[var(--vekko-border-subtle)]" />
     </div>
   );
 
@@ -430,17 +430,19 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
   );
 
   return (
-    <div key={channelId} className="vox-animate-view flex flex-1 min-h-0 min-w-0">
+    <div key={channelId} className="vekko-animate-view flex flex-1 min-h-0 min-w-0">
       <div className="flex flex-1 flex-col min-w-0">
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
           {!isLive ? (
-            <div className="mb-4 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--vox-text-secondary)]">
-              <span className="font-semibold text-[var(--vox-text-primary)]">UI Preview Mode</span>{" "}
-              · Sign in to a Vox server to send and receive messages.
+            <div className="mb-4 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--vekko-text-secondary)]">
+              <span className="font-semibold text-[var(--vekko-text-primary)]">
+                UI Preview Mode
+              </span>{" "}
+              · Sign in to a Vekko server to send and receive messages.
             </div>
           ) : (
             gatewayStatus !== "connected" && (
-              <div className="mb-4 flex items-center justify-between gap-2 rounded-[var(--vox-radius-md)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-300">
+              <div className="mb-4 flex items-center justify-between gap-2 rounded-[var(--vekko-radius-md)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-300">
                 <span>Gateway {gatewayStatus}. Messages will queue until reconnected.</span>
               </div>
             )
@@ -459,7 +461,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
           )}
 
           {isLoading && liveMessages.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[var(--vox-text-muted)]">
+            <div className="py-10 text-center text-xs text-[var(--vekko-text-muted)]">
               Loading messages...
             </div>
           ) : isLive ? (
@@ -512,7 +514,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                       !prev ||
                       getCalendarDayKey(prev.created_at) !== getCalendarDayKey(msg.created_at);
                     return (
-                      <div key={msg.id} className="vox-animate-msg">
+                      <div key={msg.id} className="vekko-animate-msg">
                         {showDivider && renderDayDivider(msg.created_at)}
                         {renderLiveMessage(msg)}
                       </div>
@@ -523,7 +525,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                 {outboxItems.map((item) => (
                   <div
                     key={item.client_nonce}
-                    className="flex items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 font-medium text-amber-300">
@@ -532,7 +534,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                           {item.status === "failed" ? "Failed to send" : "Pending delivery"}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[var(--vox-text-primary)]">
+                      <p className="mt-0.5 truncate text-[var(--vekko-text-primary)]">
                         {item.content}
                       </p>
                       {item.last_error && (
@@ -587,14 +589,14 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
         </div>
 
         {/* Composer */}
-        <div className="relative border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-4 py-3">
+        <div className="relative border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-4 py-3">
           {actionError && (
             <div className="mb-1.5 flex items-center justify-between text-xs text-rose-400">
               <span>{actionError}</span>
               <button
                 type="button"
                 onClick={() => setActionError(null)}
-                className="ml-2 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+                className="ml-2 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -604,14 +606,14 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
             <div className="mb-1.5 text-[11px] text-emerald-400">Copied message text</div>
           )}
           {isLive && typingUsers.length > 0 && (
-            <div className="mb-1.5 flex items-center gap-2 text-[11px] text-[var(--vox-text-muted)]">
+            <div className="mb-1.5 flex items-center gap-2 text-[11px] text-[var(--vekko-text-muted)]">
               <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                <span className="vox-typing-dot" />
-                <span className="vox-typing-dot" />
-                <span className="vox-typing-dot" />
+                <span className="vekko-typing-dot" />
+                <span className="vekko-typing-dot" />
+                <span className="vekko-typing-dot" />
               </span>
               <span>
-                <strong className="font-medium text-[var(--vox-text-secondary)]">
+                <strong className="font-medium text-[var(--vekko-text-secondary)]">
                   {typingUsers.map((t) => t.display_name).join(", ")}
                 </strong>{" "}
                 {typingUsers.length === 1 ? "is" : "are"} typing...
@@ -620,10 +622,10 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
           )}
 
           {replyPreview && (
-            <div className="mb-2 flex items-center justify-between rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-1.5 text-xs">
-              <span className="truncate text-[var(--vox-text-secondary)]">
+            <div className="mb-2 flex items-center justify-between rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-1.5 text-xs">
+              <span className="truncate text-[var(--vekko-text-secondary)]">
                 Replying to{" "}
-                <strong className="text-[var(--vox-text-primary)]">
+                <strong className="text-[var(--vekko-text-primary)]">
                   {"author_display_name" in replyPreview
                     ? replyPreview.author_display_name
                     : replyPreview.authorName}
@@ -634,7 +636,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                 type="button"
                 aria-label="Cancel reply"
                 onClick={() => setReplyToId(null)}
-                className="ml-2 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+                className="ml-2 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -646,7 +648,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               {pendingAttachments.map((att) => (
                 <div
                   key={att.id}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-2.5 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-xs"
                 >
                   {pendingPreviews[att.id] ? (
                     <img
@@ -655,7 +657,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                       className="h-7 w-7 rounded object-cover"
                     />
                   ) : (
-                    <FileText className="h-3.5 w-3.5 text-[var(--vox-accent)]" />
+                    <FileText className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
                   )}
                   <span className="max-w-[160px] truncate">{att.original_name}</span>
                   <button
@@ -672,7 +674,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                         });
                       }
                     }}
-                    className="text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer"
+                    className="text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -735,7 +737,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-end gap-2 rounded-[var(--vox-radius-md)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-3 py-2 focus-within:border-[var(--vox-accent)] transition-colors"
+            className="flex items-end gap-2 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 focus-within:border-[var(--vekko-accent)] transition-colors"
           >
             {isLive && (
               <>
@@ -774,12 +776,12 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                 uploadingAttachment ? "Uploading attachment..." : `Message ${channelLabel}`
               }
               aria-label={`Message ${channelLabel}`}
-              className="max-h-36 flex-1 resize-none bg-transparent py-1 text-sm text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] outline-none"
+              className="max-h-36 flex-1 resize-none bg-transparent py-1 text-sm text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none"
             />
             {activeSlowmodeLabel && (
               <span
                 title={`Slowmode enabled: ${activeSlowmodeLabel} between messages`}
-                className="inline-flex shrink-0 items-center gap-1 self-center rounded bg-[var(--vox-bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--vox-text-muted)]"
+                className="inline-flex shrink-0 items-center gap-1 self-center rounded bg-[var(--vekko-bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--vekko-text-muted)]"
               >
                 <Clock className="h-3 w-3" />
                 <span>{activeSlowmodeLabel}</span>
@@ -791,7 +793,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               variant="ghost"
               aria-label="Chat formatting guide"
               title="Formatting & Modifiers"
-              className="vox-icon-pop-hover"
+              className="vekko-icon-pop-hover"
               onClick={() => {
                 setEmojiPickerOpen(false);
                 setFormatGuideOpen((o) => !o);
@@ -804,7 +806,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               size="sm"
               variant="ghost"
               aria-label="Open emoji and GIF picker"
-              className="vox-icon-pop-hover"
+              className="vekko-icon-pop-hover"
               onClick={() => {
                 setFormatGuideOpen(false);
                 setEmojiPickerOpen((o) => !o);

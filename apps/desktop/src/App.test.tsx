@@ -24,7 +24,7 @@ describe("App (Phase 2 UI Foundation)", () => {
       sessions: [],
     });
     useUiStore.setState({
-      activeScope: "comm-vox-core",
+      activeScope: "comm-vekko-core",
       homeView: "friends",
       activeChannelId: "ch-general",
       memberListOpen: true,
@@ -100,13 +100,13 @@ describe("App (Phase 2 UI Foundation)", () => {
 
   it("opens Settings, switches theme, and verifies real Rust Core IPC in Diagnostics", async () => {
     vi.spyOn(ipc, "fetchAppRuntimeInfo").mockResolvedValue({
-      app_name: "Vox",
+      app_name: "Vekko",
       app_version: "0.1.0",
       protocol_version: 1,
       os: "windows",
       arch: "x86_64",
       media_engine_target: "Native Rust Media Engine (Planned Phase 8)",
-      log_directory: "E:\\VoxChat\\logs",
+      log_directory: "E:\\VekkoChat\\logs",
     });
     vi.spyOn(ipc, "pingRustCore").mockResolvedValue("pong");
 

@@ -14,7 +14,7 @@ function sampleMessage(overrides: Partial<MessageDto> = {}): MessageDto {
     reply_to_id: null,
     reply_preview: null,
     client_nonce: null,
-    content: "Hello Vox",
+    content: "Hello Vekko",
     mentions_everyone: false,
     mentioned_user_ids: [],
     reactions: [],

@@ -25,7 +25,7 @@ import {
   formatSlowmodeLabel,
   useCommunityMediaUrl,
 } from "../../lib/communityMedia";
-import { type ChannelDto, hasPermission, VOX_PERMISSIONS } from "../../lib/ipc";
+import { type ChannelDto, hasPermission, VEKKO_PERMISSIONS } from "../../lib/ipc";
 import { formatUserHandle, useProfileMediaUrl } from "../../lib/profileMedia";
 import { resolveProfileCardAppearance } from "../../lib/profileStyle";
 import { PREVIEW_COMMUNITIES, PREVIEW_DMS } from "../../mock/previewData";
@@ -144,7 +144,7 @@ export function Sidebar() {
   );
   const canManageChannels = Boolean(
     serverDetails &&
-    hasPermission(serverDetails.community.my_permissions, VOX_PERMISSIONS.MANAGE_CHANNELS),
+    hasPermission(serverDetails.community.my_permissions, VEKKO_PERMISSIONS.MANAGE_CHANNELS),
   );
   const serverCategories = serverDetails?.categories ?? [];
   const activeCommunity = authUser
@@ -227,7 +227,7 @@ export function Sidebar() {
             return (
               <div
                 key={p.user_id}
-                className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vox-text-secondary)] bg-[var(--vox-bg-elevated)]/60"
+                className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vekko-text-secondary)] bg-[var(--vekko-bg-elevated)]/60"
               >
                 <Avatar
                   name={p.display_name}
@@ -237,7 +237,7 @@ export function Sidebar() {
                   isSpeaking={speaking && !p.muted}
                 />
                 <span className="truncate flex-1">{p.display_name}</span>
-                {p.muted && <MicOff className="h-3 w-3 shrink-0 text-[var(--vox-danger)]" />}
+                {p.muted && <MicOff className="h-3 w-3 shrink-0 text-[var(--vekko-danger)]" />}
               </div>
             );
           })}
@@ -270,7 +270,7 @@ export function Sidebar() {
         </div>
         {slowLabel && (
           <Tooltip content={`Slowmode: ${slowLabel}`}>
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[var(--vox-bg-elevated)] px-1 py-0.5 text-[10px] text-[var(--vox-text-muted)]">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[var(--vekko-bg-elevated)] px-1 py-0.5 text-[10px] text-[var(--vekko-text-muted)]">
               <Clock className="h-2.5 w-2.5" />
               {slowLabel}
             </span>
@@ -283,7 +283,7 @@ export function Sidebar() {
             aria-label={isMuted ? `Unmute ${ch.name}` : `Mute ${ch.name}`}
             onClick={() => void toggleMuteChannel(ch.id)}
             className={cn(
-              "shrink-0 rounded p-1 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer transition-opacity",
+              "shrink-0 rounded p-1 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer transition-opacity",
               isMuted ? "opacity-100 text-amber-400" : "opacity-0 group-hover/ch:opacity-100",
             )}
           >
@@ -308,14 +308,14 @@ export function Sidebar() {
     <aside
       aria-label="Channel and Direct Message Navigation"
       style={{ width: sidebarWidth }}
-      className="flex shrink-0 flex-col border-r border-[var(--vox-border-subtle)] bg-[var(--vox-bg-sidebar)]"
+      className="flex shrink-0 flex-col border-r border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)]"
     >
       {/* Header */}
       {activeScope === "home" ? (
-        <div className="flex h-12 items-center justify-between border-b border-[var(--vox-border-subtle)] px-4">
+        <div className="flex h-12 items-center justify-between border-b border-[var(--vekko-border-subtle)] px-4">
           <span className="text-sm font-semibold tracking-tight">Direct Messages</span>
           {!authUser && (
-            <span className="rounded bg-[var(--vox-accent-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--vox-accent)]">
+            <span className="rounded bg-[var(--vekko-accent-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--vekko-accent)]">
               UI Preview
             </span>
           )}
@@ -327,7 +327,7 @@ export function Sidebar() {
             <button
               type="button"
               className={cn(
-                "relative flex w-full items-end justify-between overflow-hidden border-b border-[var(--vox-border-subtle)] px-4 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left",
+                "relative flex w-full items-end justify-between overflow-hidden border-b border-[var(--vekko-border-subtle)] px-4 hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-pointer text-left",
                 communityBannerUrl ? "h-24 pb-2.5" : "h-12 items-center",
               )}
             >
@@ -355,7 +355,7 @@ export function Sidebar() {
               <ChevronDown
                 className={cn(
                   "relative z-10 h-4 w-4 shrink-0",
-                  communityBannerUrl ? "text-white/90" : "text-[var(--vox-text-secondary)]",
+                  communityBannerUrl ? "text-white/90" : "text-[var(--vekko-text-secondary)]",
                 )}
               />
             </button>
@@ -415,13 +415,13 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => useUiStore.getState().setQuickSwitcherOpen(true)}
-          className="flex w-full items-center justify-between gap-2 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--vox-text-muted)] hover:border-[var(--vox-border-strong)] hover:text-[var(--vox-text-primary)] transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between gap-2 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--vekko-text-muted)] hover:border-[var(--vekko-border-strong)] hover:text-[var(--vekko-text-primary)] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-3.5 w-3.5" />
             <span>Quick switch</span>
           </span>
-          <kbd className="rounded border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px]">
+          <kbd className="rounded border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px]">
             Ctrl K
           </kbd>
         </button>
@@ -433,10 +433,10 @@ export function Sidebar() {
                 type="button"
                 onClick={() => selectHome("friends")}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2.5 py-2 text-sm transition-colors cursor-pointer",
+                  "flex w-full items-center gap-2.5 rounded-[var(--vekko-radius-sm)] px-2.5 py-2 text-sm transition-colors cursor-pointer",
                   homeView === "friends"
-                    ? "bg-[var(--vox-bg-active)] text-[var(--vox-text-primary)] font-medium"
-                    : "text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)]",
+                    ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-text-primary)] font-medium"
+                    : "text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)]",
                 )}
               >
                 <Users className="h-4 w-4" />
@@ -447,10 +447,10 @@ export function Sidebar() {
                 type="button"
                 onClick={() => selectHome("notifications")}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-[var(--vox-radius-sm)] px-2.5 py-2 text-sm transition-colors cursor-pointer",
+                  "flex w-full items-center justify-between rounded-[var(--vekko-radius-sm)] px-2.5 py-2 text-sm transition-colors cursor-pointer",
                   homeView === "notifications"
-                    ? "bg-[var(--vox-bg-active)] text-[var(--vox-text-primary)] font-medium"
-                    : "text-[var(--vox-text-secondary)] hover:text-[var(--vox-text-primary)] hover:bg-[var(--vox-bg-hover)]",
+                    ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-text-primary)] font-medium"
+                    : "text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)] hover:bg-[var(--vekko-bg-hover)]",
                 )}
               >
                 <span className="flex items-center gap-2.5">
@@ -462,7 +462,7 @@ export function Sidebar() {
             </div>
 
             <div>
-              <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--vox-text-muted)]">
+              <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--vekko-text-muted)]">
                 Direct Messages
               </p>
               {authUser && (
@@ -489,7 +489,7 @@ export function Sidebar() {
                       value={newDmUsername}
                       onChange={(e) => setNewDmUsername(e.target.value)}
                       placeholder="Start DM (user#TAG)"
-                      className="min-w-0 flex-1 rounded-[var(--vox-radius-sm)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)] px-2 py-1 text-xs text-[var(--vox-text-primary)] placeholder:text-[var(--vox-text-muted)] outline-none focus:border-[var(--vox-accent)]"
+                      className="min-w-0 flex-1 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] px-2 py-1 text-xs text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none focus:border-[var(--vekko-accent)]"
                     />
                     <Button type="submit" size="sm" variant="secondary" disabled={openingDm}>
                       Go
@@ -512,10 +512,10 @@ export function Sidebar() {
                           type="button"
                           onClick={() => selectDm(dm.channel_id)}
                           className={cn(
-                            "flex w-full items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2 py-1.5 text-left transition-colors cursor-pointer",
+                            "flex w-full items-center gap-2.5 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 text-left transition-colors cursor-pointer",
                             active
-                              ? "bg-[var(--vox-bg-active)] text-[var(--vox-text-primary)]"
-                              : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)]",
+                              ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-text-primary)]"
+                              : "text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)] hover:text-[var(--vekko-text-primary)]",
                           )}
                         >
                           <Avatar
@@ -538,7 +538,7 @@ export function Sidebar() {
                               </span>
                               <NotificationBadge count={unread} />
                             </div>
-                            <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
+                            <p className="truncate text-[11px] text-[var(--vekko-text-muted)]">
                               {dm.last_message_preview ??
                                 (dm.peer_tag
                                   ? `${dm.peer_username}#${dm.peer_tag}`
@@ -556,10 +556,10 @@ export function Sidebar() {
                           type="button"
                           onClick={() => selectDm(dm.id)}
                           className={cn(
-                            "flex w-full items-center gap-2.5 rounded-[var(--vox-radius-sm)] px-2 py-1.5 text-left transition-colors cursor-pointer",
+                            "flex w-full items-center gap-2.5 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 text-left transition-colors cursor-pointer",
                             active
-                              ? "bg-[var(--vox-bg-active)] text-[var(--vox-text-primary)]"
-                              : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)] hover:text-[var(--vox-text-primary)]",
+                              ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-text-primary)]"
+                              : "text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)] hover:text-[var(--vekko-text-primary)]",
                           )}
                         >
                           <Avatar
@@ -573,7 +573,7 @@ export function Sidebar() {
                               <span className="truncate text-xs font-medium">{dm.peerName}</span>
                               <NotificationBadge count={dm.unreadCount} />
                             </div>
-                            <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
+                            <p className="truncate text-[11px] text-[var(--vekko-text-muted)]">
                               {dm.lastMessagePreview}
                             </p>
                           </div>
@@ -620,7 +620,7 @@ export function Sidebar() {
                           [cat.id]: !prev[cat.id],
                         }))
                       }
-                      className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                      className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-secondary)] cursor-pointer"
                     >
                       {isCollapsed ? (
                         <ChevronRight className="h-3 w-3" />
@@ -645,7 +645,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={() => setTextOpen((v) => !v)}
-                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-secondary)] cursor-pointer"
                 >
                   {textOpen ? (
                     <ChevronDown className="h-3 w-3" />
@@ -680,7 +680,7 @@ export function Sidebar() {
                                 aria-label={isMuted ? `Unmute ${ch.name}` : `Mute ${ch.name}`}
                                 onClick={() => void toggleMuteChannel(ch.id)}
                                 className={cn(
-                                  "shrink-0 rounded p-1 text-[var(--vox-text-muted)] hover:text-[var(--vox-text-primary)] cursor-pointer transition-opacity",
+                                  "shrink-0 rounded p-1 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer transition-opacity",
                                   isMuted
                                     ? "opacity-100 text-amber-400"
                                     : "opacity-0 group-hover/ch:opacity-100",
@@ -700,7 +700,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={() => setVoiceOpen((v) => !v)}
-                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vox-text-muted)] hover:text-[var(--vox-text-secondary)] cursor-pointer"
+                  className="flex w-full items-center gap-1 px-1.5 pb-1 text-xs font-medium text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-secondary)] cursor-pointer"
                 >
                   {voiceOpen ? (
                     <ChevronDown className="h-3 w-3" />
@@ -739,7 +739,7 @@ export function Sidebar() {
                                 return (
                                   <div
                                     key={p.user_id}
-                                    className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vox-text-secondary)] bg-[var(--vox-bg-elevated)]/60"
+                                    className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vekko-text-secondary)] bg-[var(--vekko-bg-elevated)]/60"
                                   >
                                     <Avatar
                                       name={p.display_name}
@@ -748,7 +748,7 @@ export function Sidebar() {
                                     />
                                     <span className="truncate flex-1">{p.display_name}</span>
                                     {p.muted && (
-                                      <MicOff className="h-3 w-3 shrink-0 text-[var(--vox-danger)]" />
+                                      <MicOff className="h-3 w-3 shrink-0 text-[var(--vekko-danger)]" />
                                     )}
                                   </div>
                                 );
@@ -768,7 +768,7 @@ export function Sidebar() {
                               onClick={() => joinVoiceChannel(ch.id, ch.name, activeCommunity.name)}
                             />
                             {isJoined && (
-                              <div className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vox-text-secondary)] bg-[var(--vox-bg-elevated)]/60">
+                              <div className="ml-6 flex items-center gap-2 rounded px-2 py-1 text-xs text-[var(--vekko-text-secondary)] bg-[var(--vekko-bg-elevated)]/60">
                                 <Avatar
                                   name={currentUser.displayName}
                                   color={currentUser.color}
@@ -794,13 +794,13 @@ export function Sidebar() {
         <ConnectionStatusDock />
       ) : (
         voiceSession && (
-          <div className="border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]/70 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]/70 px-3 py-2 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--vox-success)]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--vekko-success)]">
                 <Radio className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Voice Preview</span>
               </div>
-              <p className="truncate text-[11px] text-[var(--vox-text-secondary)]">
+              <p className="truncate text-[11px] text-[var(--vekko-text-secondary)]">
                 {voiceSession.channelName} · {voiceSession.communityName}
               </p>
             </div>
@@ -809,7 +809,7 @@ export function Sidebar() {
                 variant="icon"
                 aria-label="Disconnect voice channel"
                 onClick={leaveVoiceChannel}
-                className="text-[var(--vox-danger)] hover:bg-[var(--vox-danger)]/15"
+                className="text-[var(--vekko-danger)] hover:bg-[var(--vekko-danger)]/15"
               >
                 <PhoneOff className="h-4 w-4" />
               </Button>
@@ -821,7 +821,7 @@ export function Sidebar() {
       {/* User Profile Dock */}
       <div
         ref={profilePopupRef}
-        className="relative border-t border-[var(--vox-border-subtle)] bg-[var(--vox-bg-canvas)]/70 px-2.5 py-2 flex items-center justify-between gap-2"
+        className="relative border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)]/70 px-2.5 py-2 flex items-center justify-between gap-2"
       >
         {profilePopupOpen && (
           <div
@@ -829,7 +829,7 @@ export function Sidebar() {
             aria-label="User profile card"
             style={myCardAppearance.inlineStyle}
             className={cn(
-              "vox-animate-view absolute bottom-full left-2 mb-2 w-72 z-40 overflow-hidden rounded-[var(--vox-radius-md)] bg-[var(--vox-bg-surface)] shadow-[var(--vox-shadow-lg)]",
+              "vekko-animate-view absolute bottom-full left-2 mb-2 w-72 z-40 overflow-hidden rounded-[var(--vekko-radius-md)] bg-[var(--vekko-bg-surface)] shadow-[var(--vekko-shadow-lg)]",
               myCardAppearance.className,
             )}
           >
@@ -840,7 +840,7 @@ export function Sidebar() {
                 className="pointer-events-none absolute inset-0 z-0"
               />
             )}
-            <div className="relative z-10 h-20 w-full border-b border-[var(--vox-border-subtle)] bg-[var(--vox-bg-elevated)]">
+            <div className="relative z-10 h-20 w-full border-b border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)]">
               {myBannerUrl && (
                 <img
                   src={myBannerUrl}
@@ -851,7 +851,7 @@ export function Sidebar() {
             </div>
             <div className="relative z-10 px-3.5 pb-3.5 space-y-2.5">
               <div className="-mt-7 flex items-end justify-between">
-                <div className="rounded-full border-4 border-[var(--vox-bg-surface)] bg-[var(--vox-bg-surface)]">
+                <div className="rounded-full border-4 border-[var(--vekko-bg-surface)] bg-[var(--vekko-bg-surface)]">
                   <Avatar
                     name={effectiveUser.displayName}
                     userId={authUser?.id}
@@ -877,10 +877,10 @@ export function Sidebar() {
               </div>
 
               <div>
-                <p className="text-sm font-bold text-[var(--vox-text-primary)]">
+                <p className="text-sm font-bold text-[var(--vekko-text-primary)]">
                   {effectiveUser.displayName}
                 </p>
-                <p className="text-xs font-mono text-[var(--vox-text-muted)]">
+                <p className="text-xs font-mono text-[var(--vekko-text-muted)]">
                   {authUser
                     ? formatUserHandle(authUser.username, authUser.tag)
                     : `@${currentUser.username}`}
@@ -888,16 +888,16 @@ export function Sidebar() {
               </div>
 
               {authUser?.bio?.trim() && (
-                <div className="border-t border-[var(--vox-border-subtle)] pt-2">
-                  <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">About Me</p>
-                  <p className="mt-0.5 text-xs text-[var(--vox-text-secondary)] whitespace-pre-wrap">
+                <div className="border-t border-[var(--vekko-border-subtle)] pt-2">
+                  <p className="text-[11px] font-medium text-[var(--vekko-text-muted)]">About Me</p>
+                  <p className="mt-0.5 text-xs text-[var(--vekko-text-secondary)] whitespace-pre-wrap">
                     {authUser.bio}
                   </p>
                 </div>
               )}
 
-              <div className="border-t border-[var(--vox-border-subtle)] pt-2 space-y-1.5">
-                <p className="text-[11px] font-medium text-[var(--vox-text-muted)]">Status</p>
+              <div className="border-t border-[var(--vekko-border-subtle)] pt-2 space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--vekko-text-muted)]">Status</p>
                 <div className="grid grid-cols-2 gap-1">
                   {STATUS_OPTIONS.map((opt) => (
                     <button
@@ -911,10 +911,10 @@ export function Sidebar() {
                         }
                       }}
                       className={cn(
-                        "flex items-center gap-2 rounded-[var(--vox-radius-sm)] px-2 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
+                        "flex items-center gap-2 rounded-[var(--vekko-radius-sm)] px-2 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
                         effectiveUser.status === opt.value
-                          ? "bg-[var(--vox-bg-active)] text-[var(--vox-accent)]"
-                          : "text-[var(--vox-text-secondary)] hover:bg-[var(--vox-bg-hover)]",
+                          ? "bg-[var(--vekko-bg-active)] text-[var(--vekko-accent)]"
+                          : "text-[var(--vekko-text-secondary)] hover:bg-[var(--vekko-bg-hover)]",
                       )}
                     >
                       <span
@@ -933,7 +933,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setProfilePopupOpen((v) => !v)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--vox-radius-sm)] p-1 hover:bg-[var(--vox-bg-hover)] transition-colors cursor-pointer text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--vekko-radius-sm)] p-1 hover:bg-[var(--vekko-bg-hover)] transition-colors cursor-pointer text-left"
         >
           <Avatar
             name={effectiveUser.displayName}
@@ -944,10 +944,10 @@ export function Sidebar() {
             status={effectiveUser.status}
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-[var(--vox-text-primary)]">
+            <p className="truncate text-xs font-semibold text-[var(--vekko-text-primary)]">
               {effectiveUser.displayName}
             </p>
-            <p className="truncate text-[11px] text-[var(--vox-text-muted)]">
+            <p className="truncate text-[11px] text-[var(--vekko-text-muted)]">
               {authUser?.tag ? `${authUser.username}#${authUser.tag}` : effectiveUser.status}
             </p>
           </div>
@@ -970,7 +970,7 @@ export function Sidebar() {
                         toggleMute();
                       }
                     }}
-                    className={cn(effectiveMuted && "text-[var(--vox-danger)]")}
+                    className={cn(effectiveMuted && "text-[var(--vekko-danger)]")}
                   >
                     {effectiveMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                   </Button>
@@ -986,7 +986,7 @@ export function Sidebar() {
                         toggleDeafen();
                       }
                     }}
-                    className={cn(effectiveDeafened && "text-[var(--vox-danger)]")}
+                    className={cn(effectiveDeafened && "text-[var(--vekko-danger)]")}
                   >
                     {effectiveDeafened ? (
                       <HeadphoneOff className="h-4 w-4" />
@@ -1002,7 +1002,7 @@ export function Sidebar() {
             <Button
               variant="icon"
               aria-label="Open Settings"
-              className="vox-icon-spin-hover"
+              className="vekko-icon-spin-hover"
               onClick={() => openSettings("appearance")}
             >
               <Settings className="h-4 w-4" />
@@ -1018,10 +1018,10 @@ export function Sidebar() {
         title={activeCommunity?.name ?? "Community"}
         description="Phase 2 UI Preview Community"
       >
-        <p className="text-sm text-[var(--vox-text-secondary)]">
+        <p className="text-sm text-[var(--vekko-text-secondary)]">
           {activeCommunity?.description ?? ""}
         </p>
-        <p className="mt-3 text-xs text-[var(--vox-text-muted)]">
+        <p className="mt-3 text-xs text-[var(--vekko-text-muted)]">
           Server-backed community creation, invites, and 64-bit RBAC roles arrive in Phase 5.
         </p>
       </Modal>

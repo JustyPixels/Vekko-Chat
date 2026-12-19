@@ -98,13 +98,13 @@ export const INITIAL_CURRENT_USER: PreviewUser = {
   displayName: "Alex Mercer",
   color: "#14b8a6",
   status: "online",
-  customStatus: "Building Vox Phase 2",
+  customStatus: "Building Vekko Phase 2",
 };
 
 export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
   {
-    id: "comm-vox-core",
-    name: "Vox Core",
+    id: "comm-vekko-core",
+    name: "Vekko Core",
     initials: "VC",
     description: "Self-hosted communication platform engineering & architecture.",
     accentColor: "#14b8a6",
@@ -113,7 +113,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
     channels: [
       {
         id: "ch-general",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "general",
         kind: "text",
         topic: "General community discussion & Phase 2 UI Foundation preview",
@@ -122,27 +122,27 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
       },
       {
         id: "ch-architecture",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "architecture",
         kind: "text",
         topic: "Rust + Tauri v2 + LiveKit SFU + Coturn design notes",
       },
       {
         id: "ch-releases",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "releases",
         kind: "text",
         topic: "Verified milestone updates",
       },
       {
         id: "vc-lounge",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "Engineering Lounge",
         kind: "voice",
       },
       {
         id: "vc-standup",
-        communityId: "comm-vox-core",
+        communityId: "comm-vekko-core",
         name: "Daily Sync",
         kind: "voice",
       },
@@ -156,7 +156,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
         roleBadge: "Owner",
         color: "#14b8a6",
         status: "online",
-        customStatus: "Building Vox Phase 2",
+        customStatus: "Building Vekko Phase 2",
       },
       {
         id: "user-elena",
@@ -242,7 +242,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
     id: "comm-design",
     name: "Design Guild",
     initials: "DG",
-    description: "Vox Obsidian & Alabaster design tokens and accessibility.",
+    description: "Vekko Obsidian & Alabaster design tokens and accessibility.",
     accentColor: "#a855f7",
     channels: [
       {
@@ -292,7 +292,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorColor: "#38bdf8",
       timestamp: "Today at 20:12",
       content:
-        "Welcome to the Vox Phase 2 UI Foundation preview! All layout regions, Radix menus, and theme tokens are live locally.",
+        "Welcome to the Vekko Phase 2 UI Foundation preview! All layout regions, Radix menus, and theme tokens are live locally.",
       reactions: [
         { emoji: "🚀", count: 3, reactedByMe: true },
         { emoji: "👍", count: 2, reactedByMe: false },
@@ -309,7 +309,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
         "Note that server persistence, authentication, and live WebSockets are not wired yet — those arrive in Phases 3–6.",
       replyTo: {
         authorName: "Elena Vance",
-        snippet: "Welcome to the Vox Phase 2 UI Foundation preview!...",
+        snippet: "Welcome to the Vekko Phase 2 UI Foundation preview!...",
       },
       reactions: [{ emoji: "✅", count: 2, reactedByMe: false }],
     },
@@ -474,7 +474,7 @@ export const PREVIEW_NOTIFICATIONS: PreviewNotification[] = [
   {
     id: "notif-1",
     category: "mention",
-    title: "Mention in #general (Vox Core)",
+    title: "Mention in #general (Vekko Core)",
     body: "Elena Vance mentioned @alex in the Phase 2 UI Foundation preview thread.",
     timestamp: "10m ago",
     read: false,

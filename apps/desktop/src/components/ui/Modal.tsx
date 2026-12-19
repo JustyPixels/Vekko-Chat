@@ -29,20 +29,20 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="vox-animate-backdrop fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="vekko-animate-backdrop fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" />
         <Dialog.Content
           className={cn(
-            "vox-animate-modal fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md max-h-[85vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[var(--vox-radius-lg)] border border-[var(--vox-border-subtle)] bg-[var(--vox-bg-surface)] p-5 shadow-[var(--vox-shadow-lg)]",
+            "vekko-animate-modal fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md max-h-[85vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-5 shadow-[var(--vekko-shadow-lg)]",
             className,
           )}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <Dialog.Title className="text-base font-semibold text-[var(--vox-text-primary)]">
+              <Dialog.Title className="text-base font-semibold text-[var(--vekko-text-primary)]">
                 {title}
               </Dialog.Title>
               {description && (
-                <Dialog.Description className="mt-1 text-xs text-[var(--vox-text-secondary)]">
+                <Dialog.Description className="mt-1 text-xs text-[var(--vekko-text-secondary)]">
                   {description}
                 </Dialog.Description>
               )}

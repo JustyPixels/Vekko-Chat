@@ -103,7 +103,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set, get) => ({
   currentUser: INITIAL_CURRENT_USER,
-  activeScope: "comm-vox-core",
+  activeScope: "comm-vekko-core",
   homeView: "friends",
   activeChannelId: "ch-general",
   activeDmId: PREVIEW_DMS[0]?.id ?? "dm-elena",
@@ -291,7 +291,7 @@ export const useUiStore = create<UiState>((set, get) => ({
         : {
             channelId: "local-preview",
             channelName: "Idle",
-            communityName: "Vox",
+            communityName: "Vekko",
             muted: true,
             deafened: false,
             cameraOn: false,

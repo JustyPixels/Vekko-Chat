@@ -25,7 +25,7 @@ describe("OnboardingWizard (Phase 4)", () => {
     vi.spyOn(ipc, "authProbeServer").mockResolvedValue({
       server_url: "http://127.0.0.1:8080",
       info: {
-        server_name: "Test Vox Server",
+        server_name: "Test Vekko Server",
         api_version: "v1",
         protocol_version: 1,
         min_client_version: "0.1.0",
@@ -66,16 +66,16 @@ describe("OnboardingWizard (Phase 4)", () => {
     render(<OnboardingWizard />);
 
     // Step 1: Welcome
-    expect(screen.getByText("Welcome to Vox")).toBeInTheDocument();
+    expect(screen.getByText("Welcome to Vekko")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     // Step 2: Server Connection
-    expect(screen.getByText("Connect to a Vox Server")).toBeInTheDocument();
+    expect(screen.getByText("Connect to a Vekko Server")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /connect & verify/i }));
 
     // Step 3: Register
     await waitFor(() => {
-      expect(screen.getByText("Test Vox Server Account")).toBeInTheDocument();
+      expect(screen.getByText("Test Vekko Server Account")).toBeInTheDocument();
     });
     fireEvent.change(screen.getByLabelText("Email Address"), {
       target: { value: "alice@example.com" },
@@ -115,8 +115,8 @@ describe("OnboardingWizard (Phase 4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     // Step 7: Completion
-    expect(screen.getByText("You are ready to use Vox")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Launch Vox" }));
+    expect(screen.getByText("You are ready to use Vekko")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Launch Vekko" }));
 
     await waitFor(() => {
       expect(useAuthStore.getState().wizardCompleted).toBe(true);
@@ -126,7 +126,7 @@ describe("OnboardingWizard (Phase 4)", () => {
   it("resumes directly at the persisted wizard step", () => {
     useAuthStore.setState({
       wizardStep: 5,
-      serverUrl: "https://vox.example.com",
+      serverUrl: "https://vekko.example.com",
     });
 
     render(<OnboardingWizard />);
@@ -136,9 +136,9 @@ describe("OnboardingWizard (Phase 4)", () => {
   it("displays plain string Tauri invoke errors verbatim on registration failure", async () => {
     useAuthStore.setState({
       wizardStep: 3,
-      serverUrl: "https://vox.example.com",
+      serverUrl: "https://vekko.example.com",
       serverInfo: {
-        server_name: "Test Vox Server",
+        server_name: "Test Vekko Server",
         api_version: "v1",
         protocol_version: 1,
         min_client_version: "0.1.0",

@@ -23,7 +23,7 @@ fn show_main_window(app: &AppHandle) {
 }
 
 pub fn init_tray(app: &AppHandle) -> Result<(), String> {
-    let show_item = MenuItem::with_id(app, "tray_show", "Show Vox", true, None::<&str>)
+    let show_item = MenuItem::with_id(app, "tray_show", "Show Vekko", true, None::<&str>)
         .map_err(|e| format!("Failed creating tray item: {e}"))?;
     let mute_item = MenuItem::with_id(app, "tray_mute", "Toggle Mute", true, None::<&str>)
         .map_err(|e| format!("Failed creating tray item: {e}"))?;
@@ -31,7 +31,7 @@ pub fn init_tray(app: &AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Failed creating tray item: {e}"))?;
     let sep = PredefinedMenuItem::separator(app)
         .map_err(|e| format!("Failed creating tray separator: {e}"))?;
-    let quit_item = MenuItem::with_id(app, "tray_quit", "Quit Vox", true, None::<&str>)
+    let quit_item = MenuItem::with_id(app, "tray_quit", "Quit Vekko", true, None::<&str>)
         .map_err(|e| format!("Failed creating tray item: {e}"))?;
 
     let menu = Menu::with_items(
@@ -40,8 +40,8 @@ pub fn init_tray(app: &AppHandle) -> Result<(), String> {
     )
     .map_err(|e| format!("Failed building tray menu: {e}"))?;
 
-    let mut builder = TrayIconBuilder::with_id("vox-tray")
-        .tooltip("Vox")
+    let mut builder = TrayIconBuilder::with_id("vekko-tray")
+        .tooltip("Vekko Chat")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -106,11 +106,19 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
 
     if enabled {
         let exe = std::env::current_exe()
-            .map_err(|e| format!("Failed resolving Vox executable path: {e}"))?;
+            .map_err(|e| format!("Failed resolving Vekko executable path: {e}"))?;
         let quoted = format!("\"{}\"", exe.display());
         let output = std::process::Command::new("reg")
             .args([
-                "add", RUN_KEY, "/v", "Vox", "/t", "REG_SZ", "/d", &quoted, "/f",
+                "add",
+                RUN_KEY,
+                "/v",
+                "Vekko Chat",
+                "/t",
+                "REG_SZ",
+                "/d",
+                &quoted,
+                "/f",
             ])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -123,7 +131,7 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
         }
     } else {
         let _ = std::process::Command::new("reg")
-            .args(["delete", RUN_KEY, "/v", "Vox", "/f"])
+            .args(["delete", RUN_KEY, "/v", "Vekko Chat", "/f"])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
     }
@@ -141,11 +149,11 @@ pub fn set_launch_on_boot(enabled: bool) -> Result<(), String> {
 
     if enabled {
         let exe = std::env::current_exe()
-            .map_err(|e| format!("Failed resolving Vox executable path: {e}"))?;
+            .map_err(|e| format!("Failed resolving Vekko executable path: {e}"))?;
         std::fs::create_dir_all(&autostart_dir)
             .map_err(|e| format!("Failed creating autostart directory: {e}"))?;
         let contents = format!(
-            "[Desktop Entry]\nType=Application\nName=Vox\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=Vekko Chat\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n",
             exe.display()
         );
         std::fs::write(&desktop_file, contents)
