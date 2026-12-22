@@ -4,14 +4,14 @@
   <p>Private, self-hosted voice, video, and text chat.</p>
   <p>
     <a href="https://justypixels.github.io/Vekko-Chat/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVekko--Chat-494cd1?style=for-the-badge" alt="Website" /></a>
-    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1"><img src="https://img.shields.io/badge/Release-v0.4.6--experimental.1-0f172a?style=for-the-badge&logo=github" alt="Release v0.4.6-experimental.1" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.2"><img src="https://img.shields.io/badge/Release-v0.4.6--experimental.2-0f172a?style=for-the-badge&logo=github" alt="Release v0.4.6-experimental.2" /></a>
     <a href="https://github.com/JustyPixels/Vekko-Server"><img src="https://img.shields.io/badge/Server_Repo-Vekko--Server-1e293b?style=for-the-badge&logo=docker" alt="Vekko Server" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
   <p>
     <a href="https://justypixels.github.io/Vekko-Chat/">Website</a> ·
-    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1">Download Windows (Setup / Portable)</a> ·
+    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.2">Download Windows (Setup / Portable)</a> ·
     <a href="https://github.com/JustyPixels/Vekko-Server">Self-Host Server</a> ·
     <a href="docs/user-guide.md">User Guide</a> ·
     <a href="https://ko-fi.com/justypixels">Support</a>
@@ -20,7 +20,7 @@
 
 ## The Rebranding update
 
-[Download 0.4.6-experimental.1](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1) for Windows x64 or use the matching server source bundle. This experimental build uses the embedded str0m SFU. Install experimental builds manually. The app appears as **Vekko Chat** in Windows and **Vekko** inside the client. Existing profile IDs, server configuration keys and storage paths remain compatible. Close the previous client before installing and refresh pinned shortcuts.
+[Download 0.4.6-experimental.2](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.2) for Windows x64 or use the matching server source bundle. This experimental build uses the embedded str0m SFU. Install experimental builds manually. The app appears as **Vekko Chat** in Windows and **Vekko** inside the client. Existing profile IDs, server configuration keys and storage paths remain compatible. Close the previous client before installing and refresh pinned shortcuts.
 
 
 Vekko Chat combines community channels, direct messages, and low-latency calls in a Rust + Tauri v2 + React 19 desktop client backed by a self-hostable Axum + PostgreSQL 17 + str0m + Coturn server. There is no telemetry and no central directory.
@@ -55,17 +55,17 @@ Vekko Chat combines community channels, direct messages, and low-latency calls i
 | `JustyPixels/Vekko-Chat` | Desktop client (`vekko-chat`), shared `vox-protocol`, GitHub Pages website (`site/`), Windows releases | [github.com/JustyPixels/Vekko-Chat](https://github.com/JustyPixels/Vekko-Chat) |
 | `JustyPixels/Vekko-Server` | Self-hosted server (`vekko-server`), PostgreSQL 17 migrations, Docker Compose stack, admin and backup guides | [github.com/JustyPixels/Vekko-Server](https://github.com/JustyPixels/Vekko-Server) |
 
-## Download v0.4.6-experimental.1 (Windows x64)
+## Download v0.4.6-experimental.2 (Windows x64)
 
-Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1):
+Installers and checksums are published under [Releases](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.2):
 
-- Installer: `Vekko-Chat_0.4.6-experimental.1_x64-setup.exe`
-- Portable: `Vekko-Chat_0.4.6-experimental.1_x64-portable.zip`
+- Installer: `Vekko-Chat_0.4.6-experimental.2_x64-setup.exe`
+- Portable: `Vekko-Chat_0.4.6-experimental.2_x64-portable.zip`
 - Checksums: `SHA256SUMS.txt`
 
 ```powershell
 # Verify SHA-256 before running
-Get-FileHash .\Vekko-Chat_0.4.6-experimental.1_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Vekko-Chat_0.4.6-experimental.2_x64-setup.exe -Algorithm SHA256
 ```
 
 ## Documentation and guides

@@ -935,7 +935,6 @@ export type GatewayServerEvent =
       t: "CALL_UPGRADE_TO_SFU";
       d: {
         call: CallSessionDto;
-        livekit_url: string;
         room_name: string;
         token: string;
         sfu_backend?: SfuBackendKind;
@@ -1460,7 +1459,7 @@ export async function listenVoiceDiagnostics(
   return listen<VoiceDiagnosticsDto>("vox://voice-diagnostics", (event) => handler(event.payload));
 }
 
-export type SfuBackendKind = "livekit" | "vox_str0m";
+export type SfuBackendKind = "unknown" | "vox_str0m";
 
 export type SfuTrackKind = "microphone" | "camera" | "screen_video" | "screen_audio";
 
@@ -1508,7 +1507,6 @@ export interface SfuDiagnosticsData {
 }
 
 export interface SfuTokenResponse {
-  livekit_url: string;
   room_name: string;
   token: string;
   ttl_seconds: number;

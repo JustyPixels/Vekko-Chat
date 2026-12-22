@@ -284,7 +284,9 @@ export function Sidebar() {
             onClick={() => void toggleMuteChannel(ch.id)}
             className={cn(
               "shrink-0 rounded p-1 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer transition-opacity",
-              isMuted ? "opacity-100 text-amber-400" : "opacity-0 group-hover/ch:opacity-100",
+              isMuted
+                ? "opacity-100 text-amber-400"
+                : "opacity-0 group-hover/ch:opacity-100 focus-visible:opacity-100",
             )}
           >
             <BellOff className="h-3 w-3" />
@@ -683,7 +685,7 @@ export function Sidebar() {
                                   "shrink-0 rounded p-1 text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-primary)] cursor-pointer transition-opacity",
                                   isMuted
                                     ? "opacity-100 text-amber-400"
-                                    : "opacity-0 group-hover/ch:opacity-100",
+                                    : "opacity-0 group-hover/ch:opacity-100 focus-visible:opacity-100",
                                 )}
                               >
                                 <BellOff className="h-3 w-3" />

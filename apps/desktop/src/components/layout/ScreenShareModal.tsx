@@ -93,14 +93,13 @@ export function ScreenShareModal({
       setSources(list);
       const firstWin = list.find((s) => s.kind === "window");
       const firstScr = list.find((s) => s.kind === "screen");
-      setSelectedId((prev) => {
-        if (prev && list.some((s) => s.id === prev)) return prev;
-        return firstWin?.id ?? firstScr?.id ?? null;
-      });
+      setSelectedId((prev) => (list.some((s) => s.id === prev) ? prev : null));
       if (!silent && !firstWin && firstScr) {
         setTab("screen");
       }
     } catch (err) {
+      setSelectedId(null);
+      setSources([]);
       if (!silent) {
         setError(formatError(err, "Failed to enumerate screens and applications."));
       }
@@ -115,6 +114,9 @@ export function ScreenShareModal({
   // Only initialize defaults when the modal transitions to open (never reset on `starting`!).
   useEffect(() => {
     if (!open) return;
+    setSelectedId(null);
+    setTab("window");
+    setSources([]);
     const parsed = splitPreset(defaultResolution || "1080p30");
     setQualityTier(parsed.tier);
     setFpsTier(parsed.fps);
@@ -137,7 +139,7 @@ export function ScreenShareModal({
     [sources, tab],
   );
 
-  const selected = sources.find((s) => s.id === selectedId) ?? filtered[0] ?? null;
+  const selected = filtered.find((s) => s.id === selectedId) ?? null;
 
   const effective = useMemo(
     () => parseResolutionAndFps(resolution, selected?.width, selected?.height),
@@ -186,7 +188,7 @@ export function ScreenShareModal({
   };
 
   const handleConfirm = async () => {
-    if (!selected) return;
+    if (!selected || starting || loading) return;
     setStarting(true);
     setError(null);
     try {
@@ -233,8 +235,7 @@ export function ScreenShareModal({
             value={tab}
             onChange={(next) => {
               setTab(next);
-              const first = sources.find((s) => s.kind === next);
-              if (first) setSelectedId(first.id);
+              setSelectedId(null);
             }}
           />
 
@@ -271,6 +272,8 @@ export function ScreenShareModal({
               <button
                 key={src.id}
                 type="button"
+                aria-pressed={active}
+                disabled={starting}
                 onClick={() => setSelectedId(src.id)}
                 className={`group flex flex-col overflow-hidden rounded-[var(--vekko-radius-md)] border text-left transition-colors cursor-pointer ${
                   active
@@ -361,17 +364,24 @@ export function ScreenShareModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2">
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] py-3">
+          <p
+            role="status"
+            className="mr-auto min-w-0 flex-1 basis-40 truncate text-sm text-[var(--vekko-text-secondary)]"
+            title={selected?.title}
+          >
+            {selected ? selected.title : "Select a source to share"}
+          </p>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={starting}>
             Cancel
           </Button>
           <Button
             variant="primary"
-            disabled={!selected || starting}
+            disabled={!selected || starting || loading}
             loading={starting}
             onClick={() => void handleConfirm()}
           >
-            Go Live
+            {qualityTier === "audio_only" ? "Share audio" : "Start sharing"}
           </Button>
         </div>
       </div>

@@ -230,48 +230,63 @@ mod imp {
         _uid_subclass: usize,
         _dw_ref_data: usize,
     ) -> LRESULT {
-        let handled = CONTROLLER.with(|cell| {
-            let mut borrow = cell.borrow_mut();
-            let Some(ctrl) = borrow.as_mut() else {
-                return false;
-            };
-
-            if ctrl.taskbar_created_msg != 0 && umsg == ctrl.taskbar_created_msg {
-                ctrl.buttons_added = false;
-                ctrl.apply_buttons();
-                return false;
-            }
-
-            if umsg == WM_COMMAND {
-                let notify_code = ((wparam.0 >> 16) & 0xffff) as u32;
-                if notify_code == THBN_CLICKED {
-                    let button_id = (wparam.0 & 0xffff) as u32;
-                    let action = match button_id {
-                        BTN_CAMERA => Some("toggle_camera"),
-                        BTN_MUTE => Some("toggle_mute"),
-                        BTN_DEAFEN => Some("toggle_deafen"),
-                        BTN_DISCONNECT => Some("disconnect_call"),
-                        _ => None,
-                    };
-                    if let Some(action) = action {
-                        let _ = ctrl.app.emit(
-                            "vox://hotkey-action",
-                            HotkeyActionEvent {
-                                action: String::from(action),
-                            },
-                        );
-                        return true;
-                    }
-                }
-            }
-            false
-        });
-
-        if handled {
+        if handle_taskbar_message(umsg, wparam) {
             LRESULT(0)
         } else {
             unsafe { DefSubclassProc(hwnd, umsg, wparam, lparam) }
         }
+    }
+
+    fn handle_taskbar_message(umsg: u32, wparam: WPARAM) -> bool {
+        CONTROLLER
+            .try_with(|cell| {
+                // Shell COM calls can re-enter the window procedure while buttons are updating.
+                let Ok(mut borrow) = cell.try_borrow_mut() else {
+                    return false;
+                };
+                let Some(ctrl) = borrow.as_mut() else {
+                    return false;
+                };
+
+                if ctrl.taskbar_created_msg != 0 && umsg == ctrl.taskbar_created_msg {
+                    ctrl.buttons_added = false;
+                    ctrl.apply_buttons();
+                    return false;
+                }
+
+                if umsg == WM_COMMAND {
+                    let notify_code = ((wparam.0 >> 16) & 0xffff) as u32;
+                    if notify_code == THBN_CLICKED {
+                        let button_id = (wparam.0 & 0xffff) as u32;
+                        let action = match button_id {
+                            BTN_CAMERA => Some("toggle_camera"),
+                            BTN_MUTE => Some("toggle_mute"),
+                            BTN_DEAFEN => Some("toggle_deafen"),
+                            BTN_DISCONNECT => Some("disconnect_call"),
+                            _ => None,
+                        };
+                        if let Some(action) = action {
+                            let _ = ctrl.app.emit(
+                                "vox://hotkey-action",
+                                HotkeyActionEvent {
+                                    action: String::from(action),
+                                },
+                            );
+                            return true;
+                        }
+                    }
+                }
+                false
+            })
+            .unwrap_or(false)
+    }
+
+    #[test]
+    fn nested_window_message_falls_through_during_toolbar_update() {
+        CONTROLLER.with(|cell| {
+            let _updating = cell.borrow_mut();
+            assert!(!handle_taskbar_message(WM_COMMAND, WPARAM(0)));
+        });
     }
 
     pub fn init_taskbar(app: &AppHandle) {
@@ -345,7 +360,9 @@ mod imp {
     pub fn update_taskbar_controls(app: &AppHandle, controls: TaskbarCallControls) {
         let _ = app.run_on_main_thread(move || {
             CONTROLLER.with(|cell| {
-                let mut borrow = cell.borrow_mut();
+                let Ok(mut borrow) = cell.try_borrow_mut() else {
+                    return;
+                };
                 if let Some(ctrl) = borrow.as_mut() {
                     ctrl.controls = controls;
                     ctrl.apply_buttons();

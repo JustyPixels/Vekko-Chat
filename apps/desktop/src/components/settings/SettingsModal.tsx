@@ -494,7 +494,7 @@ export function SettingsModal() {
             playUiClickSound();
             setSettingsTab(tab);
           }}
-          className="sm:w-48 shrink-0 overflow-x-auto"
+          className="sm:w-48 shrink-0 max-sm:max-h-[24vh] overflow-y-auto p-1"
         />
 
         {/* Settings Panel */}
@@ -510,6 +510,7 @@ export function SettingsModal() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
+                    aria-pressed={theme === "dark"}
                     variant={theme === "dark" ? "primary" : "secondary"}
                     size="sm"
                     onClick={() => setTheme("dark")}
@@ -518,6 +519,7 @@ export function SettingsModal() {
                     <span>Obsidian Dark</span>
                   </Button>
                   <Button
+                    aria-pressed={theme === "light"}
                     variant={theme === "light" ? "primary" : "secondary"}
                     size="sm"
                     onClick={() => setTheme("light")}
@@ -559,7 +561,7 @@ export function SettingsModal() {
                       Scale the entire interface (Ctrl+ / Ctrl- / Ctrl+0) or reset resized panes.
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-[var(--vekko-accent)]">
+                  <span className="font-mono text-xs font-semibold text-[var(--vekko-ink)]">
                     {Math.round(uiZoom * 100)}%
                   </span>
                 </div>
@@ -1005,7 +1007,7 @@ export function SettingsModal() {
 
                     <div className="flex items-center justify-between gap-2">
                       {profileStatusMsg ? (
-                        <p className="text-xs text-[var(--vekko-accent)]">{profileStatusMsg}</p>
+                        <p className="text-xs text-[var(--vekko-ink)]">{profileStatusMsg}</p>
                       ) : (
                         <span />
                       )}
@@ -1064,7 +1066,7 @@ export function SettingsModal() {
                           <div>
                             <span className="font-medium">{s.device_name}</span>
                             {s.is_current && (
-                              <span className="ml-2 text-[10px] text-[var(--vekko-accent)]">
+                              <span className="ml-2 text-[10px] text-[var(--vekko-ink)]">
                                 Current
                               </span>
                             )}
@@ -1326,7 +1328,7 @@ export function SettingsModal() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs font-semibold flex items-center gap-1.5">
-                      <Camera className="h-3.5 w-3.5 text-[var(--vekko-accent)]" />
+                      <Camera className="h-3.5 w-3.5 text-[var(--vekko-ink)]" />
                       Camera & Screen Sharing
                     </h4>
                     <p className="text-[11px] text-[var(--vekko-text-secondary)]">
@@ -1602,7 +1604,7 @@ export function SettingsModal() {
               {desktopNotice && (
                 <div
                   role="status"
-                  className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-accent)]"
+                  className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-ink)]"
                 >
                   {desktopNotice}
                 </div>
@@ -1736,7 +1738,7 @@ export function SettingsModal() {
                         href={updateResult.release_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[var(--vekko-accent)] hover:underline"
+                        className="text-[var(--vekko-ink)] hover:underline"
                       >
                         Release notes
                       </a>
@@ -1923,7 +1925,7 @@ export function SettingsModal() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-[var(--vekko-accent)]" />
+                  <Shield className="h-4 w-4 text-[var(--vekko-ink)]" />
                   <h3 className="text-sm font-semibold">Rust Core IPC Diagnostics</h3>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => void verifyCoreIpc()}>

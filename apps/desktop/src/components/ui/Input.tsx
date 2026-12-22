@@ -13,6 +13,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, helperText, leadingIcon, id, ...props }, ref) => {
     const generatedId = useId();
     const inputId = id ?? generatedId;
+    const hintId = generatedId + "-hint";
 
     return (
       <div className="flex flex-col gap-1.5 w-full">
@@ -43,15 +44,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               className,
             )}
             {...props}
+            aria-describedby={
+              [props["aria-describedby"], (error || helperText) && hintId]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
           />
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[var(--vekko-danger)]">
+          <p id={hintId} role="alert" className="text-xs text-[var(--vekko-danger)]">
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p className="text-xs text-[var(--vekko-text-muted)]">{helperText}</p>
+          <p id={hintId} className="text-xs text-[var(--vekko-text-muted)]">
+            {helperText}
+          </p>
         )}
       </div>
     );

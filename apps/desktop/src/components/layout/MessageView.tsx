@@ -1,3 +1,4 @@
+import { VekkoLogo } from "../VekkoLogo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -437,11 +438,17 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
       <div className="flex flex-1 flex-col min-w-0">
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
           {!isLive ? (
-            <div className="mb-4 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--vekko-text-secondary)]">
-              <span className="font-semibold text-[var(--vekko-text-primary)]">
-                UI Preview Mode
-              </span>{" "}
-              · Sign in to a Vekko server to send and receive messages.
+            <div className="vekko-preview mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--vekko-border-strong)] p-4">
+              <VekkoLogo variant="mark" className="h-11 w-11 text-[var(--vekko-ink)]" />
+              <div className="mr-auto">
+                <h2 className="font-semibold">Offline preview</h2>
+                <p className="text-sm text-[var(--vekko-text-secondary)]">
+                  Try a message or reaction here. Only you can see it.
+                </p>
+              </div>
+              <Button onClick={() => useAuthStore.setState({ previewBypass: false })}>
+                Back to setup
+              </Button>
             </div>
           ) : (
             (gatewayStatus === "disconnected" || gatewayStatus === "reconnecting") && (
@@ -746,7 +753,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-end gap-2 rounded-[var(--vekko-radius-md)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-3 py-2 focus-within:border-[var(--vekko-accent)] transition-colors"
+            className="flex items-end gap-1 rounded-2xl border border-[var(--vekko-border-strong)] bg-[var(--vekko-bg-elevated)] px-3 py-2.5 focus-within:ring-2 focus-within:ring-[var(--vekko-accent-subtle)] focus-within:border-[var(--vekko-accent)] transition-colors"
           >
             {isLive && (
               <>
@@ -775,7 +782,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               value={draft}
               onChange={(e) => handleDraftChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleSend();
                 }
@@ -785,7 +792,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
                 uploadingAttachment ? "Uploading attachment..." : `Message ${channelLabel}`
               }
               aria-label={`Message ${channelLabel}`}
-              className="max-h-36 flex-1 resize-none bg-transparent py-1 text-sm text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none"
+              className="[field-sizing:content] min-h-8 max-h-36 min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] leading-6 text-[var(--vekko-text-primary)] placeholder:text-[var(--vekko-text-muted)] outline-none"
             />
             {activeSlowmodeLabel && (
               <span
@@ -801,7 +808,8 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               size="sm"
               variant="ghost"
               aria-label="Chat formatting guide"
-              title="Formatting & Modifiers"
+              aria-expanded={formatGuideOpen}
+              title="Formatting guide"
               className="vekko-icon-pop-hover"
               onClick={() => {
                 setEmojiPickerOpen(false);
@@ -815,6 +823,8 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               size="sm"
               variant="ghost"
               aria-label="Open emoji and GIF picker"
+              aria-expanded={emojiPickerOpen}
+              title="Emoji and GIFs"
               className="vekko-icon-pop-hover"
               onClick={() => {
                 setFormatGuideOpen(false);
@@ -829,6 +839,8 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               variant={draft.trim() || pendingAttachments.length > 0 ? "primary" : "ghost"}
               disabled={!draft.trim() && pendingAttachments.length === 0}
               aria-label="Send message"
+              title="Enter to send · Shift+Enter for a new line"
+              className="rounded-xl h-8"
             >
               <SendHorizontal className="h-4 w-4" />
             </Button>

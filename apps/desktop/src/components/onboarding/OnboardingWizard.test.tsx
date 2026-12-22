@@ -67,10 +67,15 @@ describe("OnboardingWizard (Phase 4)", () => {
 
     // Step 1: Welcome
     expect(screen.getByText("Welcome to Vekko")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to a server" }));
 
     // Step 2: Server Connection
     expect(screen.getByText("Connect to a Vekko Server")).toBeInTheDocument();
+    const address = screen.getByLabelText("Server Address");
+    expect(address).toHaveAccessibleDescription(/HTTPS address/);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("button", { name: /connect & verify/i })).toBeDisabled();
+    fireEvent.change(address, { target: { value: "http://127.0.0.1:8080" } });
     fireEvent.click(screen.getByRole("button", { name: /connect & verify/i }));
 
     // Step 3: Register

@@ -67,7 +67,7 @@ function renderInlineNodes(
         return (
           <code
             key={key}
-            className="rounded bg-[var(--vekko-bg-canvas)] px-1 py-0.5 font-mono text-xs text-[var(--vekko-accent)]"
+            className="rounded bg-[var(--vekko-bg-canvas)] px-1 py-0.5 font-mono text-xs text-[var(--vekko-ink)]"
           >
             {node.text}
           </code>
@@ -79,7 +79,7 @@ function renderInlineNodes(
             href={node.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--vekko-accent)] underline underline-offset-2 hover:opacity-85"
+            className="text-[var(--vekko-ink)] underline underline-offset-2 hover:opacity-85"
           >
             {node.label}
           </a>
@@ -116,7 +116,7 @@ function renderInlineNodes(
         return (
           <span
             key={key}
-            className="rounded bg-[var(--vekko-accent-subtle)] px-1 py-0.5 font-medium text-[var(--vekko-accent)]"
+            className="rounded bg-[var(--vekko-accent-subtle)] px-1 py-0.5 font-medium text-[var(--vekko-ink)]"
           >
             {node.text}
           </span>
@@ -241,7 +241,7 @@ export function RichMessageContent({
   const blocks = parseRichMessage(content);
 
   return (
-    <div className="mt-0.5 text-sm text-[var(--vekko-text-primary)]">
+    <div className="mt-0.5 text-[0.9375rem] max-w-[82ch] [overflow-wrap:anywhere] text-[var(--vekko-text-primary)]">
       {blocks.map((block, idx) => renderBlock(block, idx, communityId))}
       {edited && (
         <span className="ml-1 inline-block text-[10px] text-[var(--vekko-text-muted)]">

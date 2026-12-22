@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
+import { ScreenShareModal } from "./components/layout/ScreenShareModal";
+import { AuthScreen } from "./components/auth/AuthScreen";
 import * as ipc from "./lib/ipc";
 import { INITIAL_MESSAGES } from "./mock/previewData";
 import { useAuthStore } from "./stores/authStore";
@@ -40,6 +42,73 @@ describe("App (Phase 2 UI Foundation)", () => {
     });
   });
 
+  it("never shares a hidden source or silently replaces a closed window", async () => {
+    const source = {
+      id: "window:1",
+      title: "QA window",
+      kind: "window",
+      app_name: "QA",
+      pid: 1,
+      width: 800,
+      height: 600,
+      thumbnail_data_url: null,
+    };
+    const list = vi.spyOn(ipc, "screenListSources").mockResolvedValue([source]);
+    const confirm = vi.fn();
+    try {
+      render(
+        <ScreenShareModal
+          open
+          onOpenChange={() => {}}
+          defaultResolution="720p30"
+          defaultAudio={false}
+          onConfirm={confirm}
+        />,
+      );
+      const start = screen.getByRole("button", { name: "Start sharing" });
+      const win = await screen.findByRole("button", { name: /QA window/ });
+      expect(start).toBeDisabled();
+      fireEvent.click(win);
+      expect(start).toBeEnabled();
+      fireEvent.click(screen.getByRole("tab", { name: /Screens/ }));
+      expect(start).toBeDisabled();
+      fireEvent.click(screen.getByRole("tab", { name: /Windows|Applications/ }));
+      fireEvent.click(screen.getByRole("button", { name: /QA window/ }));
+      list.mockResolvedValue([{ ...source, id: "window:2", title: "Different window" }]);
+      fireEvent.click(screen.getByRole("button", { name: /Refresh/ }));
+      await screen.findByRole("button", { name: /Different window/ });
+      expect(start).toBeDisabled();
+      fireEvent.click(start);
+      expect(confirm).not.toHaveBeenCalled();
+    } finally {
+      list.mockRestore();
+    }
+  });
+  it("keeps credentials hidden until a server is selected", () => {
+    useAuthStore.setState({ previewBypass: false, wizardCompleted: true, serverUrl: "" });
+    render(<AuthScreen />);
+    expect(screen.getByLabelText("Server Address")).toHaveValue("");
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
+  });
+  it("returns from preview without losing setup and supports offline exploration", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Back to setup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore offline preview" }));
+    expect(screen.getByText("Offline preview")).toBeInTheDocument();
+  });
+  it("tracks the keyboard selection in Quick Switcher", async () => {
+    render(<App />);
+    act(() => useUiStore.getState().setQuickSwitcherOpen(true));
+    const input = await screen.findByRole("combobox");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { selected: true }).id,
+    );
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
   it("renders main Discord-inspired layout and sends a preview message", () => {
     render(<App />);
 
@@ -49,6 +118,9 @@ describe("App (Phase 2 UI Foundation)", () => {
 
     const input = screen.getByLabelText("Message #general");
     fireEvent.change(input, { target: { value: "Testing Phase 2 message flow!" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect(input).toHaveValue("Testing Phase 2 message flow!");
     fireEvent.submit(input.closest("form")!);
 
     expect(screen.getByText("Testing Phase 2 message flow!")).toBeInTheDocument();
@@ -61,6 +133,11 @@ describe("App (Phase 2 UI Foundation)", () => {
     expect(screen.getByRole("heading", { name: "Friends" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Message Elena Vance" })).toBeInTheDocument();
 
+    const online = screen.getByRole("tab", { name: "Online" });
+    fireEvent.keyDown(online, { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Blocked" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Blocked" }), { key: "Home" });
+    expect(online).toHaveAttribute("aria-selected", "true");
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Blocked" }));
     fireEvent.click(screen.getByRole("tab", { name: "Blocked" }));
     expect(screen.getByText("Blocked User")).toBeInTheDocument();

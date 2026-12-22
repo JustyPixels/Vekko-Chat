@@ -159,7 +159,7 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
 
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <MediaIcon className="h-4 w-4 shrink-0 text-[var(--vekko-accent)]" />
+          <MediaIcon className="h-4 w-4 shrink-0 text-[var(--vekko-ink)]" />
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-[var(--vekko-text-primary)]">
               {att.original_name}
@@ -280,7 +280,7 @@ export function MessageCard({
       )}
     >
       {highlighted && (
-        <span className="pointer-events-none absolute right-3 -top-2.5 z-10 rounded-full border border-[var(--vekko-accent)]/60 bg-[var(--vekko-bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--vekko-accent)] shadow-sm">
+        <span className="pointer-events-none absolute right-3 -top-2.5 z-10 rounded-full border border-[var(--vekko-accent)]/60 bg-[var(--vekko-bg-elevated)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vekko-ink)] shadow-sm">
           {highlightOrigin === "notification" ? "From notification" : "Highlighted"}
         </span>
       )}
@@ -313,11 +313,11 @@ export function MessageCard({
             {authorName}
           </span>
           {authorRole && (
-            <span className="rounded bg-[var(--vekko-accent-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vekko-accent)]">
+            <span className="rounded bg-[var(--vekko-accent-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--vekko-ink)]">
               {authorRole}
             </span>
           )}
-          <time className="text-[11px] text-[var(--vekko-text-muted)]">{timestamp}</time>
+          <time className="text-xs text-[var(--vekko-text-muted)]">{timestamp}</time>
           {pinned && (
             <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
               <Pin className="h-2.5 w-2.5" />
@@ -373,7 +373,7 @@ export function MessageCard({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors cursor-pointer",
                   reaction.reactedByMe
-                    ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)] font-medium"
+                    ? "border-[var(--vekko-accent)] bg-[var(--vekko-accent-subtle)] text-[var(--vekko-ink)] font-medium"
                     : "border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] text-[var(--vekko-text-secondary)] hover:border-[var(--vekko-border-strong)]",
                 )}
               >
@@ -388,7 +388,7 @@ export function MessageCard({
             <button
               type="button"
               onClick={() => onOpenThread(id)}
-              className="inline-flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vekko-accent)] hover:border-[var(--vekko-accent)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vekko-ink)] hover:border-[var(--vekko-accent)] transition-colors cursor-pointer"
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>

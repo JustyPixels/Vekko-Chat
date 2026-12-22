@@ -177,7 +177,6 @@ describe("voiceStore", () => {
             max_p2p_participants: 3,
             created_at: "2026-12-04T00:00:00Z",
           },
-          livekit_url: "",
           sfu_backend: "vox_str0m",
           room_name: "call_call-2",
           token: "mock.jwt.token",

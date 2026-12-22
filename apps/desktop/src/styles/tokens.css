@@ -1,18 +1,18 @@
 :root,
 [data-theme="dark"] {
-  --vekko-bg-canvas: #0b0c12;
-  --vekko-bg-sidebar: #11131d;
-  --vekko-bg-surface: #161926;
-  --vekko-bg-elevated: #1e2233;
+  --vekko-bg-canvas: #10121b;
+  --vekko-bg-sidebar: #161926;
+  --vekko-bg-surface: #1a1e2d;
+  --vekko-bg-elevated: #22283c;
   --vekko-bg-hover: rgba(148, 163, 184, 0.08);
   --vekko-bg-active: rgba(88, 91, 232, 0.16);
   --vekko-border-subtle: rgba(241, 245, 249, 0.08);
   --vekko-border-strong: rgba(241, 245, 249, 0.16);
   --vekko-text-primary: #f3f5fa;
-  --vekko-text-secondary: #9aa3b8;
-  --vekko-text-muted: #7b849b;
+  --vekko-text-secondary: #bac4da;
+  --vekko-text-muted: #9aa5bf;
   --vekko-accent: #585be8;
-  --vekko-accent-hover: #6c6ff2;
+  --vekko-accent-hover: #6062de;
   --vekko-accent-fg: #ffffff;
   --vekko-accent-subtle: rgba(88, 91, 232, 0.16);
   --vekko-success: #22c55e;
@@ -36,7 +36,7 @@
   --vekko-border-strong: rgba(15, 23, 42, 0.2);
   --vekko-text-primary: #0f172a;
   --vekko-text-secondary: #475569;
-  --vekko-text-muted: #64748b;
+  --vekko-text-muted: #52617a;
   --vekko-accent: #494cd1;
   --vekko-accent-hover: #585be8;
   --vekko-accent-fg: #ffffff;
@@ -49,6 +49,7 @@
 }
 
 html[data-theme][data-accent-preset="emerald"] {
+  --vekko-accent-fg: #080d18;
   --vekko-accent: #10b981;
   --vekko-accent-hover: #34d399;
   --vekko-accent-subtle: rgba(16, 185, 129, 0.16);
@@ -56,6 +57,7 @@ html[data-theme][data-accent-preset="emerald"] {
 }
 
 html[data-theme][data-accent-preset="amber"] {
+  --vekko-accent-fg: #080d18;
   --vekko-accent: #f59e0b;
   --vekko-accent-hover: #fbbf24;
   --vekko-accent-subtle: rgba(245, 158, 11, 0.16);
@@ -63,15 +65,24 @@ html[data-theme][data-accent-preset="amber"] {
 }
 
 html[data-theme][data-accent-preset="rose"] {
-  --vekko-accent: #f43f5e;
+  --vekko-accent-fg: #080d18;
+  --vekko-accent: #ff647f;
   --vekko-accent-hover: #fb7185;
   --vekko-accent-subtle: rgba(244, 63, 94, 0.16);
   --vekko-bg-active: rgba(244, 63, 94, 0.16);
 }
 
 html[data-theme][data-accent-preset="cyan"] {
+  --vekko-accent-fg: #080d18;
   --vekko-accent: #06b6d4;
   --vekko-accent-hover: #22d3ee;
   --vekko-accent-subtle: rgba(6, 182, 212, 0.16);
   --vekko-bg-active: rgba(6, 182, 212, 0.16);
+}
+
+html[data-theme] {
+  --vekko-ink: color-mix(in srgb, var(--vekko-accent), white 55%);
+}
+html[data-theme="light"] {
+  --vekko-ink: color-mix(in srgb, var(--vekko-accent), black 50%);
 }

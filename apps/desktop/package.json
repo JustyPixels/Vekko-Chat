@@ -1,7 +1,7 @@
 {
   "name": "@vekko/desktop",
   "private": true,
-  "version": "0.4.6-experimental.1",
+  "version": "0.4.6-experimental.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
