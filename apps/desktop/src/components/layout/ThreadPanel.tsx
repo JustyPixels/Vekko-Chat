@@ -75,6 +75,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
                   authorAvatarKey={root.author_avatar_key}
                   authorName={root.author_display_name}
                   timestamp={formatThreadTime(root.created_at)}
+                  embedsAllowed={root.embeds_allowed}
                   content={root.content}
                   edited={root.edited_at != null}
                   compact={compactMode}
@@ -106,6 +107,7 @@ export function ThreadPanel({ channelId }: { channelId: string }) {
                   authorAvatarKey={msg.author_avatar_key}
                   authorName={msg.author_display_name}
                   timestamp={formatThreadTime(msg.created_at)}
+                  embedsAllowed={msg.embeds_allowed}
                   content={msg.content}
                   edited={msg.edited_at != null}
                   compact={compactMode}

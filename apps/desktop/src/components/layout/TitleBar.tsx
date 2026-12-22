@@ -1,3 +1,4 @@
+import { version } from "../../../package.json";
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
@@ -68,7 +69,7 @@ export function TitleBar() {
           Vekko
         </span>
         <span className="rounded bg-[var(--vekko-bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--vekko-text-muted)] pointer-events-none">
-          v0.4.4
+          v{version}
         </span>
       </div>
 

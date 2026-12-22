@@ -18,6 +18,7 @@ import {
   messagesUnpin,
   outboxList,
   outboxRemove,
+  outboxRetry,
   readStatesList,
   type DmThreadDto,
   type GatewayServerEvent,
@@ -52,7 +53,9 @@ interface MessageState {
   searchLoading: boolean;
   highlightedMessageId: string | null;
   highlightOrigin: "notification" | "search" | null;
+  offlineChannel: string | null;
   gatewayStatus: GatewayStatusPayload["status"];
+  gatewayDetail: string | null;
   resyncRequired: boolean;
   loadingChannelId: string | null;
   error: string | null;
@@ -147,7 +150,9 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   searchLoading: false,
   highlightedMessageId: null,
   highlightOrigin: null,
+  offlineChannel: null,
   gatewayStatus: "disconnected",
+  gatewayDetail: null,
   resyncRequired: false,
   loadingChannelId: null,
   error: null,
@@ -161,18 +166,27 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       ]);
       set((s) => ({
         loadingChannelId: null,
+        offlineChannel: page.offline ? channelId : null,
         messagesByChannel: { ...s.messagesByChannel, [channelId]: page.items },
         hasMoreByChannel: { ...s.hasMoreByChannel, [channelId]: page.has_more },
         outboxByChannel: { ...s.outboxByChannel, [channelId]: outbox },
       }));
-      if (page.items.length > 0) {
+      if (!page.offline && page.items.length > 0) {
         const lastId = page.items[page.items.length - 1].id;
         void get()
           .markRead(channelId, lastId)
           .catch(() => {});
       }
     } catch (e) {
-      set({ loadingChannelId: null, error: String(e) });
+      set((s) => ({
+        loadingChannelId: null,
+        error: String(e),
+        offlineChannel: null,
+        messagesByChannel: { ...s.messagesByChannel, [channelId]: [] },
+        pinsByChannel: { ...s.pinsByChannel, [channelId]: [] },
+        activeThreadRootId: null,
+        searchResults: [],
+      }));
     }
   },
 
@@ -212,27 +226,11 @@ export const useMessageStore = create<MessageState>((set, get) => ({
         attachment_ids: attachmentIds,
         thread_root_id: threadRootId,
       });
+      if (threadRootId) {
+        get().applyGatewayEvent({ t: "MESSAGE_CREATE", d: created }, created.author_id);
+        return created;
+      }
       set((s) => {
-        if (threadRootId) {
-          const existingThread = s.threadMessagesByRootId[threadRootId] ?? [];
-          const nextChannelMsgs = (s.messagesByChannel[channelId] ?? []).map((m) =>
-            m.id === threadRootId
-              ? {
-                  ...m,
-                  thread_reply_count: (m.thread_reply_count ?? 0) + 1,
-                  thread_last_reply_at: created.created_at,
-                }
-              : m,
-          );
-          return {
-            error: null,
-            messagesByChannel: { ...s.messagesByChannel, [channelId]: nextChannelMsgs },
-            threadMessagesByRootId: {
-              ...s.threadMessagesByRootId,
-              [threadRootId]: upsertMessage(existingThread, created),
-            },
-          };
-        }
         return {
           error: null,
           messagesByChannel: {
@@ -350,17 +348,10 @@ export const useMessageStore = create<MessageState>((set, get) => ({
 
   retryOutbox: async (item) => {
     try {
-      const created = await messagesSend(item.channel_id, {
-        content: item.content,
-        reply_to_id: item.reply_to_id,
-        client_nonce: item.client_nonce,
-      });
+      const created = await outboxRetry(item.channel_id, item.client_nonce);
+      get().applyGatewayEvent({ t: "MESSAGE_CREATE", d: created }, created.author_id);
       set((s) => ({
         error: null,
-        messagesByChannel: {
-          ...s.messagesByChannel,
-          [item.channel_id]: upsertMessage(s.messagesByChannel[item.channel_id] ?? [], created),
-        },
         outboxByChannel: {
           ...s.outboxByChannel,
           [item.channel_id]: (s.outboxByChannel[item.channel_id] ?? []).filter(
@@ -378,7 +369,12 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   },
 
   discardOutbox: async (channelId, clientNonce) => {
-    await outboxRemove(clientNonce).catch(() => {});
+    try {
+      await outboxRemove(clientNonce);
+    } catch (e) {
+      set({ error: String(e) });
+      return;
+    }
     set((s) => ({
       outboxByChannel: {
         ...s.outboxByChannel,
@@ -392,7 +388,7 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   flushOutbox: async () => {
     const pending = await outboxList().catch(() => [] as OutboxMessageDto[]);
     for (const item of pending) {
-      await get().retryOutbox(item);
+      if (item.status !== "failed") await get().retryOutbox(item);
     }
   },
 
@@ -671,7 +667,11 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   },
 
   setGatewayStatus: (payload) => {
-    set({ gatewayStatus: payload.status, resyncRequired: payload.resync_required });
+    set({
+      gatewayStatus: payload.status,
+      gatewayDetail: payload.detail ?? null,
+      resyncRequired: payload.resync_required,
+    });
   },
 
   pruneExpiredTyping: () => {
@@ -731,7 +731,9 @@ export const useMessageStore = create<MessageState>((set, get) => ({
       searchLoading: false,
       highlightedMessageId: null,
       highlightOrigin: null,
+      offlineChannel: null,
       gatewayStatus: "disconnected",
+      gatewayDetail: null,
       resyncRequired: false,
       loadingChannelId: null,
       error: null,

@@ -111,7 +111,7 @@ export function ConnectionStatusDock() {
             : "text-[var(--vekko-danger)]";
 
   const transportLabel = isSfu
-    ? "LiveKit SFU"
+    ? "Vekko str0m SFU"
     : diagnostics?.relay_only
       ? "Direct P2P (TURN Relay)"
       : "Direct P2P WebRTC";

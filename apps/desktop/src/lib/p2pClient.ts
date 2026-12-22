@@ -1,3 +1,6 @@
+import { videoStats } from "./videoStats";
+import { videoEncoding, videoStartBitrate } from "./videoQuality";
+import { captureMicrophone } from "./microphone";
 import {
   callSendAnswer,
   callSendIceCandidate,
@@ -18,6 +21,7 @@ export interface P2pConnectCallbacks {
   onVideoTracksChanged?: (tracks: SfuVideoTrackInfo[]) => void;
   onDiagnostics?: (diag: VoiceDiagnosticsDto) => void;
   onError?: (message: string) => void;
+  onVideoStats?: (lines: string[]) => void;
 }
 
 interface PeerSlot {
@@ -53,27 +57,6 @@ function mapIceServers(servers: IceServerDto[]): RTCIceServer[] {
     ...(s.username ? { username: s.username } : {}),
     ...(s.credential ? { credential: s.credential } : {}),
   }));
-}
-
-async function resolveInputDeviceId(wantedLabel: string | null): Promise<string | undefined> {
-  if (
-    !wantedLabel ||
-    typeof navigator === "undefined" ||
-    !navigator.mediaDevices?.enumerateDevices
-  ) {
-    return undefined;
-  }
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const match = devices.find(
-      (d) =>
-        d.kind === "audioinput" &&
-        (d.deviceId === wantedLabel || d.label.toLowerCase() === wantedLabel.toLowerCase()),
-    );
-    return match?.deviceId;
-  } catch {
-    return undefined;
-  }
 }
 
 class P2pWebRtcClient {
@@ -134,8 +117,10 @@ class P2pWebRtcClient {
       }
     }
 
+    if (this.callId !== call.call_id) return;
     if (!this.localAudioStream) {
       await this.ensureLocalAudio(callbacks.settings);
+      if (this.callId !== call.call_id) return;
     }
 
     for (const participant of call.participants) {
@@ -158,27 +143,12 @@ class P2pWebRtcClient {
       return;
     }
 
-    const deviceId = await resolveInputDeviceId(settings.input_device);
-    const constraints: MediaTrackConstraints = {
-      echoCancellation: true,
-      noiseSuppression: (settings.rnnoise_enabled ?? true) || settings.noise_gate_enabled,
-      autoGainControl: settings.agc_enabled,
-      sampleRate: { ideal: 48000 },
-      channelCount: { ideal: 1 },
-      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-    };
-
+    const callId = this.callId;
     try {
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: constraints, video: false });
-      } catch (err) {
-        const name = err instanceof DOMException ? err.name : "";
-        if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        } else {
-          throw err;
-        }
+      const stream = await captureMicrophone(settings);
+      if (this.callId !== callId) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
       this.localAudioStream = stream;
       this.applyMicEnabledState();
@@ -230,14 +200,22 @@ class P2pWebRtcClient {
     if (this.cameraStream) {
       const camTrack = this.cameraStream.getVideoTracks()[0];
       if (camTrack) {
-        slot.cameraSender = pc.addTrack(camTrack, this.cameraStream);
+        slot.cameraSender = pc.addTransceiver(camTrack, {
+          direction: "sendrecv",
+          streams: [this.cameraStream],
+          sendEncodings: [videoEncoding(camTrack, false)],
+        }).sender;
       }
     }
 
     if (this.screenStream) {
       const scrVideo = this.screenStream.getVideoTracks()[0];
       if (scrVideo) {
-        slot.screenVideoSender = pc.addTrack(scrVideo, this.screenStream);
+        slot.screenVideoSender = pc.addTransceiver(scrVideo, {
+          direction: "sendrecv",
+          streams: [this.screenStream],
+          sendEncodings: [videoEncoding(scrVideo, true)],
+        }).sender;
       }
       const scrAudio = this.screenStream.getAudioTracks()[0];
       if (scrAudio) {
@@ -391,7 +369,7 @@ class P2pWebRtcClient {
     if (slot.ignoreOffer) return;
 
     try {
-      await slot.pc.setRemoteDescription({ type: "offer", sdp });
+      await slot.pc.setRemoteDescription({ type: "offer", sdp: videoStartBitrate(sdp) });
       await this.flushPendingIce(slot);
       await slot.pc.setLocalDescription();
       if (slot.pc.localDescription?.sdp) {
@@ -409,7 +387,7 @@ class P2pWebRtcClient {
     if (!slot) return;
 
     try {
-      await slot.pc.setRemoteDescription({ type: "answer", sdp });
+      await slot.pc.setRemoteDescription({ type: "answer", sdp: videoStartBitrate(sdp) });
       await this.flushPendingIce(slot);
     } catch (err) {
       this.callbacks?.onError?.(err instanceof Error ? err.message : "P2P answer handling failed.");
@@ -519,7 +497,11 @@ class P2pWebRtcClient {
       if (stream) {
         const videoTrack = stream.getVideoTracks()[0];
         if (videoTrack) {
-          slot.cameraSender = slot.pc.addTrack(videoTrack, stream);
+          slot.cameraSender = slot.pc.addTransceiver(videoTrack, {
+            direction: "sendrecv",
+            streams: [stream],
+            sendEncodings: [videoEncoding(videoTrack, false)],
+          }).sender;
         }
       }
     }
@@ -568,7 +550,11 @@ class P2pWebRtcClient {
       if (stream) {
         const scrVideo = stream.getVideoTracks()[0];
         if (scrVideo) {
-          slot.screenVideoSender = slot.pc.addTrack(scrVideo, stream);
+          slot.screenVideoSender = slot.pc.addTransceiver(scrVideo, {
+            direction: "sendrecv",
+            streams: [stream],
+            sendEncodings: [videoEncoding(scrVideo, true)],
+          }).sender;
         }
         const scrAudio = stream.getAudioTracks()[0];
         if (scrAudio) {
@@ -620,6 +606,7 @@ class P2pWebRtcClient {
     this.callbacks?.onVideoTracksChanged?.(Array.from(this.videoTracks.values()));
   }
 
+  private sampleVideo = videoStats();
   private startStatsLoop(): void {
     if (this.statsTimer) return;
     this.statsTimer = setInterval(() => {
@@ -632,6 +619,9 @@ class P2pWebRtcClient {
   private async collectDiagnostics(callId: string, slot: PeerSlot): Promise<void> {
     try {
       const stats = await slot.pc.getStats();
+      if (this.callId !== callId) return;
+      const lines = this.sampleVideo(stats, slot.screenVideoSender);
+      this.callbacks?.onVideoStats?.(lines);
       let candidateType = "none";
       let rttMs: number | null = null;
       let packetsSent = 0;
@@ -705,6 +695,7 @@ class P2pWebRtcClient {
     if (this.statsTimer) {
       clearInterval(this.statsTimer);
       this.statsTimer = null;
+      this.sampleVideo = videoStats();
     }
     for (const slot of this.peers.values()) {
       try {

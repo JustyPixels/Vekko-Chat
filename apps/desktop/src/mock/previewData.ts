@@ -1,8 +1,8 @@
 /**
- * Phase 2 — UI Foundation Preview Data
+ * Offline preview data
  *
  * IMPORTANT: All entities in this file are strictly local UI preview fixtures.
- * Real server persistence, authentication, presence, and media routing arrive in Phases 3–10.
+ * This data is local to the preview.
  */
 
 import type { MessageReaction, PresenceStatus } from "../components/ui";
@@ -98,7 +98,7 @@ export const INITIAL_CURRENT_USER: PreviewUser = {
   displayName: "Alex Mercer",
   color: "#14b8a6",
   status: "online",
-  customStatus: "Building Vekko Phase 2",
+  customStatus: "Testing Vekko",
 };
 
 export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
@@ -116,7 +116,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
         communityId: "comm-vekko-core",
         name: "general",
         kind: "text",
-        topic: "General community discussion & Phase 2 UI Foundation preview",
+        topic: "General community discussion & offline preview",
         unread: true,
         mentionCount: 2,
       },
@@ -125,7 +125,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
         communityId: "comm-vekko-core",
         name: "architecture",
         kind: "text",
-        topic: "Rust + Tauri v2 + LiveKit SFU + Coturn design notes",
+        topic: "Rust + Tauri v2 + str0m SFU + Coturn design notes",
       },
       {
         id: "ch-releases",
@@ -156,7 +156,7 @@ export const PREVIEW_COMMUNITIES: PreviewCommunity[] = [
         roleBadge: "Owner",
         color: "#14b8a6",
         status: "online",
-        customStatus: "Building Vekko Phase 2",
+        customStatus: "Testing Vekko",
       },
       {
         id: "user-elena",
@@ -292,7 +292,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorColor: "#38bdf8",
       timestamp: "Today at 20:12",
       content:
-        "Welcome to the Vekko Phase 2 UI Foundation preview! All layout regions, Radix menus, and theme tokens are live locally.",
+        "Welcome to the Vekko offline preview! Explore channels, try the voice layout, or open Settings to test your camera and speakers.",
       reactions: [
         { emoji: "🚀", count: 3, reactedByMe: true },
         { emoji: "👍", count: 2, reactedByMe: false },
@@ -306,10 +306,10 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorColor: "#f59e0b",
       timestamp: "Today at 20:15",
       content:
-        "Note that server persistence, authentication, and live WebSockets are not wired yet — those arrive in Phases 3–6.",
+        "Messages and calls here are simulated. Connect to a server to chat with other people.",
       replyTo: {
         authorName: "Elena Vance",
-        snippet: "Welcome to the Vekko Phase 2 UI Foundation preview!...",
+        snippet: "Welcome to the Vekko offline preview!...",
       },
       reactions: [{ emoji: "✅", count: 2, reactedByMe: false }],
     },
@@ -336,8 +336,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorRole: "Owner",
       authorColor: "#14b8a6",
       timestamp: "Today at 19:40",
-      content:
-        "ADR-005 locks in Call-Level Hybrid Routing (1:1 P2P via Coturn, 4+ & community voice via LiveKit SFU) with a Native Rust Media Engine.",
+      content: "Direct calls can use P2P. Community voice runs through the Vekko str0m SFU.",
       reactions: [{ emoji: "🦀", count: 4, reactedByMe: true }],
     },
   ],
@@ -350,8 +349,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorName: "Elena Vance",
       authorColor: "#38bdf8",
       timestamp: "Yesterday at 22:05",
-      content:
-        "Caddy + PostgreSQL 17 + LiveKit + Coturn Docker Compose blueprint is ready for Phase 3.",
+      content: "Caddy + PostgreSQL 17 + str0m + Coturn Docker Compose setup notes.",
       reactions: [],
     },
   ],
@@ -377,7 +375,7 @@ export const INITIAL_MESSAGES: Record<string, PreviewMessage[]> = {
       authorName: "Elena Vance",
       authorColor: "#38bdf8",
       timestamp: "Today at 21:00",
-      content: "Hey Alex, ready to test the 1:1 P2P call flow once Phase 8 lands!",
+      content: "Hey Alex, ready to test the 1:1 P2P call flow!",
       reactions: [{ emoji: "👋", count: 1, reactedByMe: true }],
     },
   ],
@@ -402,7 +400,7 @@ export const PREVIEW_DMS: PreviewDmThread[] = [
     peerName: "Elena Vance",
     peerColor: "#38bdf8",
     peerStatus: "online",
-    lastMessagePreview: "Ready to test 1:1 P2P once Phase 8 lands!",
+    lastMessagePreview: "Ready to test 1:1 P2P!",
     unreadCount: 1,
   },
   {
@@ -475,7 +473,7 @@ export const PREVIEW_NOTIFICATIONS: PreviewNotification[] = [
     id: "notif-1",
     category: "mention",
     title: "Mention in #general (Vekko Core)",
-    body: "Elena Vance mentioned @alex in the Phase 2 UI Foundation preview thread.",
+    body: "Elena Vance mentioned @alex in the offline preview thread.",
     timestamp: "10m ago",
     read: false,
   },
@@ -483,7 +481,7 @@ export const PREVIEW_NOTIFICATIONS: PreviewNotification[] = [
     id: "notif-2",
     category: "dm",
     title: "Direct Message from Elena Vance",
-    body: "Hey Alex, ready to test the 1:1 P2P call flow once Phase 8 lands!",
+    body: "Hey Alex, ready to test the 1:1 P2P call flow!",
     timestamp: "25m ago",
     read: false,
   },

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vekkoSfuClient } from "../lib/vekkoSfuClient";
 import * as ipc from "../lib/ipc";
 import { p2pClient } from "../lib/p2pClient";
 import * as sfuClientMod from "../lib/sfuClient";
@@ -9,6 +10,34 @@ import { useVoiceStore } from "./voiceStore";
 describe("voiceStore", () => {
   beforeEach(() => {
     useVoiceStore.getState().reset();
+  });
+
+  it("keeps str0m gated on unmute until PTT is pressed", async () => {
+    const mute = vi.spyOn(vekkoSfuClient, "setMuted").mockResolvedValue();
+    vi.spyOn(ipc, "callSetMute").mockResolvedValue();
+    const voice = useVoiceStore.getState();
+    useVoiceStore.setState({
+      settingsReady: true,
+      settings: { ...voice.settings, input_mode: "ptt" },
+      muted: true,
+      sfuSession: {
+        mode: "call",
+        backend: "vox_str0m",
+        roomName: "test",
+        channelName: "test",
+        canPublish: true,
+        canPublishVideo: true,
+        canShareScreen: true,
+        connectionState: "connected",
+      },
+    });
+    await voice.toggleMute();
+    expect(mute).toHaveBeenLastCalledWith(true);
+    voice.handlePttState(true);
+    expect(mute).toHaveBeenLastCalledWith(false);
+    voice.handlePttState(false);
+    expect(mute).toHaveBeenLastCalledWith(true);
+    vi.restoreAllMocks();
   });
 
   it("handles CALL_INCOMING, CALL_ACCEPTED, CALL_MEDIA_STATE, and CALL_ENDED", () => {
@@ -41,6 +70,11 @@ describe("voiceStore", () => {
     );
     expect(useVoiceStore.getState().incomingInvite?.call.call_id).toBe("call-1");
 
+    useVoiceStore.setState({
+      settingsReady: true,
+      settings: { ...store.settings, input_mode: "ptt" },
+    });
+    const sync = vi.spyOn(p2pClient, "syncCall").mockResolvedValue();
     store.applyGatewayEvent(
       {
         t: "CALL_ACCEPTED",
@@ -64,6 +98,12 @@ describe("voiceStore", () => {
       },
       "user-2",
     );
+    expect(sync).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-2",
+      expect.objectContaining({ muted: true }),
+    );
+    sync.mockRestore();
     expect(useVoiceStore.getState().incomingInvite).toBeNull();
     expect(useVoiceStore.getState().activeCall?.participants).toHaveLength(2);
 
@@ -119,6 +159,11 @@ describe("voiceStore", () => {
     });
     expect(useVoiceStore.getState().voiceChannelStates["vc-1"].participants).toHaveLength(1);
 
+    const connect = vi.spyOn(vekkoSfuClient, "connect").mockResolvedValue();
+    useVoiceStore.setState({
+      settingsReady: true,
+      settings: { ...store.settings, input_mode: "ptt" },
+    });
     store.applyGatewayEvent(
       {
         t: "CALL_UPGRADE_TO_SFU",
@@ -132,13 +177,19 @@ describe("voiceStore", () => {
             max_p2p_participants: 3,
             created_at: "2026-12-04T00:00:00Z",
           },
-          livekit_url: "ws://127.0.0.1:7880",
+          sfu_backend: "vox_str0m",
           room_name: "call_call-2",
           token: "mock.jwt.token",
         },
       },
       "user-1",
     );
+    expect(connect).toHaveBeenCalledWith(
+      "call_call-2",
+      expect.any(String),
+      expect.objectContaining({ muted: true }),
+    );
+    connect.mockRestore();
     expect(useVoiceStore.getState().sfuSession?.roomName).toBe("call_call-2");
     expect(useVoiceStore.getState().sfuSession?.mode).toBe("call");
   });

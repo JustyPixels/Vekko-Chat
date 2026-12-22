@@ -749,6 +749,7 @@ export interface NotificationPreferencesDto {
 }
 
 export interface MessageDto {
+  embeds_allowed?: boolean;
   id: string;
   channel_id: string;
   community_id: string | null;
@@ -776,6 +777,7 @@ export interface MessageDto {
 }
 
 export interface MessagePageResponse {
+  offline?: boolean;
   items: MessageDto[];
   has_more: boolean;
 }
@@ -931,9 +933,17 @@ export type GatewayServerEvent =
     }
   | {
       t: "CALL_UPGRADE_TO_SFU";
-      d: { call: CallSessionDto; livekit_url: string; room_name: string; token: string };
+      d: {
+        call: CallSessionDto;
+        room_name: string;
+        token: string;
+        sfu_backend?: SfuBackendKind;
+      };
     }
-  | { t: "VOICE_CHANNEL_STATE"; d: VoiceChannelStateDto };
+  | { t: "VOICE_CHANNEL_STATE"; d: VoiceChannelStateDto }
+  | { t: "SFU_SIGNAL"; d: SfuSignalMessage }
+  | { t: "SFU_ACTIVE_SPEAKERS"; d: SfuActiveSpeakersData }
+  | { t: "SFU_DIAGNOSTICS"; d: SfuDiagnosticsData };
 
 export async function gatewayConnect(): Promise<void> {
   requireTauri();
@@ -1108,6 +1118,11 @@ export async function channelsMarkRead(
 export async function readStatesList(): Promise<ReadStateDto[]> {
   requireTauri();
   return invoke<ReadStateDto[]>("read_states_list");
+}
+
+export async function outboxRetry(channelId: string, clientNonce: string): Promise<MessageDto> {
+  requireTauri();
+  return invoke<MessageDto>("outbox_retry", { channelId, clientNonce });
 }
 
 export async function outboxList(channelId?: string): Promise<OutboxMessageDto[]> {
@@ -1444,8 +1459,54 @@ export async function listenVoiceDiagnostics(
   return listen<VoiceDiagnosticsDto>("vox://voice-diagnostics", (event) => handler(event.payload));
 }
 
+export type SfuBackendKind = "unknown" | "vox_str0m";
+
+export type SfuTrackKind = "microphone" | "camera" | "screen_video" | "screen_audio";
+
+export interface SfuTrackHint {
+  stream_id: string;
+  track_id: string;
+  user_id: string;
+  display_name: string;
+  kind: SfuTrackKind;
+}
+
+export type SfuSignalMessage =
+  | { action: "join"; room_name: string }
+  | { action: "offer"; room_name: string; sdp: string; track_hints?: SfuTrackHint[] }
+  | { action: "answer"; room_name: string; sdp: string }
+  | { action: "ice_candidate"; room_name: string; candidate: string }
+  | { action: "leave"; room_name: string }
+  | { action: "set_muted"; room_name: string; muted: boolean }
+  | { action: "request_keyframe"; room_name: string; source_user_id: string; kind: SfuTrackKind }
+  | {
+      action: "track_published";
+      room_name: string;
+      user_id: string;
+      track_kind: SfuTrackKind;
+    }
+  | {
+      action: "track_unpublished";
+      room_name: string;
+      user_id: string;
+      track_kind: SfuTrackKind;
+    };
+
+export interface SfuActiveSpeakersData {
+  room_name: string;
+  speaker_ids: string[];
+}
+
+export interface SfuDiagnosticsData {
+  room_name: string;
+  rtt_ms: number | null;
+  ingress_bitrate_kbps: number;
+  egress_bitrate_kbps: number;
+  packet_loss_pct: number;
+  active_tracks: number;
+}
+
 export interface SfuTokenResponse {
-  livekit_url: string;
   room_name: string;
   token: string;
   ttl_seconds: number;
@@ -1453,6 +1514,7 @@ export interface SfuTokenResponse {
   can_subscribe: boolean;
   can_publish_video?: boolean;
   can_share_screen?: boolean;
+  sfu_backend?: SfuBackendKind;
   channel_id?: string | null;
   call_id?: string | null;
 }
@@ -1482,6 +1544,11 @@ export async function voiceJoinChannel(channelId: string): Promise<SfuTokenRespo
 export async function voiceLeaveChannel(channelId: string): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke("voice_leave_channel", { channelId });
+}
+
+export async function sfuSendSignal(signal: SfuSignalMessage): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke("sfu_send_signal", { signal });
 }
 
 export async function voiceSetChannelMediaState(

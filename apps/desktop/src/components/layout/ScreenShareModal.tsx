@@ -214,7 +214,7 @@ export function ScreenShareModal({
       open={open}
       onOpenChange={onOpenChange}
       title="Share Screen or Application"
-      description="Native capture with isolated per-app audio or echo-free system audio"
+      description="Select a window for app audio or a display for system audio."
       className="max-w-3xl"
     >
       <div className="space-y-4">
@@ -343,11 +343,17 @@ export function ScreenShareModal({
               </div>
               <p className="text-[11px] text-[var(--vekko-text-muted)]">
                 {effective.audioOnly
-                  ? "Audio-only stream (no video frames captured)."
+                  ? "Audio only. No video frames are captured."
                   : isCappedToSource
                     ? `Effective: ${effective.width}×${effective.height} @ ${effective.fps} FPS (capped to source)`
                     : `Streaming ${effective.width}×${effective.height} @ ${effective.fps} FPS`}
               </p>
+              {tab === "window" && (shareAudio || effective.audioOnly) && (
+                <p className="text-[11px] text-[var(--vekko-text-secondary)]">
+                  Includes audio from the app and its child processes, including other windows they
+                  own.
+                </p>
+              )}
             </div>
             <Switch
               checked={qualityTier === "audio_only" ? true : shareAudio}

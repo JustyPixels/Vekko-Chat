@@ -45,9 +45,12 @@ import {
   captureCameraStream,
   captureScreenStream,
   isUserCancelledCapture,
-  sfuClient,
   type SfuVideoTrackInfo,
 } from "../lib/sfuClient";
+import { vekkoSfuClient } from "../lib/vekkoSfuClient";
+import type { SfuBackendKind } from "../lib/ipc";
+
+const unsupportedSfu = "This build requires a Vekko server with the str0m SFU enabled.";
 
 export interface IncomingCallInvite {
   call: CallSessionDto;
@@ -57,6 +60,7 @@ export interface IncomingCallInvite {
 
 export interface SfuSessionState {
   mode: "channel" | "call";
+  backend?: SfuBackendKind;
   channelId?: string;
   callId?: string;
   roomName: string;
@@ -68,7 +72,25 @@ export interface SfuSessionState {
   connectionState: string;
 }
 
+function microphoneMuted(state: VoiceState) {
+  return (
+    !state.settingsReady ||
+    state.muted ||
+    state.deafened ||
+    (state.settings.input_mode === "ptt" && !state.pttActive)
+  );
+}
+
+function applyMicrophone(state: VoiceState) {
+  const muted = microphoneMuted(state);
+  if (state.sfuSession?.canPublish) {
+    void vekkoSfuClient.setMuted(muted).catch((e) => useVoiceStore.setState({ error: String(e) }));
+  } else if (state.activeCall && !state.sfuSession) p2pClient.setMuted(muted);
+}
+
 interface VoiceState {
+  settingsReady: boolean;
+  pttActive: boolean;
   devices: AudioDeviceListDto;
   cameraDevices: MediaDeviceInfo[];
   settings: VoiceSettingsDto;
@@ -77,6 +99,7 @@ interface VoiceState {
   sfuSession: SfuSessionState | null;
   voiceChannelStates: Record<string, VoiceChannelStateDto>;
   activeSpeakerIds: string[];
+  videoStats: string[];
   videoTracks: SfuVideoTrackInfo[];
   participantVolumes: Record<string, number>;
   screenAudioVolumes: Record<string, number>;
@@ -158,14 +181,17 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   devices: { inputs: [], outputs: [] },
   cameraDevices: [],
   settings: DEFAULT_VOICE_SETTINGS,
+  settingsReady: false,
   activeCall: null,
   incomingInvite: null,
   sfuSession: null,
   voiceChannelStates: {},
   activeSpeakerIds: [],
+  videoStats: [],
   videoTracks: [],
   participantVolumes: {},
   screenAudioVolumes: {},
+  pttActive: false,
   muted: false,
   deafened: false,
   cameraOn: false,
@@ -180,8 +206,10 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
   loadDevicesAndSettings: async () => {
     try {
-      const [devices, settings] = await Promise.all([voiceListDevices(), voiceGetSettings()]);
-      set({ devices, settings, error: null });
+      const settings = await voiceGetSettings();
+      set({ settings, settingsReady: true, error: null });
+      applyMicrophone(get());
+      set({ devices: await voiceListDevices() });
     } catch (e) {
       set({ error: String(e) });
     }
@@ -200,12 +228,14 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
   updateSettings: async (next) => {
     const saved = await voiceUpdateSettings(next);
-    set({ settings: saved, error: null });
+    set({ settings: saved, settingsReady: true, pttActive: false, error: null });
+    applyMicrophone(get());
   },
 
   setPttShortcut: async (shortcut) => {
     const saved = await voiceSetPttShortcut(shortcut);
-    set({ settings: saved, error: null });
+    set({ settings: saved, settingsReady: true, pttActive: false, error: null });
+    applyMicrophone(get());
   },
 
   startAudioTest: async () => {
@@ -265,7 +295,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     const call = get().activeCall;
     void stopNativeScreenShare();
     p2pClient.disconnect();
-    await sfuClient.disconnect().catch(() => {});
+    await vekkoSfuClient.disconnect().catch(() => {});
     if (!call) {
       set({
         sfuSession: null,
@@ -309,13 +339,20 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
     set({ error: null });
     const tokenResp = await voiceJoinChannel(channelId);
-    const { muted, deafened } = get();
+    const backend = tokenResp.sfu_backend;
+    if (backend !== "vox_str0m") {
+      await voiceLeaveChannel(channelId);
+      set({ error: unsupportedSfu });
+      throw new Error(unsupportedSfu);
+    }
+    const { deafened } = get();
     set({
       cameraOn: false,
       screenSharing: false,
       videoTracks: [],
       sfuSession: {
         mode: "channel",
+        backend,
         channelId,
         roomName: tokenResp.room_name,
         channelName,
@@ -327,42 +364,62 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       },
     });
 
-    await sfuClient.connect(tokenResp.livekit_url, tokenResp.token, {
-      canPublish: tokenResp.can_publish,
-      muted: muted || !tokenResp.can_publish,
-      deafened,
-      onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
-      onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
-      onConnectionState: (connectionState) =>
-        set((s) => (s.sfuSession ? { sfuSession: { ...s.sfuSession, connectionState } } : s)),
-      onPingSample: (rttMs) => get().recordPingSample(rttMs),
-      onDisconnected: () =>
-        set((s) =>
-          s.sfuSession?.channelId === channelId
-            ? {
-                sfuSession: null,
-                videoTracks: [],
-                cameraOn: false,
-                screenSharing: false,
-                pingHistory: [],
-                currentPingMs: null,
-              }
-            : s,
-        ),
-      onError: (msg) => set({ error: msg }),
-    });
+    try {
+      await vekkoSfuClient.connect(tokenResp.room_name, tokenResp.token, {
+        canPublish: tokenResp.can_publish,
+        microphone: get().settings,
+        muted: microphoneMuted(get()) || !tokenResp.can_publish,
+        deafened,
+        onVideoStats: (videoStats) => set({ videoStats }),
+        onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
+        onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
+        onConnectionState: (connectionState) =>
+          set((s) => (s.sfuSession ? { sfuSession: { ...s.sfuSession, connectionState } } : s)),
+        onPingSample: (rttMs) => get().recordPingSample(rttMs),
+        onDisconnected: () => {
+          if (get().sfuSession?.channelId === channelId) {
+            void stopNativeScreenShare();
+            void voiceLeaveChannel(channelId).catch(() => {});
+            void vekkoSfuClient.disconnect().catch(() => {});
+            set({
+              sfuSession: null,
+              videoTracks: [],
+              cameraOn: false,
+              screenSharing: false,
+              pingHistory: [],
+              currentPingMs: null,
+            });
+          }
+        },
+        onError: (msg) => set({ error: msg }),
+      });
+    } catch (err) {
+      await voiceLeaveChannel(channelId).catch(() => {});
+      await vekkoSfuClient.disconnect().catch(() => {});
+      set({
+        sfuSession: null,
+        videoTracks: [],
+        cameraOn: false,
+        screenSharing: false,
+        pingHistory: [],
+        currentPingMs: null,
+        error: formatError(err, "Failed to connect to voice channel."),
+      });
+      throw err;
+    }
   },
 
   leaveVoiceChannel: async () => {
     const sfu = get().sfuSession;
     void stopNativeScreenShare();
-    await sfuClient.disconnect().catch(() => {});
+    await vekkoSfuClient.disconnect().catch(() => {});
     if (sfu?.mode === "channel" && sfu.channelId) {
       await voiceLeaveChannel(sfu.channelId).catch(() => {});
     }
     set({
       sfuSession: null,
       activeSpeakerIds: [],
+      videoStats: [],
       videoTracks: [],
       cameraOn: false,
       screenSharing: false,
@@ -388,7 +445,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
   setParticipantVolume: (userId, volume) => {
     if (get().sfuSession) {
-      sfuClient.setParticipantVolume(userId, volume);
+      vekkoSfuClient.setParticipantVolume(userId, volume);
     } else if (get().activeCall) {
       p2pClient.setParticipantVolume(userId, volume);
     }
@@ -399,7 +456,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
   setScreenAudioVolume: (userId, volume) => {
     if (get().sfuSession) {
-      sfuClient.setScreenAudioVolume(userId, volume);
+      vekkoSfuClient.setScreenAudioVolume(userId, volume);
     } else if (get().activeCall) {
       p2pClient.setScreenAudioVolume(userId, volume);
     }
@@ -409,13 +466,8 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   },
 
   handlePttState: (active) => {
-    const { settings, sfuSession, activeCall, muted, deafened } = get();
-    if (settings.input_mode !== "ptt") return;
-    if (sfuSession && sfuSession.canPublish) {
-      void sfuClient.setMuted(!active || muted || deafened).catch(() => {});
-    } else if (activeCall && !sfuSession) {
-      p2pClient.setMuted(!active || muted || deafened);
-    }
+    set({ pttActive: active });
+    if (get().settings.input_mode === "ptt") applyMicrophone(get());
   },
 
   toggleMute: async () => {
@@ -423,6 +475,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     const callId = get().activeCall?.call_id ?? null;
     const sfu = get().sfuSession;
     set({ muted: nextMuted });
+    applyMicrophone(get());
     if (nextMuted) {
       playMuteSound();
     } else {
@@ -430,7 +483,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     }
     await callSetMute(callId, nextMuted).catch(() => {});
     if (sfu) {
-      await sfuClient.setMuted(nextMuted).catch(() => {});
       if (sfu.mode === "channel" && sfu.channelId) {
         await voiceSetChannelMediaState(
           sfu.channelId,
@@ -441,8 +493,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
           get().screenSharing,
         ).catch(() => {});
       }
-    } else if (callId) {
-      p2pClient.setMuted(nextMuted);
     }
   },
 
@@ -457,9 +507,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     } else {
       playUndeafenSound();
     }
+    if (sfu)
+      await vekkoSfuClient
+        .setDeafened(nextDeafened, microphoneMuted(get()) || !sfu.canPublish)
+        .catch((e) => set({ error: String(e) }));
+    else if (callId) p2pClient.setDeafened(nextDeafened, microphoneMuted(get()));
     await callSetDeafen(callId, nextDeafened).catch(() => {});
     if (sfu) {
-      await sfuClient.setDeafened(nextDeafened, nextMuted).catch(() => {});
       if (sfu.mode === "channel" && sfu.channelId) {
         await voiceSetChannelMediaState(
           sfu.channelId,
@@ -470,8 +524,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
           get().screenSharing,
         ).catch(() => {});
       }
-    } else if (callId) {
-      p2pClient.setDeafened(nextDeafened, nextMuted);
     }
   },
 
@@ -483,7 +535,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     if (!nextCamera) {
       try {
         if (sfuSession) {
-          await sfuClient.setCameraEnabled(false);
+          await vekkoSfuClient.setCameraEnabled(false);
           if (sfuSession.mode === "channel" && sfuSession.channelId) {
             await voiceSetChannelMediaState(
               sfuSession.channelId,
@@ -497,7 +549,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         } else if (activeCall) {
           p2pClient.setCameraStream(null);
         } else {
-          sfuClient.clearPendingLocalCamera();
+          vekkoSfuClient.clearPendingLocalCamera();
         }
         if (activeCall) {
           await callSetVideoState(activeCall.call_id, false, screenSharing).catch(() => {});
@@ -530,11 +582,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
     try {
       if (sfuSession) {
-        await sfuClient.publishCameraStream(stream, {
-          deviceId: settings.camera_device,
-          resolution: settings.camera_resolution,
-          simulcast: settings.simulcast_enabled,
-        });
+        await vekkoSfuClient.publishCameraStream(stream);
         if (sfuSession.mode === "channel" && sfuSession.channelId) {
           await voiceSetChannelMediaState(
             sfuSession.channelId,
@@ -568,7 +616,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       try {
         void stopNativeScreenShare();
         if (sfuSession) {
-          await sfuClient.setScreenShareEnabled(false);
+          await vekkoSfuClient.setScreenShareEnabled(false);
           if (sfuSession.mode === "channel" && sfuSession.channelId) {
             await voiceSetChannelMediaState(
               sfuSession.channelId,
@@ -582,7 +630,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         } else if (activeCall) {
           p2pClient.setScreenStream(null);
         } else {
-          sfuClient.clearPendingLocalScreen();
+          vekkoSfuClient.clearPendingLocalScreen();
         }
         if (activeCall) {
           await callSetVideoState(activeCall.call_id, cameraOn, false).catch(() => {});
@@ -623,7 +671,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
     try {
       if (sfuSession) {
-        await sfuClient.publishScreenStream(stream, screenOpts);
+        await vekkoSfuClient.publishScreenStream(stream, screenOpts);
         if (sfuSession.mode === "channel" && sfuSession.channelId) {
           await voiceSetChannelMediaState(
             sfuSession.channelId,
@@ -657,13 +705,27 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       return;
     }
 
+    if (!sfuSession && !activeCall) throw new Error("Join a call before sharing.");
     const stream = await startNativeScreenShare({
+      onEnded: (reason) => {
+        void get()
+          .stopScreenShare()
+          .then(() => set({ error: reason }));
+      },
       sourceId: selection.sourceId,
       resolution: selection.resolution,
       shareAudio: selection.shareAudio,
       sourceWidth: selection.sourceWidth,
       sourceHeight: selection.sourceHeight,
     });
+    if (
+      sfuSession
+        ? get().sfuSession?.roomName !== sfuSession.roomName
+        : get().activeCall?.call_id !== activeCall?.call_id
+    ) {
+      await stopNativeScreenShare();
+      throw new Error("Call changed while starting capture.");
+    }
 
     if (
       settings.screen_resolution !== selection.resolution ||
@@ -687,7 +749,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
     try {
       if (sfuSession) {
-        await sfuClient.publishScreenStream(stream, screenOpts);
+        await vekkoSfuClient.publishScreenStream(stream, screenOpts);
         if (sfuSession.mode === "channel" && sfuSession.channelId) {
           await voiceSetChannelMediaState(
             sfuSession.channelId,
@@ -768,13 +830,14 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
           incomingInvite: s.incomingInvite?.call.call_id === call.call_id ? null : s.incomingInvite,
         }));
         if (isOurCall && call.topology === "p2p" && myUserId) {
-          const { settings, muted, deafened } = get();
+          const { settings, deafened } = get();
           void p2pClient
             .syncCall(call, myUserId, {
               settings,
-              muted,
+              muted: microphoneMuted(get()),
               deafened,
               onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
+              onVideoStats: (videoStats) => set({ videoStats }),
               onDiagnostics: (diagnostics) => set({ diagnostics }),
               onError: (msg) => set({ error: msg }),
             })
@@ -834,7 +897,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         if (get().activeCall?.call_id === callId || get().sfuSession?.callId === callId) {
           void stopNativeScreenShare();
           p2pClient.disconnect();
-          void sfuClient.disconnect().catch(() => {});
+          void vekkoSfuClient.disconnect().catch(() => {});
         }
         set((s) => {
           const isThisCall = s.activeCall?.call_id === callId || s.sfuSession?.callId === callId;
@@ -859,19 +922,23 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         break;
       }
       case "CALL_UPGRADE_TO_SFU": {
-        const { call, livekit_url, room_name, token } = event.d;
-        const { muted, deafened, settings } = get();
+        const { call, room_name, token, sfu_backend: backend } = event.d;
+        if (backend !== "vox_str0m") {
+          set({ error: unsupportedSfu });
+          break;
+        }
+        const { deafened, settings } = get();
         const detached = p2pClient.detachLocalMediaStreams();
         p2pClient.disconnect();
         if (detached.cameraStream) {
-          sfuClient.setPendingLocalCamera(detached.cameraStream, {
+          vekkoSfuClient.setPendingLocalCamera(detached.cameraStream, {
             deviceId: settings.camera_device,
             resolution: settings.camera_resolution,
             simulcast: settings.simulcast_enabled,
           });
         }
         if (detached.screenStream) {
-          sfuClient.setPendingLocalScreen(detached.screenStream, {
+          vekkoSfuClient.setPendingLocalScreen(detached.screenStream, {
             resolution: settings.screen_resolution,
             audio: settings.screen_share_audio,
             simulcast: settings.simulcast_enabled,
@@ -883,9 +950,10 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         set({
           activeCall: call,
           incomingInvite: null,
-          upgradeNotice: "Connected via LiveKit SFU.",
+          upgradeNotice: "Connecting via Vekko str0m SFU.",
           sfuSession: {
             mode: "call",
+            backend,
             callId: call.call_id,
             roomName: room_name,
             channelName: "Group Call (SFU)",
@@ -895,11 +963,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
             connectionState: "connecting",
           },
         });
-        void sfuClient
-          .connect(livekit_url, token, {
+        void vekkoSfuClient
+          .connect(room_name, token, {
             canPublish: true,
-            muted,
+            microphone: settings,
+            muted: microphoneMuted(get()),
             deafened,
+            onVideoStats: (videoStats) => set({ videoStats }),
             onActiveSpeakers: (speakerIds) => set({ activeSpeakerIds: speakerIds }),
             onVideoTracksChanged: (videoTracks) => set({ videoTracks }),
             onConnectionState: (connectionState) =>
@@ -908,7 +978,28 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
             onError: (msg) => set({ error: msg }),
           })
           .then(() => voiceTeardownP2p())
-          .catch((e) => set({ error: formatError(e, "Failed to connect to LiveKit SFU.") }));
+          .catch((e) =>
+            set({
+              error: formatError(e, "Failed to connect to Vekko str0m SFU."),
+            }),
+          );
+        break;
+      }
+      case "SFU_SIGNAL": {
+        void vekkoSfuClient.handleSignal(event.d);
+        break;
+      }
+      case "SFU_ACTIVE_SPEAKERS": {
+        if (get().sfuSession?.backend === "vox_str0m") {
+          set({ activeSpeakerIds: event.d.speaker_ids });
+          vekkoSfuClient.applyActiveSpeakers(event.d.speaker_ids);
+        }
+        break;
+      }
+      case "SFU_DIAGNOSTICS": {
+        if (event.d.rtt_ms != null && Number.isFinite(event.d.rtt_ms)) {
+          get().recordPingSample(event.d.rtt_ms);
+        }
         break;
       }
       case "VOICE_CHANNEL_STATE": {
@@ -929,16 +1020,18 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   reset: () => {
     void stopNativeScreenShare();
     p2pClient.disconnect();
-    void sfuClient.disconnect().catch(() => {});
+    void vekkoSfuClient.disconnect().catch(() => {});
     set({
       activeCall: null,
       incomingInvite: null,
       sfuSession: null,
       voiceChannelStates: {},
       activeSpeakerIds: [],
+      videoStats: [],
       videoTracks: [],
       participantVolumes: {},
       screenAudioVolumes: {},
+      pttActive: false,
       muted: false,
       deafened: false,
       cameraOn: false,

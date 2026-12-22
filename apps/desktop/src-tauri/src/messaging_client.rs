@@ -17,7 +17,7 @@ impl AuthHttpClient {
         before: Option<Uuid>,
         after: Option<Uuid>,
         limit: Option<i64>,
-    ) -> Result<MessagePageResponse, String> {
+    ) -> Result<Option<MessagePageResponse>, String> {
         let mut params = Vec::new();
         if let Some(b) = before {
             params.push(format!("before={b}"));
@@ -33,12 +33,19 @@ impl AuthHttpClient {
         } else {
             format!("?{}", params.join("&"))
         };
-        self.authed_get(
-            base_url,
-            &format!("/api/v1/channels/{channel_id}/messages{query}"),
-            access_token,
-        )
-        .await
+        let response = self
+            .http
+            .get(format!(
+                "{base_url}/api/v1/channels/{channel_id}/messages{query}"
+            ))
+            .bearer_auth(access_token)
+            .send()
+            .await;
+        match response {
+            Err(e) if e.is_connect() || e.is_timeout() => Ok(None),
+            Err(e) => Err(format!("Message request failed: {e}")),
+            Ok(resp) => Self::parse_response(resp).await.map(Some),
+        }
     }
 
     pub async fn send_message(

@@ -101,6 +101,9 @@ pub fn run() {
 
             tracing::info!(%log_directory, "vekko-chat initialized");
 
+            let initial_voice = tauri::async_runtime::block_on(storage.voice_settings())?;
+            let media = Arc::new(NativeMediaEngine::new());
+            tauri::async_runtime::block_on(media.update_settings(initial_voice.clone()));
             app.manage(DesktopState {
                 log_directory,
                 storage,
@@ -108,7 +111,7 @@ pub fn run() {
                 session: RwLock::new(None),
                 refresh_lock: tokio::sync::Mutex::new(()),
                 gateway: RwLock::new(None),
-                media: Arc::new(NativeMediaEngine::new()),
+                media,
                 screen_capture: Arc::new(ScreenCaptureManager::new()),
                 desktop_settings: RwLock::new(initial_desktop_settings.clone()),
                 quitting: AtomicBool::new(false),
@@ -132,12 +135,18 @@ pub fn run() {
                     }
                 }
             });
-            let _ = ptt::sync_global_shortcuts(
+            if let Err(e) = ptt::sync_global_shortcuts(
                 app.handle(),
-                None,
+                if initial_voice.input_mode == "ptt" {
+                    initial_voice.ptt_shortcut.as_deref()
+                } else {
+                    None
+                },
                 initial_desktop_settings.mute_shortcut.as_deref(),
                 initial_desktop_settings.deafen_shortcut.as_deref(),
-            );
+            ) {
+                tracing::warn!(%e,"Global shortcut unavailable");
+            }
 
             #[cfg(target_os = "windows")]
             if let Some(main_window) = app.get_webview_window("main") {
@@ -267,6 +276,7 @@ pub fn run() {
             commands::embeds_fetch_image,
             commands::channels_mark_read,
             commands::read_states_list,
+            commands::outbox_retry,
             commands::outbox_list,
             commands::outbox_remove,
             commands::dms_list,
@@ -298,6 +308,7 @@ pub fn run() {
             commands::voice_get_diagnostics,
             commands::voice_join_channel,
             commands::voice_leave_channel,
+            commands::sfu_send_signal,
             commands::voice_set_channel_media_state,
             commands::voice_list_community_states,
             commands::call_mint_sfu_token,

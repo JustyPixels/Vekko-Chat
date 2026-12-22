@@ -1,15 +1,35 @@
 # Vekko Chat Development Roadmap
 
+See the [str0m readiness review](str0m-readiness.md) for Windows call results and remaining stable release checks.
+
+## Embedded media and Windows call reliability · 0.4.6-experimental.2
+
+Retire the external SFU. Keep direct WebRTC, embedded str0m and TURN. Ship explicit share selection and protect Windows taskbar callbacks against re-entry. See [upgrade steps](../deployment/str0m-upgrade.md).
+
 ## Desktop usability · unreleased
 
 Improve server selection, offline preview, keyboard access, readability and motion. See the [desktop UI review](desktop-ui-review.md).
 
-## The Rebranding update · 0.4.5
+## The Rebranding update · 0.4.6-experimental.1
 
 The Windows app and site use Vekko Chat. In-app labels use Vekko. Both release channels share the mascot and retain distinct application IDs.
 
-> **Last Updated:** Phase 13 Complete — `v0.1.0` Release (2026-12-05).
-> **Current Gate:** **v0.1.0 Released** (`JustyPixels/Vekko-Chat` & `JustyPixels/Vekko-Server`).
+## Video latency and speech indicators · experimental.3
+
+Community screen shares now service immediate str0m pacing deadlines and recover from a stale send queue at a keyframe. The client can reduce an overloaded high-resolution share to 1080p. Video statistics are available on the call stage.
+
+## Community calls and screen sharing · experimental.2
+
+The SFU waits for the initial client offer before subscribing. Desktop signaling handles overlapping offers, and private and server calls share new adaptive video limits.
+
+## Experimental reliability patch · 2026-12-18
+
+Windows application sharing now checks the process owner, waits for native audio startup and a decoded frame, and ends capture when the selected window closes.
+
+Experimental screen sharing uses separate WebRTC senders for voice, camera, tab video and tab audio.
+
+[0.4.5-experimental.3](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. The desktop now shares microphone selection between P2P and str0m and uses call resolution presets for camera preview. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+
 
 ---
 

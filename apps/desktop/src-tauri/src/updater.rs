@@ -58,6 +58,9 @@ pub fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
 }
 
 pub fn is_newer_version(current: &str, latest: &str) -> bool {
+    if current.contains("-experimental") && !latest.contains("-experimental") {
+        return false;
+    }
     match (parse_semver(current), parse_semver(latest)) {
         (Some(cur), Some(lat)) => lat > cur,
         _ => false,
@@ -446,6 +449,7 @@ mod tests {
 
     #[test]
     fn compares_semver_and_parses_sha256sums() {
+        assert!(!is_newer_version("0.4.5-experimental.1", "v0.5.0"));
         assert!(is_newer_version("0.3.1", "0.3.2"));
         assert!(is_newer_version("0.3.1", "v0.4.0"));
         assert!(!is_newer_version("0.3.2", "0.3.2"));

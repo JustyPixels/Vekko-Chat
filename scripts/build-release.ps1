@@ -21,11 +21,11 @@ $SelfHostZip = Join-Path $ServerOut "vekko-server-selfhost-v$Version.zip"
 # Package tracked source and the current migrations. Never include local .env or generated configuration.
 $files = git -C $ServerRoot ls-files -- Cargo.toml rustfmt.toml .dockerignore crates server infrastructure docs/deployment LICENSE README.md
 if ($LASTEXITCODE) { throw "Cannot enumerate server source" }
-$files += "docs/assets/vekko-logo.svg"
+$files += "docs/development/experimental-reliability.md","docs/assets/vekko-logo.svg"
 $files += Get-ChildItem "$ServerRoot/server/migrations/*.sql" | ForEach-Object { "server/migrations/$($_.Name)" }
 if (Test-Path "$ServerRoot/Cargo.lock") { $files += "Cargo.lock" }
 $files = $files | Sort-Object -Unique
-foreach ($required in "Cargo.toml","server/Cargo.toml","crates/vox-protocol/Cargo.toml","infrastructure/docker/Dockerfile.server","infrastructure/docker/docker-compose.yml") {
+foreach ($required in "Cargo.toml","server/Cargo.toml","crates/vox-protocol/Cargo.toml","crates/vox-sfu/Cargo.toml","infrastructure/docker/Dockerfile.server","infrastructure/docker/docker-compose.experimental.yml","server/migrations/20261218000007_message_embeds.sql") {
   if ($required -notin $files) { throw "Missing $required" }
 }
 $stage = "$SelfHostZip.$([guid]::NewGuid()).tmp"
@@ -66,7 +66,7 @@ $DesktopOut = Join-Path $Out "desktop"
 New-Item -ItemType Directory -Force -Path $DesktopOut | Out-Null
 
 # 1. Desktop Setup EXE + Portable ZIP
-$SetupExe = Join-Path $Root "target\release\bundle\nsis\Vekko Chat_${Version}_x64-setup.exe"
+$SetupExe = Join-Path $Root "target\release\bundle\nsis\Vekko Chat Experimental_${Version}_x64-setup.exe"
 if (-not (Test-Path $SetupExe)) {
   throw "Expected NSIS installer not found at $SetupExe"
 }

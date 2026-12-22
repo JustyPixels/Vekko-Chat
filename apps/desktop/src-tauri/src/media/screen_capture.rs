@@ -52,10 +52,10 @@ impl ScreenCaptureManager {
         video_channel: Channel<InvokeResponseBody>,
         audio_channel: Channel<InvokeResponseBody>,
     ) -> Result<(), String> {
-        self.stop_capture().await;
-
         let stop = Arc::new(AtomicBool::new(false));
-        *self.active_stop.lock().await = Some(Arc::clone(&stop));
+        if let Some(previous) = self.active_stop.lock().await.replace(Arc::clone(&stop)) {
+            previous.store(true, Ordering::SeqCst);
+        }
 
         let (clamped_w, clamped_h, clamped_fps) = if width == 0 || height == 0 {
             (0, 0, 0)
@@ -67,16 +67,32 @@ impl ScreenCaptureManager {
             )
         };
 
-        start_capture_impl(
-            source_id,
-            clamped_w,
-            clamped_h,
-            clamped_fps,
-            share_audio,
-            stop,
-            video_channel,
-            audio_channel,
-        )
+        let worker_stop = Arc::clone(&stop);
+        let result = tokio::task::spawn_blocking(move || {
+            start_capture_impl(
+                source_id,
+                clamped_w,
+                clamped_h,
+                clamped_fps,
+                share_audio,
+                worker_stop,
+                video_channel,
+                audio_channel,
+            )
+        })
+        .await
+        .map_err(|err| format!("Screen capture worker failed: {err}"))
+        .and_then(|r| r);
+        if result.is_err() {
+            stop.store(true, Ordering::SeqCst);
+            let mut active = self.active_stop.lock().await;
+            if active.as_ref().is_some_and(|flag| Arc::ptr_eq(flag, &stop)) {
+                active.take();
+            }
+        } else if stop.load(Ordering::SeqCst) {
+            return Err("Capture cancelled or window closed.".into());
+        }
+        result
     }
 
     pub async fn stop_capture(&self) {
@@ -330,13 +346,19 @@ mod win_capture {
         }
     }
 
+    fn window_matches(raw: isize, pid: u32) -> bool {
+        let hwnd = HWND(raw as *mut core::ffi::c_void);
+        let mut owner = 0;
+        unsafe { pid != 0 && GetWindowThreadProcessId(hwnd, Some(&mut owner)) != 0 && owner == pid }
+    }
+
     fn buffer_has_visible_pixels(bgra: &[u8]) -> bool {
         bgra.chunks_exact(4)
             .step_by(97)
             .any(|px| px[0] != 0 || px[1] != 0 || px[2] != 0)
     }
 
-    fn capture_window_bgra(hwnd: HWND, rect: RECT, w: i32, h: i32) -> Option<Vec<u8>> {
+    fn capture_window_bgra(hwnd: HWND, w: i32, h: i32) -> Option<Vec<u8>> {
         if w <= 0 || h <= 0 || w > 8192 || h > 8192 {
             return None;
         }
@@ -393,8 +415,8 @@ mod win_capture {
             let result = if !pixels.is_empty() && buffer_has_visible_pixels(&pixels) {
                 Some(pixels)
             } else {
-                // Fallback for GPU-accelerated/DirectX windows where PrintWindow returns black
-                capture_bgra_rect(screen_dc, rect.left, rect.top, w, h)
+                // A desktop crop would expose unrelated overlapping windows.
+                None
             };
             ReleaseDC(None, screen_dc);
             result
@@ -498,7 +520,7 @@ mod win_capture {
         for (hwnd, pid, title, app_name, rect) in win_ctx.out.into_iter().take(48) {
             let w = rect.right - rect.left;
             let h = rect.bottom - rect.top;
-            let thumb = capture_window_bgra(hwnd, rect, w, h)
+            let thumb = capture_window_bgra(hwnd, w, h)
                 .and_then(|bgra| make_thumbnail_data_url(&bgra, w, h));
             results.push(ScreenSourceDto {
                 id: format!("window:{}:{}", hwnd.0 as isize, pid),
@@ -526,25 +548,37 @@ mod win_capture {
         video_channel: Channel<InvokeResponseBody>,
         audio_channel: Channel<InvokeResponseBody>,
     ) -> Result<(), String> {
-        let mut target_pid: Option<u32> = None;
-        let audio_only = target_w == 0 || target_h == 0;
-
-        if audio_only {
-            if let Some(rest) = source_id.strip_prefix("window:") {
-                let mut parts = rest.split(':');
-                let _hwnd_val: isize = parts
-                    .next()
-                    .and_then(|s| s.parse().ok())
-                    .ok_or_else(|| String::from("Invalid window handle"))?;
-                let pid_val: u32 = parts
-                    .next()
-                    .and_then(|s| s.parse().ok())
-                    .ok_or_else(|| String::from("Invalid window PID"))?;
-                target_pid = Some(pid_val);
-            } else if !source_id.starts_with("screen:") {
-                return Err(String::from("Unsupported capture source ID"));
+        // A zero-length raw video packet signals the end of a window, including audio-only shares.
+        let window = if let Some(rest) = source_id.strip_prefix("window:") {
+            let (raw, pid) = rest.split_once(':').ok_or("Invalid window source")?;
+            let raw: isize = raw.parse().map_err(|_| "Invalid window handle")?;
+            let pid: u32 = pid.parse().map_err(|_| "Invalid window PID")?;
+            if !window_matches(raw, pid) {
+                return Err("Window closed or changed. Select it again.".into());
             }
-
+            let watch = Arc::clone(&stop);
+            let events = video_channel.clone();
+            std::thread::Builder::new()
+                .name("vekko-window-watch".into())
+                .spawn(move || {
+                    while !watch.load(Ordering::Relaxed) {
+                        if !window_matches(raw, pid) {
+                            watch.store(true, Ordering::SeqCst);
+                            let _ = events.send(InvokeResponseBody::Raw(Vec::new()));
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(150));
+                    }
+                })
+                .map_err(|err| format!("Cannot watch shared window: {err}"))?;
+            Some((raw, pid))
+        } else if source_id.starts_with("screen:") {
+            None
+        } else {
+            return Err("Unsupported capture source ID".into());
+        };
+        let target_pid = window.map(|(_, pid)| pid);
+        if target_w == 0 || target_h == 0 {
             return start_loopback_audio(
                 target_pid,
                 stop,
@@ -594,7 +628,7 @@ mod win_capture {
                             return;
                         }
                         let frame_interval =
-                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 30)));
+                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 60)));
                         let w = mon.rect.right - mon.rect.left;
                         let h = mon.rect.bottom - mon.rect.top;
                         unsafe {
@@ -631,18 +665,7 @@ mod win_capture {
                     }));
                 })
                 .map_err(|e| format!("Failed to start screen video thread: {e}"))?;
-        } else if let Some(rest) = source_id.strip_prefix("window:") {
-            let mut parts = rest.split(':');
-            let hwnd_val: isize = parts
-                .next()
-                .and_then(|s| s.parse().ok())
-                .ok_or_else(|| String::from("Invalid window handle"))?;
-            let pid_val: u32 = parts
-                .next()
-                .and_then(|s| s.parse().ok())
-                .ok_or_else(|| String::from("Invalid window PID"))?;
-            target_pid = Some(pid_val);
-
+        } else if let Some((hwnd_val, pid_val)) = window {
             let stop_video = Arc::clone(&stop);
             spawn_capture_border(WgcTarget::Window(hwnd_val), Arc::clone(&stop));
             std::thread::Builder::new()
@@ -666,10 +689,10 @@ mod win_capture {
                         }
                         let hwnd = HWND(hwnd_val as *mut core::ffi::c_void);
                         let frame_interval =
-                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 30)));
+                            Duration::from_nanos(1_000_000_000 / u64::from(fps.clamp(5, 60)));
                         while !stop_video.load(Ordering::Relaxed) {
                             let started = Instant::now();
-                            let is_valid = unsafe { IsWindow(Some(hwnd)).as_bool() };
+                            let is_valid = window_matches(hwnd_val,pid_val);
                             if !is_valid {
                                 break;
                             }
@@ -684,7 +707,7 @@ mod win_capture {
                                 let h = rect.bottom - rect.top;
                                 if w > 0
                                     && h > 0
-                                    && let Some(bgra) = capture_window_bgra(hwnd, rect, w, h)
+                                    && let Some(bgra) = capture_window_bgra(hwnd, w, h)
                                 {
                                     let rgb = scale_bgra_to_rgb(
                                         &bgra,
@@ -713,16 +736,14 @@ mod win_capture {
             return Err(String::from("Unsupported capture source ID"));
         }
 
-        if share_audio
-            && let Err(err) = start_loopback_audio(
+        if share_audio {
+            start_loopback_audio(
                 target_pid,
                 stop,
                 Box::new(move |pcm_bytes| {
                     let _ = audio_channel.send(InvokeResponseBody::Raw(pcm_bytes));
                 }),
-            )
-        {
-            tracing::warn!(%err, "Native screen-share audio failed; continuing with video only");
+            )?;
         }
 
         Ok(())
@@ -740,6 +761,27 @@ pub(crate) fn encode_jpeg_rgb_public(rgb: &[u8], w: u16, h: u16, quality: u8) ->
 #[cfg(all(test, target_os = "windows"))]
 mod tests {
     use super::win_capture::{encode_jpeg_rgb, scale_bgra_to_rgb};
+
+    #[tokio::test]
+    async fn stale_window_cannot_open_audio_or_leave_capture_running() {
+        use tauri::ipc::Channel;
+        let manager = super::ScreenCaptureManager::new();
+        for (w, h) in [(0, 0), (640, 360)] {
+            let result = manager
+                .start_capture(
+                    "window:0:0".into(),
+                    w,
+                    h,
+                    15,
+                    true,
+                    Channel::new(|_| Ok(())),
+                    Channel::new(|_| Ok(())),
+                )
+                .await;
+            assert!(matches!(result, Err(message) if message.contains("Window closed")));
+            assert!(manager.active_stop.lock().await.is_none());
+        }
+    }
 
     #[test]
     fn scale_and_encode_produces_valid_jpeg() {

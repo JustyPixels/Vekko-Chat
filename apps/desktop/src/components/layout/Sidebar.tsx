@@ -219,7 +219,7 @@ export function Sidebar() {
             }}
           />
           {participants.map((p) => {
-            const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+            const speaking = sfuSession ? activeSpeakerIds.includes(p.user_id) : p.speaking;
             const memberAvatarKey =
               p.user_id === authUser.id
                 ? authUser.avatar_key
@@ -737,7 +737,9 @@ export function Sidebar() {
                                 }}
                               />
                               {participants.map((p) => {
-                                const speaking = activeSpeakerIds.includes(p.user_id) || p.speaking;
+                                const speaking = sfuSession
+                                  ? activeSpeakerIds.includes(p.user_id)
+                                  : p.speaking;
                                 return (
                                   <div
                                     key={p.user_id}
@@ -1018,7 +1020,7 @@ export function Sidebar() {
         open={communityInfoOpen}
         onOpenChange={setCommunityInfoOpen}
         title={activeCommunity?.name ?? "Community"}
-        description="Phase 2 UI Preview Community"
+        description="Offline preview community"
       >
         <p className="text-sm text-[var(--vekko-text-secondary)]">
           {activeCommunity?.description ?? ""}

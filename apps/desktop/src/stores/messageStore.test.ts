@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as ipc from "../lib/ipc";
 import type { MessageDto } from "../lib/ipc";
 import { useMessageStore } from "./messageStore";
 
@@ -28,6 +29,42 @@ function sampleMessage(overrides: Partial<MessageDto> = {}): MessageDto {
 describe("messageStore", () => {
   beforeEach(() => {
     useMessageStore.getState().reset();
+  });
+
+  it("does not mark an offline snapshot read and clears it on rejection", async () => {
+    const list = vi
+      .spyOn(ipc, "messagesList")
+      .mockResolvedValueOnce({ offline: true, items: [sampleMessage()], has_more: false })
+      .mockRejectedValueOnce("Forbidden");
+    vi.spyOn(ipc, "outboxList").mockResolvedValue([]);
+    const read = vi.spyOn(ipc, "channelsMarkRead");
+    const store = useMessageStore.getState();
+    await store.loadMessages("ch-1");
+    expect(useMessageStore.getState().offlineChannel).toBe("ch-1");
+    expect(read).not.toHaveBeenCalled();
+    await store.loadMessages("ch-1");
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(useMessageStore.getState().messagesByChannel["ch-1"]).toEqual([]);
+    expect(useMessageStore.getState().offlineChannel).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it("retries by nonce and keeps the response inside its thread", async () => {
+    const msg = sampleMessage({ thread_root_id: "root", client_nonce: "nonce" });
+    const retry = vi.spyOn(ipc, "outboxRetry").mockResolvedValue(msg);
+    await useMessageStore.getState().retryOutbox({
+      channel_id: "ch-1",
+      client_nonce: "nonce",
+      content: "hello",
+      reply_to_id: null,
+      status: "retry",
+      last_error: null,
+      created_at: msg.created_at,
+    });
+    expect(retry).toHaveBeenCalledWith("ch-1", "nonce");
+    expect(useMessageStore.getState().threadMessagesByRootId.root).toEqual([msg]);
+    expect(useMessageStore.getState().messagesByChannel["ch-1"] ?? []).toEqual([]);
+    vi.restoreAllMocks();
   });
 
   it("handles MESSAGE_CREATE, MESSAGE_UPDATE, and MESSAGE_DELETE gateway events", () => {

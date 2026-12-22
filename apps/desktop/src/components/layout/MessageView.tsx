@@ -67,6 +67,8 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     highlightedMessageId,
     highlightOrigin,
     gatewayStatus,
+    offlineChannel,
+    gatewayDetail,
     loadingChannelId,
     loadMessages,
     loadOlderMessages,
@@ -384,6 +386,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
       authorAvatarKey={msg.author_avatar_key ?? memberAvatarByUserId[msg.author_id]}
       authorName={msg.author_display_name}
       timestamp={formatMessageTime(msg.created_at)}
+      embedsAllowed={msg.embeds_allowed}
       content={msg.content}
       edited={msg.edited_at != null}
       pinned={msg.pinned_at != null}
@@ -448,13 +451,19 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
               </Button>
             </div>
           ) : (
-            gatewayStatus !== "connected" && (
+            (gatewayStatus === "disconnected" || gatewayStatus === "reconnecting") && (
               <div className="mb-4 flex items-center justify-between gap-2 rounded-[var(--vekko-radius-md)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-300">
-                <span>Gateway {gatewayStatus}. Messages will queue until reconnected.</span>
+                <span>
+                  Gateway {gatewayStatus}. Messages will queue until reconnected.
+                  {gatewayDetail ? ` (${gatewayDetail})` : ""}
+                </span>
               </div>
             )
           )}
 
+          {isLive && offlineChannel === channelId && (
+            <p role="status">Offline · Showing cached messages</p>
+          )}
           {isLive && hasMore && (
             <div className="mb-3 flex justify-center">
               <Button

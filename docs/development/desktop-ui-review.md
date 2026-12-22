@@ -1,5 +1,7 @@
 # Desktop UI review
 
+See the [str0m readiness review](str0m-readiness.md) for Windows call results and remaining stable release checks.
+
 Scope covers the shared Vekko interface on main and experimental. The browser review used the experimental offline preview. It cannot validate capture devices, native window behavior or a real account.
 
 ## Findings and changes
