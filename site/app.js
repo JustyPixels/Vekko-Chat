@@ -1,10 +1,10 @@
 const CHANNELS = {
   general: {
     title: "# general",
-    badge: "P2P · Native Rust",
+    badge: "P2P · WebRTC",
     messages: [
       { author: "Alice", time: "22:14", text: "Server is up on PostgreSQL 17 and Caddy TLS." },
-      { author: "JustyPixels", time: "22:15", text: "Voice latency is ~18ms on the native Rust P2P engine." },
+      { author: "JustyPixels", time: "22:15", text: "The direct call connected. Can you hear me?" },
     ],
   },
   releases: {
@@ -21,7 +21,7 @@ const CHANNELS = {
   },
   lounge: {
     title: "Lounge SFU",
-    badge: "LiveKit SFU · Simulcast",
+    badge: "Embedded str0m SFU",
     messages: [
       { author: "Carol", time: "22:18", text: "Sharing 1080p60 screen with system audio." },
       { author: "Alice", time: "22:19", text: "Active speaker ring and per-user volume sliders work cleanly." },
@@ -32,21 +32,21 @@ const CHANNELS = {
 const ROUTING_SCENARIOS = {
   p2p: {
     mid: "Direct DTLS-SRTP<br /><span>Coturn ICE / TURN</span>",
-    title: "Direct P2P via Native Rust Media Engine",
-    desc: "1:1 and 2–3 person voice calls negotiate ICE/DTLS/SRTP directly through webrtc-rs and cpal with ephemeral HMAC-SHA1 Coturn fallback, keeping latency low without touching an SFU.",
+    title: "Direct calls over WebRTC",
+    desc: "1:1 and 2–3 person voice calls negotiate ICE/DTLS/SRTP directly in WebView2 with ephemeral HMAC-SHA1 Coturn fallback, keeping latency low without touching an SFU.",
     tags: ["cpal WASAPI / ALSA / CoreAudio", "Coturn Relay-Only Optional", "Zero SFU Hop"],
   },
   screenshare: {
-    mid: "LiveKit SFU<br /><span>Auto-Upgraded Session</span>",
+    mid: "str0m SFU<br /><span>Auto-Upgraded Session</span>",
     title: "3-party screen share upgrade",
-    desc: "When a 3-participant P2P call starts screen sharing, Vekko Server issues scoped LiveKit room tokens so every peer transitions to adaptive simulcast video.",
-    tags: ["CallUpgradeToSfu Gateway Event", "1080p60 + System Audio", "Adaptive Simulcast"],
+    desc: "When a 3-participant P2P call starts screen sharing, Vekko Server coordinates the move to the embedded str0m room through the authenticated gateway.",
+    tags: ["CallUpgradeToSfu Gateway Event", "1080p60 + System Audio", "Adaptive resolution"],
   },
   sfu: {
-    mid: "LiveKit SFU<br /><span>Single-Node Media Server</span>",
+    mid: "embedded str0m SFU<br /><span>Single-Node Media Server</span>",
     title: "Community Voice Channels & Hide-IP Calls",
-    desc: "Community voice channels, 4+ calls, and Prefer SFU calls route through your self-hosted LiveKit server with USE_CAMERA and SHARE_SCREEN RBAC enforcement.",
-    tags: ["canPublishSources RBAC", "Hides Peer IP Addresses", "Active Speaker Detection"],
+    desc: "Community voice channels, 4+ calls, and Prefer SFU calls route through your self-hosted embedded str0m server with USE_CAMERA and SHARE_SCREEN RBAC enforcement.",
+    tags: ["Channel permissions", "Hides Peer IP Addresses", "Active Speaker Detection"],
   },
 };
 
@@ -64,10 +64,10 @@ cd Vekko-Server\\infrastructure\\docker
 cd Vekko-Server\\infrastructure\\docker
 setup.cmd`,
   ports: `# Open on your VPS / router firewall (varies by chosen mode)
-80, 443/tcp        # Mode 1: Caddy ACME TLS + HTTPS API + WSS (/ws/v1 & /livekit)
+80, 443/tcp        # Mode 1: Caddy ACME TLS + HTTPS API + WSS (/ws/v1)
 8443/tcp           # Mode 2: Custom HTTPS port + DNS-01 (when ISP blocks 80/443)
 3478/tcp+udp       # Coturn STUN / TURN
-7881/tcp, 7882/udp # LiveKit WebRTC SFU media
+7884/udp           # embedded str0m WebRTC SFU media
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
 Get-FileHash .\\Vekko-Chat_0.4.5_x64-setup.exe -Algorithm SHA256

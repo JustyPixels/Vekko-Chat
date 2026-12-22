@@ -90,6 +90,21 @@ export function AppShell() {
     toggleMemberList,
   } = useUiStore();
   const { sidebarWidth, memberListWidth, setSidebarWidth, setMemberListWidth } = useThemeStore();
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    if (!workspace || typeof ResizeObserver === "undefined") return;
+    let narrow = false;
+    const observer = new ResizeObserver(([entry]) => {
+      const compact =
+        entry.contentRect.width <=
+        38 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      if (compact && !narrow && useUiStore.getState().memberListOpen) toggleMemberList();
+      narrow = compact;
+    });
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, [toggleMemberList]);
   const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
   const memberDragRef = useRef<{ startX: number; startW: number } | null>(null);
 
@@ -445,7 +460,7 @@ export function AppShell() {
 
       <div className="flex flex-1 flex-col min-w-0">
         <ChannelHeader />
-        <div className="flex flex-1 min-h-0">
+        <div ref={workspaceRef} className="vekko-workspace relative flex flex-1 min-h-0">
           {renderMainContent()}
           {memberListOpen && activeScope !== "home" && (
             <div
@@ -454,7 +469,7 @@ export function AppShell() {
               aria-label="Resize member list"
               onMouseDown={startMemberResize}
               onDoubleClick={() => setMemberListWidth(240)}
-              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vekko-accent)]/60 transition-colors"
+              className="vekko-member-resize w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[var(--vekko-accent)]/60 transition-colors"
             />
           )}
           <MemberList />

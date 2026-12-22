@@ -1,5 +1,9 @@
 # Vekko Chat Development Roadmap
 
+## Desktop usability · unreleased
+
+Improve server selection, offline preview, keyboard access, readability and motion. See the [desktop UI review](desktop-ui-review.md).
+
 ## The Rebranding update · 0.4.5
 
 The Windows app and site use Vekko Chat. In-app labels use Vekko. Both release channels share the mascot and retain distinct application IDs.

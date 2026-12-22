@@ -230,8 +230,17 @@ mod imp {
         _uid_subclass: usize,
         _dw_ref_data: usize,
     ) -> LRESULT {
-        let handled = CONTROLLER.with(|cell| {
-            let mut borrow = cell.borrow_mut();
+        if handle_taskbar_message(umsg, wparam) {
+            LRESULT(0)
+        } else {
+            unsafe { DefSubclassProc(hwnd, umsg, wparam, lparam) }
+        }
+    }
+
+    fn handle_taskbar_message(umsg: u32, wparam: WPARAM) -> bool {
+        CONTROLLER.try_with(|cell| {
+            // Shell COM calls can re-enter the window procedure while buttons are updating.
+            let Ok(mut borrow) = cell.try_borrow_mut() else { return false; };
             let Some(ctrl) = borrow.as_mut() else {
                 return false;
             };
@@ -265,13 +274,15 @@ mod imp {
                 }
             }
             false
-        });
+        }).unwrap_or(false)
+    }
 
-        if handled {
-            LRESULT(0)
-        } else {
-            unsafe { DefSubclassProc(hwnd, umsg, wparam, lparam) }
-        }
+    #[test]
+    fn nested_window_message_falls_through_during_toolbar_update() {
+        CONTROLLER.with(|cell| {
+            let _updating = cell.borrow_mut();
+            assert!(!handle_taskbar_message(WM_COMMAND, WPARAM(0)));
+        });
     }
 
     pub fn init_taskbar(app: &AppHandle) {
@@ -345,7 +356,7 @@ mod imp {
     pub fn update_taskbar_controls(app: &AppHandle, controls: TaskbarCallControls) {
         let _ = app.run_on_main_thread(move || {
             CONTROLLER.with(|cell| {
-                let mut borrow = cell.borrow_mut();
+                let Ok(mut borrow) = cell.try_borrow_mut() else { return; };
                 if let Some(ctrl) = borrow.as_mut() {
                     ctrl.controls = controls;
                     ctrl.apply_buttons();

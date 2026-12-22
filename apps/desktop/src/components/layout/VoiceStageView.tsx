@@ -142,7 +142,9 @@ function ParticipantStageCard({
         isFullscreen
           ? "h-screen w-screen max-w-none rounded-none border-0 bg-black"
           : `rounded-[var(--vekko-radius-lg)] border bg-[var(--vekko-bg-elevated)] ${
-              spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+              spotlighted
+                ? "w-full max-w-6xl aspect-video"
+                : "w-full max-w-sm flex-auto basis-64 aspect-video"
             }`
       } ${
         speaking && !participant.muted && !isFullscreen
@@ -155,7 +157,7 @@ function ParticipantStageCard({
       {cameraTrack ? (
         <>
           <TrackVideo info={cameraTrack} videoRefExternal={videoRef} />
-          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             {pipSupported && (
               <button
                 type="button"
@@ -202,7 +204,7 @@ function ParticipantStageCard({
             </span>
           </div>
           {!isSelf && (
-            <div className="absolute bottom-2 right-2 flex items-center gap-2 rounded-md bg-black/75 px-2.5 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+            <div className="absolute bottom-2 right-2 flex items-center gap-2 rounded-md bg-black/75 px-2.5 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity backdrop-blur-sm">
               <span>{Math.round(volume * 100)}%</span>
               <input
                 type="range"
@@ -237,7 +239,7 @@ function ParticipantStageCard({
                   ? "Muted"
                   : speaking
                     ? "Speaking"
-                    : "Connected"}
+                    : "In channel"}
             </p>
           </div>
           {!isSelf && (
@@ -289,12 +291,14 @@ function ScreenTile({
         isFullscreen
           ? "flex h-screen w-screen max-w-none items-center justify-center rounded-none border-0"
           : `rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] ${
-              spotlighted ? "w-full max-w-4xl aspect-video" : "w-72 sm:w-80 aspect-video"
+              spotlighted
+                ? "w-full max-w-6xl aspect-video"
+                : "w-full max-w-sm flex-auto basis-64 aspect-video"
             }`
       }`}
     >
       <TrackVideo info={info} contain videoRefExternal={videoRef} />
-      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         {pipSupported && (
           <button
             type="button"
@@ -337,7 +341,7 @@ function ScreenTile({
         </span>
       </div>
       {!info.isLocal && (
-        <div className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+        <div className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity backdrop-blur-sm">
           <Volume2 className="h-3 w-3 text-emerald-400 shrink-0" />
           <span>{Math.round(screenVolume * 100)}%</span>
           <input
@@ -460,7 +464,7 @@ export function VoiceStageView({
     );
 
     return (
-      <div className="flex flex-1 flex-col justify-between bg-[var(--vekko-bg-surface)] p-6 gap-4 overflow-y-auto">
+      <div className="vekko-stage min-w-0 flex flex-1 flex-col justify-between overflow-y-auto bg-[var(--vekko-bg-surface)] px-3 pt-3 gap-4">
         {/* Centered Unified Stage */}
         <div className="my-auto flex flex-col items-center justify-center gap-4 w-full max-w-6xl mx-auto py-4">
           {spotlightedScreen && (
@@ -539,7 +543,7 @@ export function VoiceStageView({
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-2">
+        <div className="vekko-call-dock">
           <VoiceControls
             muted={liveMuted}
             deafened={liveDeafened}
@@ -547,8 +551,16 @@ export function VoiceStageView({
             screenSharing={liveScreenSharing}
             onToggleMute={() => void toggleLiveMute()}
             onToggleDeafen={() => void toggleLiveDeafen()}
-            onToggleCamera={() => void toggleLiveCamera()}
-            onToggleScreenShare={handleScreenShareButton}
+            onToggleCamera={
+              sfuSession?.canPublishVideo === false && !liveCameraOn
+                ? undefined
+                : () => void toggleLiveCamera()
+            }
+            onToggleScreenShare={
+              sfuSession?.canShareScreen === false && !liveScreenSharing
+                ? undefined
+                : handleScreenShareButton
+            }
             onDisconnect={() => {
               if (sfuSession?.mode === "channel") {
                 void leaveLiveChannel().then(switchToFirstTextChannel);
@@ -575,7 +587,7 @@ export function VoiceStageView({
   if (user) {
     const lobbyParticipants = channelId ? (voiceChannelStates[channelId]?.participants ?? []) : [];
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-[var(--vekko-bg-surface)] p-6">
+      <div className="min-w-0 flex flex-1 flex-col items-center justify-center-safe overflow-y-auto bg-[var(--vekko-bg-surface)] p-3">
         <div className="w-full max-w-md rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-6 text-center space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vekko-accent-subtle)] text-[var(--vekko-accent)]">
             <Volume2 className="h-6 w-6" />
@@ -630,7 +642,7 @@ export function VoiceStageView({
   const screenSharing = voiceSession?.screenSharing ?? false;
 
   return (
-    <div className="flex flex-1 flex-col justify-between bg-[var(--vekko-bg-surface)] p-6">
+    <div className="vekko-stage min-w-0 flex flex-1 flex-col justify-between overflow-y-auto bg-[var(--vekko-bg-surface)] px-3 pt-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs text-[var(--vekko-text-secondary)]">
           <Radio className="h-4 w-4 text-[var(--vekko-success)]" />
@@ -643,7 +655,7 @@ export function VoiceStageView({
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4 my-auto max-w-4xl mx-auto w-full py-8">
-        <div className="flex w-72 sm:w-80 aspect-video flex-col items-center justify-center gap-3 rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-6">
+        <div className="flex w-full max-w-sm aspect-video flex-col items-center justify-center gap-3 rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-elevated)] p-6">
           <Avatar
             name={currentUser.displayName}
             color={currentUser.color}
@@ -661,7 +673,7 @@ export function VoiceStageView({
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-2">
+      <div className="vekko-call-dock">
         <VoiceControls
           muted={muted}
           deafened={deafened}

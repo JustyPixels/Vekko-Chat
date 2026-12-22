@@ -41,7 +41,7 @@ export function MemberList() {
       <aside
         aria-label="Community Members"
         style={{ width: memberListWidth }}
-        className="flex shrink-0 flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-3"
+        className="vekko-members flex shrink-0 min-w-0 overflow-x-hidden flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-3"
       >
         <h2 className="px-2 pb-1 text-xs font-medium text-[var(--vekko-text-muted)]">
           Members · {details.members.length}
@@ -174,7 +174,7 @@ export function MemberList() {
     <aside
       aria-label="Community Members"
       style={{ width: memberListWidth }}
-      className="flex shrink-0 flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-4"
+      className="vekko-members flex shrink-0 min-w-0 overflow-x-hidden flex-col border-l border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-sidebar)] p-3 overflow-y-auto space-y-4"
     >
       {GROUP_ORDER.map((group) => {
         const members = community.members.filter((m) => m.roleGroup === group);

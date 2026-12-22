@@ -30,7 +30,6 @@ export function SlidingTabs<T extends string>({
 }: SlidingTabsProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const prevValueRef = useRef<T>(value);
   const [pill, setPill] = useState<{
     x: number;
     y: number;
@@ -38,7 +37,6 @@ export function SlidingTabs<T extends string>({
     height: number;
     ready: boolean;
   }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
-  const [splashing, setSplashing] = useState(false);
 
   const measure = useCallback(() => {
     const container = containerRef.current;
@@ -55,13 +53,6 @@ export function SlidingTabs<T extends string>({
 
   useLayoutEffect(() => {
     measure();
-    if (prevValueRef.current !== value) {
-      prevValueRef.current = value;
-      setSplashing(true);
-      const timer = window.setTimeout(() => setSplashing(false), 300);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
   }, [value, items.length, measure]);
 
   useLayoutEffect(() => {
@@ -69,8 +60,9 @@ export function SlidingTabs<T extends string>({
     if (!container || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(container);
+    for (const button of Object.values(btnRefs.current)) if (button) ro.observe(button);
     return () => ro.disconnect();
-  }, [measure]);
+  }, [measure, items.length]);
 
   return (
     <div
@@ -94,13 +86,10 @@ export function SlidingTabs<T extends string>({
           }}
           className="vekko-water-pill pointer-events-none absolute top-0 left-0 rounded-[var(--vekko-radius-sm)]"
         >
-          <span
-            data-splashing={splashing ? "true" : "false"}
-            className="vekko-water-pill-inner block h-full w-full rounded-[inherit] bg-[var(--vekko-accent-subtle)] ring-1 ring-[var(--vekko-accent)]/40"
-          />
+          <span className="block h-full w-full rounded-[inherit] bg-[var(--vekko-accent-subtle)] ring-1 ring-[var(--vekko-accent)]/40" />
         </span>
       )}
-      {items.map((item) => {
+      {items.map((item, index) => {
         const active = item.id === value;
         return (
           <button
@@ -111,11 +100,36 @@ export function SlidingTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(event) => {
+              const vertical = orientation === "vertical";
+              let next;
+              switch (event.key) {
+                case "Home":
+                  next = 0;
+                  break;
+                case "End":
+                  next = items.length - 1;
+                  break;
+                case vertical ? "ArrowUp" : "ArrowLeft":
+                  next = (index + items.length - 1) % items.length;
+                  break;
+                case vertical ? "ArrowDown" : "ArrowRight":
+                  next = (index + 1) % items.length;
+                  break;
+                default:
+                  return;
+              }
+              event.preventDefault();
+              const id = items[next].id;
+              btnRefs.current[id]?.focus();
+              if (id !== value) onChange(id);
+            }}
             onClick={() => onChange(item.id)}
             className={cn(
               "relative z-10 inline-flex items-center gap-2 rounded-[var(--vekko-radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
               active
-                ? "text-[var(--vekko-accent)] font-semibold"
+                ? "text-[var(--vekko-ink)] font-semibold"
                 : "text-[var(--vekko-text-secondary)] hover:text-[var(--vekko-text-primary)]",
               orientation === "vertical" && "w-full justify-start text-left py-2",
               itemClassName,

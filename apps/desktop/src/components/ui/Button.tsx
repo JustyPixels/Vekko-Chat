@@ -49,8 +49,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed",
+          "vekko-button inline-flex items-center justify-center font-medium cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed",
           VARIANT_CLASSES[variant],
           isIcon ? "rounded-[var(--vekko-radius-sm)]" : SIZE_CLASSES[size],
           className,

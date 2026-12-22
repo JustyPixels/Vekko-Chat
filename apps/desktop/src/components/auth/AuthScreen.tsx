@@ -23,8 +23,8 @@ export function AuthScreen() {
 
   const [mode, setMode] = useState<AuthSubMode>(pendingEmail ? "verify" : "login");
   const [editingServer, setEditingServer] = useState(!serverUrl);
-  const [urlInput, setUrlInput] = useState(serverUrl || "http://127.0.0.1:8080");
-  const [activeUrl, setActiveUrl] = useState(serverUrl || "http://127.0.0.1:8080");
+  const [urlInput, setUrlInput] = useState(serverUrl);
+  const [activeUrl, setActiveUrl] = useState(serverUrl);
   const [activeInfo, setActiveInfo] = useState(serverInfo);
 
   const [email, setEmail] = useState(pendingEmail || "");
@@ -43,6 +43,14 @@ export function AuthScreen() {
     setBusy(true);
     try {
       const result = await authProbeServer(urlInput);
+      if (activeUrl !== result.server_url) {
+        setMode("login");
+        setEmail("");
+        setUsername("");
+        setPassword("");
+        setCode("");
+        setNewPassword("");
+      }
       setActiveUrl(result.server_url);
       setActiveInfo(result.info);
       setServerConnected(result.server_url, result.info);
@@ -152,31 +160,37 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--vekko-bg-canvas)] text-[var(--vekko-text-primary)] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-[var(--vekko-radius-lg)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-6 shadow-[var(--vekko-shadow-lg)] space-y-5">
+    <div className="h-full w-full overflow-y-auto bg-[var(--vekko-bg-canvas)] text-[var(--vekko-text-primary)] vekko-setup flex flex-col items-center p-4 sm:p-6">
+      <div className="my-auto w-full max-w-md rounded-3xl border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] p-6 shadow-[var(--vekko-shadow-lg)] space-y-5">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--vekko-border-subtle)] pb-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <VekkoLogo variant="badge" className="h-9 w-9 shrink-0" />
-            <div>
-              <h1 className="text-sm font-semibold">
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold break-words">
                 {activeInfo?.server_name ?? "Vekko Sign In"}
               </h1>
-              <p className="text-[11px] text-[var(--vekko-text-muted)] truncate max-w-[230px]">
+              <p className="text-xs text-[var(--vekko-text-muted)] [overflow-wrap:anywhere]">
                 {activeUrl}
               </p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setError(null);
-              setEditingServer((v) => !v);
-            }}
-          >
-            <Server className="h-3.5 w-3.5" />
-            <span>{editingServer ? "Done" : "Server"}</span>
-          </Button>
+          {activeUrl && (
+            <Button
+              disabled={busy}
+              aria-expanded={editingServer}
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setError(null);
+                setNotice(null);
+                setUrlInput(activeUrl);
+                setEditingServer((v) => !v);
+              }}
+            >
+              <Server className="h-3.5 w-3.5" />
+              <span>{editingServer ? "Cancel" : "Change server"}</span>
+            </Button>
+          )}
         </div>
 
         {error && (
@@ -191,7 +205,7 @@ export function AuthScreen() {
         {notice && (
           <div
             role="status"
-            className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-accent)]"
+            className="rounded-[var(--vekko-radius-md)] border border-[var(--vekko-accent)]/40 bg-[var(--vekko-accent-subtle)] p-3 text-xs text-[var(--vekko-ink)]"
           >
             {notice}
           </div>
@@ -204,215 +218,232 @@ export function AuthScreen() {
           >
             <Input
               label="Server Address"
+              spellCheck={false}
+              autoFocus
+              helperText="Use the HTTPS address from your server admin."
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://vekko.example.com"
               required
             />
             <div className="flex justify-end">
-              <Button type="submit" size="sm" variant="primary" loading={busy}>
+              <Button
+                type="submit"
+                size="sm"
+                variant="primary"
+                loading={busy}
+                disabled={!urlInput.trim()}
+              >
                 Connect
               </Button>
             </div>
           </form>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <KeyRound className="h-4 w-4 text-[var(--vekko-accent)]" />
-            <span>
-              {mode === "login"
-                ? "Sign in"
-                : mode === "register"
-                  ? "Create Account"
-                  : mode === "verify"
-                    ? "Verify Email"
-                    : mode === "forgot"
-                      ? "Forgot Password"
-                      : "Reset Password"}
-            </span>
-          </div>
-          <div className="flex gap-1 text-xs">
-            <Button
-              variant={mode === "login" ? "primary" : "ghost"}
-              size="sm"
-              onClick={() => {
-                setError(null);
-                setMode("login");
-              }}
-            >
-              Log In
-            </Button>
-            <Button
-              variant={mode === "register" ? "primary" : "ghost"}
-              size="sm"
-              onClick={() => {
-                setError(null);
-                setMode("register");
-              }}
-            >
-              Register
-            </Button>
-          </div>
-        </div>
-
-        {mode === "login" && (
-          <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
-            <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-1">
+        {!editingServer && activeUrl && (
+          <>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-sm font-semibold">
+                <KeyRound className="h-4 w-4 text-[var(--vekko-ink)]" />
+                <span>
+                  {mode === "login"
+                    ? "Sign in"
+                    : mode === "register"
+                      ? "Create Account"
+                      : mode === "verify"
+                        ? "Verify Email"
+                        : mode === "forgot"
+                          ? "Forgot Password"
+                          : "Reset Password"}
+                </span>
+              </div>
+              <div className="flex gap-1 text-xs">
                 <Button
-                  variant="ghost"
+                  variant={mode === "login" ? "primary" : "ghost"}
                   size="sm"
                   onClick={() => {
                     setError(null);
-                    setMode("forgot");
+                    setMode("login");
                   }}
                 >
-                  Forgot?
+                  Log In
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant={mode === "register" ? "primary" : "ghost"}
                   size="sm"
                   onClick={() => {
                     setError(null);
-                    setMode("verify");
+                    setMode("register");
                   }}
                 >
-                  Verify code
+                  Register
                 </Button>
               </div>
-              <Button type="submit" variant="primary" loading={busy}>
-                Log In
-              </Button>
             </div>
-          </form>
-        )}
 
-        {mode === "register" && (
-          <form onSubmit={(e) => void handleRegister(e)} className="space-y-3">
-            <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              label="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="alex_01"
-              required
-            />
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              helperText="At least 10 characters."
-              required
-            />
-            <div className="flex justify-end pt-2">
-              <Button type="submit" variant="primary" loading={busy}>
-                Send Verification Code
-              </Button>
-            </div>
-          </form>
-        )}
+            {mode === "login" && (
+              <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
+                <Input
+                  label="Email Address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <div className="flex items-center justify-between pt-2">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setError(null);
+                        setMode("forgot");
+                      }}
+                    >
+                      Forgot?
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setError(null);
+                        setMode("verify");
+                      }}
+                    >
+                      Verify code
+                    </Button>
+                  </div>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    Log In
+                  </Button>
+                </div>
+              </form>
+            )}
 
-        {mode === "verify" && (
-          <form onSubmit={(e) => void handleVerifyEmail(e)} className="space-y-3">
-            <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              label="6-Digit Verification Code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="123456"
-              maxLength={6}
-              required
-            />
-            <div className="flex items-center justify-between pt-2">
-              <Button variant="ghost" size="sm" onClick={() => void handleResend()} disabled={busy}>
-                Resend Code
-              </Button>
-              <Button type="submit" variant="primary" loading={busy}>
-                Verify & Sign In
-              </Button>
-            </div>
-          </form>
-        )}
+            {mode === "register" && (
+              <form onSubmit={(e) => void handleRegister(e)} className="space-y-3">
+                <Input
+                  label="Email Address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="alex_01"
+                  required
+                />
+                <Input
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  helperText="At least 10 characters."
+                  required
+                />
+                <div className="flex justify-end pt-2">
+                  <Button type="submit" variant="primary" loading={busy}>
+                    Send Verification Code
+                  </Button>
+                </div>
+              </form>
+            )}
 
-        {mode === "forgot" && (
-          <form onSubmit={(e) => void handleForgotPassword(e)} className="space-y-3">
-            <Input
-              label="Account Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <div className="flex justify-between pt-2">
-              <Button variant="ghost" onClick={() => setMode("login")}>
-                Back
-              </Button>
-              <Button type="submit" variant="primary" loading={busy}>
-                Send Reset Code
-              </Button>
-            </div>
-          </form>
-        )}
+            {mode === "verify" && (
+              <form onSubmit={(e) => void handleVerifyEmail(e)} className="space-y-3">
+                <Input
+                  label="Email Address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <Input
+                  label="6-Digit Verification Code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="123456"
+                  maxLength={6}
+                  required
+                />
+                <div className="flex items-center justify-between pt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void handleResend()}
+                    disabled={busy}
+                  >
+                    Resend Code
+                  </Button>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    Verify & Sign In
+                  </Button>
+                </div>
+              </form>
+            )}
 
-        {mode === "reset" && (
-          <form onSubmit={(e) => void handleResetPassword(e)} className="space-y-3">
-            <Input
-              label="6-Digit Reset Code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              maxLength={6}
-              required
-            />
-            <Input
-              label="New Password"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-            <div className="flex justify-end pt-2">
-              <Button type="submit" variant="primary" loading={busy}>
-                Reset Password
-              </Button>
-            </div>
-          </form>
-        )}
+            {mode === "forgot" && (
+              <form onSubmit={(e) => void handleForgotPassword(e)} className="space-y-3">
+                <Input
+                  label="Account Email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <div className="flex justify-between pt-2">
+                  <Button variant="ghost" onClick={() => setMode("login")}>
+                    Back
+                  </Button>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    Send Reset Code
+                  </Button>
+                </div>
+              </form>
+            )}
 
+            {mode === "reset" && (
+              <form onSubmit={(e) => void handleResetPassword(e)} className="space-y-3">
+                <Input
+                  label="6-Digit Reset Code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  maxLength={6}
+                  required
+                />
+                <Input
+                  label="New Password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+                <div className="flex justify-end pt-2">
+                  <Button type="submit" variant="primary" loading={busy}>
+                    Reset Password
+                  </Button>
+                </div>
+              </form>
+            )}
+          </>
+        )}
         <div className="border-t border-[var(--vekko-border-subtle)] pt-3 flex justify-end">
           <button
             type="button"
             onClick={() => void reopenWizard()}
             className="text-[11px] text-[var(--vekko-text-muted)] hover:text-[var(--vekko-text-secondary)] underline cursor-pointer"
           >
-            Re-run First-Time Setup Wizard
+            Return to setup
           </button>
         </div>
       </div>

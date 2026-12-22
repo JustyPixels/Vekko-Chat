@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## Desktop usability · unreleased
+
+Verify first-run and returning sign-in, preview round trips, keyboard selection, composing text and motion preferences. See the [desktop UI review](desktop-ui-review.md).
+
 ## The Rebranding update · 0.4.5
 
 Verify the taskbar title, launcher, updater URL, portable executable and server bundle. Check the website navigation on desktop and mobile. Preserve existing keyring, local database and protocol identifiers.

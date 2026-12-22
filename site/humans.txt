@@ -10,4 +10,4 @@
   Repositories:
     - https://github.com/JustyPixels/Vekko-Chat
     - https://github.com/JustyPixels/Vekko-Server
-  Built with: Rust, Tauri v2, React 19, Tailwind CSS, PostgreSQL 17, LiveKit, Coturn, Caddy
+  Built with: Rust, Tauri v2, React 19, Tailwind CSS, PostgreSQL 17, embedded str0m, Coturn, Caddy

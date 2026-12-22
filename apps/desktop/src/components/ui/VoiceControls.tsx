@@ -40,7 +40,11 @@ export function VoiceControls({
   const btnSize = compact ? "h-8 w-8" : "h-10 w-10";
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      role="group"
+      aria-label="Call controls"
+      className="flex flex-wrap justify-center items-center gap-2 rounded-3xl bg-[var(--vekko-bg-elevated)] border border-[var(--vekko-border-strong)] p-2 shadow-lg"
+    >
       <Tooltip content={muted ? "Unmute Microphone" : "Mute Microphone"}>
         <button
           type="button"
@@ -88,7 +92,7 @@ export function VoiceControls({
               "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
               btnSize,
               cameraOn
-                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-accent)]"
+                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-ink)]"
                 : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
             )}
           >
@@ -106,13 +110,14 @@ export function VoiceControls({
             aria-pressed={screenSharing}
             className={cn(
               "inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
-              btnSize,
+              compact ? btnSize : "min-h-10 px-3 gap-2 text-sm font-semibold",
               screenSharing
-                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-accent)]"
+                ? "bg-[var(--vekko-accent-subtle)] border-[var(--vekko-accent)] text-[var(--vekko-ink)]"
                 : "bg-[var(--vekko-bg-elevated)] border-[var(--vekko-border-subtle)] text-[var(--vekko-text-primary)] hover:border-[var(--vekko-accent)]",
             )}
           >
             <MonitorUp className="h-4 w-4" />
+            {!compact && <span>{screenSharing ? "Stop sharing" : "Share screen"}</span>}
           </button>
         </Tooltip>
       )}

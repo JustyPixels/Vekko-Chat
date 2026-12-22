@@ -31,18 +31,18 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--vekko-accent);
+    outline: 2px solid var(--vekko-ink);
     outline-offset: 2px;
   }
 
   * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--vekko-border-subtle) transparent;
+    scrollbar-width: auto;
+    scrollbar-color: color-mix(in srgb, var(--vekko-text-secondary) 55%, transparent) transparent;
   }
 
   *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 10px;
+    height: 10px;
   }
 
   *::-webkit-scrollbar-track {
@@ -50,12 +50,12 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: var(--vekko-border-subtle);
+    background-color: var(--vekko-text-muted);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--vekko-border-strong);
+    background-color: var(--vekko-text-secondary);
   }
 }
 
@@ -99,18 +99,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes vekko-water-ripple {
-  0% {
-    transform: scaleX(1.09) scaleY(0.92);
-  }
-  55% {
-    transform: scaleX(0.97) scaleY(1.03);
-  }
-  100% {
-    transform: scaleX(1) scaleY(1);
   }
 }
 
@@ -183,14 +171,9 @@
 
 [data-anim-tab-slider="true"] .vekko-water-pill {
   transition:
-    transform 260ms cubic-bezier(0.34, 1.38, 0.64, 1),
-    width 240ms cubic-bezier(0.34, 1.38, 0.64, 1),
-    height 240ms cubic-bezier(0.34, 1.38, 0.64, 1),
-    opacity 150ms ease;
-}
-
-[data-anim-tab-slider="true"] .vekko-water-pill-inner[data-splashing="true"] {
-  animation: vekko-water-ripple 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 175ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 150ms ease-out,
+    height 150ms ease-out;
 }
 
 [data-anim-switches="true"] .vekko-switch-thumb {
@@ -199,19 +182,32 @@
     width 150ms ease;
 }
 
+[data-anim-icons="true"]
+  :is(.vekko-icon-spin-hover, .vekko-icon-pop-hover, .vekko-icon-wiggle-hover)
+  svg {
+  transition: transform 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="true"]) .vekko-button:enabled:active {
+    scale: 0.97;
+  }
+}
+.vekko-button {
+  transition-property: background-color, color, border-color, scale;
+  transition-duration: 120ms;
+}
+
 [data-anim-icons="true"] .vekko-icon-spin-hover:hover svg {
   transform: rotate(30deg);
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-anim-icons="true"] .vekko-icon-pop-hover:hover svg {
   transform: scale(1.14);
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-anim-icons="true"] .vekko-icon-wiggle-hover:hover svg {
   transform: rotate(-10deg) scale(1.08);
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-anim-profile-effects="true"] .vekko-profile-anim-shimmer::after {
@@ -282,4 +278,49 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+.vekko-setup {
+  background-image: radial-gradient(
+    ellipse at 50% 32%,
+    var(--vekko-accent-subtle),
+    transparent 66%
+  );
+}
+.vekko-preview {
+  background:
+    linear-gradient(102deg, var(--vekko-accent-subtle), transparent 85%), var(--vekko-bg-surface);
+}
+
+.vekko-stage {
+  background-image: radial-gradient(ellipse at 50% 0%, var(--vekko-accent-subtle), transparent 70%);
+}
+.vekko-call-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  background: linear-gradient(transparent, var(--vekko-bg-surface) 48%);
+}
+
+.vekko-workspace {
+  container-type: inline-size;
+}
+.vekko-members {
+  max-width: 40%;
+}
+@container (max-width: 38rem) {
+  .vekko-member-resize {
+    display: none;
+  }
+  .vekko-members {
+    position: absolute;
+    inset: 0 0 0 auto;
+    max-width: 85%;
+    box-shadow: var(--vekko-shadow-lg);
+    z-index: 10;
+  }
 }
