@@ -1,3 +1,4 @@
+import { captureScreenStream } from "./sfuClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as ipc from "./ipc";
@@ -139,4 +140,38 @@ describe("Windows audio sharing", () => {
     expect(onEnded).toHaveBeenCalledOnce();
     expect(stop).toHaveBeenCalledTimes(2);
   });
+});
+
+it.each([
+  ["1080p60", 1920, 1080],
+  ["2160p60", 3840, 2160],
+] as const)(
+  "requests direct %s with bounded dimensions and no audio when disabled",
+  async (resolution, width, height) => {
+    const getDisplayMedia = vi.fn().mockResolvedValue({});
+    vi.stubGlobal("navigator", { mediaDevices: { getDisplayMedia } });
+    try {
+      await captureScreenStream({ resolution, audio: false });
+      expect(getDisplayMedia).toHaveBeenCalledWith({
+        audio: false,
+        video: {
+          width: { ideal: width, max: width },
+          height: { ideal: height, max: height },
+          frameRate: { ideal: 60, max: 60 },
+        },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
+it("does not reopen the picker without audio after capture fails", async () => {
+  const getDisplayMedia = vi.fn().mockRejectedValue(new Error("capture failed"));
+  vi.stubGlobal("navigator", { mediaDevices: { getDisplayMedia } });
+  try {
+    await expect(captureScreenStream({ audio: true })).rejects.toThrow("capture failed");
+    expect(getDisplayMedia).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

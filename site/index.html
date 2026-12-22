@@ -29,7 +29,7 @@
         <a class="brand" href="#top">
           <img src="assets/vekko-logo.svg" alt="Vekko Chat mascot" width="32" height="32" />
           <span>Vekko Chat</span>
-          <span class="version-pill">v0.4.5</span>
+          <span class="version-pill">v0.4.6</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary">
@@ -60,57 +60,31 @@
     </header>
 
     <main id="top">
-      <div class="hero-wordmark-band container">
-        <img
-          src="assets/vekko-logo.svg"
-          alt=""
-          class="hero-wordmark-logo"
-          width="72"
-          height="72"
-          aria-hidden="true"
-        />
-        <div class="hero-big-vekko">VEKKO</div>
-      </div>
-
       <section class="hero container">
         <div class="hero-copy">
           <p class="kicker">
             <span class="status-dot" aria-hidden="true"></span>
-            <span>MIT open source · Zero telemetry · Rust + Tauri v2</span>
+            <span>Open source · Self-hosted · Windows x64</span>
           </p>
-          <h1>Your community’s voice, on hardware you own</h1>
+          <h1>Your crew. <span>Your server.</span></h1>
           <p class="lead">
-            Vekko Chat puts group rooms, P2P and str0m SFU voice, 60 fps screen sharing, and
-            offline-ready chat into a lean desktop app backed by your own Docker Compose server.
+            Talk, share a game and catch up in chat. Vekko keeps your community’s messages and calls on a server you control.
           </p>
           <div class="hero-cta">
             <a
               class="btn btn-primary btn-lg"
-              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-setup.exe"
             >
-              Download for Windows (x64)
+              Download for Windows
             </a>
             <a
               class="btn btn-secondary btn-lg"
-              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-portable.zip"
             >
               Portable ZIP
             </a>
           </div>
-          <div class="hero-metrics">
-            <div>
-              <strong>614 kB</strong>
-              <span>Startup JS bundle (176 kB gzip)</span>
-            </div>
-            <div>
-              <strong>P2P / SFU</strong>
-              <span>Auto-upgrades at 4+ or screen share</span>
-            </div>
-            <div>
-              <strong>0 bytes</strong>
-              <span>Telemetry sent to Vekko Chat</span>
-            </div>
-          </div>
+          <a class="host-link" href="#self-host">Set up a server →</a>
         </div>
 
         <div class="hero-stage" aria-label="Interactive Vekko Chat Preview">
@@ -118,34 +92,16 @@
             <div class="mock-titlebar">
               <div class="mock-title-left">
                 <img src="assets/vekko-logo.svg" alt="" width="16" height="16" aria-hidden="true" />
-                <span class="mock-title">Vekko · chat.example.org</span>
+                <span class="mock-title">Vekko · Interactive preview</span>
               </div>
               <span class="mock-badge" id="mock-topology-badge">P2P · WebRTC</span>
             </div>
 
             <div class="mock-body">
               <aside class="mock-rail" aria-label="Servers">
-                <button class="rail-icon active" type="button" title="Home &amp; Direct Messages">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 512 512"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="currentColor"
-                      fill-rule="evenodd"
-                      d="M 178 134 C 146 92 104 68 82 78 C 54 90 48 152 64 218 C 48 242 40 266 44 282 C 30 302 22 324 28 338 C 42 342 54 338 66 332 C 54 352 46 372 52 384 C 66 388 80 382 94 374 C 112 426 172 452 256 452 C 340 452 400 426 418 374 C 432 382 446 388 460 384 C 466 372 458 352 446 332 C 458 338 470 342 484 338 C 490 324 482 302 468 282 C 472 266 464 242 448 218 C 464 152 458 90 430 78 C 408 68 366 92 334 134 L 292 186 C 278 202 268 206 256 206 C 244 206 234 202 220 186 Z M 96 112 C 118 106 146 130 158 164 L 142 168 L 150 184 L 132 184 L 138 200 C 122 204 106 212 94 222 C 82 180 80 122 96 112 Z M 416 112 C 394 106 366 130 354 164 L 370 168 L 362 184 L 380 184 L 374 200 C 390 204 406 212 418 222 C 430 180 432 122 416 112 Z M 256 206 L 216 206 C 148 206 108 242 108 304 C 108 366 154 402 256 402 C 358 402 404 366 404 304 C 404 242 364 206 296 206 Z M 256 226 L 294 226 C 350 226 382 254 382 304 C 382 354 346 382 256 382 C 166 382 130 354 130 304 C 130 254 162 226 218 226 Z M 196 248 C 210 248 218 260 218 279 C 218 298 210 310 196 310 C 182 310 174 298 174 279 C 174 260 182 248 196 248 Z M 316 248 C 330 248 338 260 338 279 C 338 298 330 310 316 310 C 302 310 294 298 294 279 C 294 260 302 248 316 248 Z M 222 330 C 216 326 207 333 213 341 C 228 361 284 361 299 341 C 305 333 296 326 290 330 C 277 344 235 344 222 330 Z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M 256 106 C 282 106 306 110 322 118 L 284 168 C 274 180 266 184 256 184 C 246 184 238 180 228 168 L 190 118 C 206 110 230 106 256 106 Z"
-                    />
-                  </svg>
-                </button>
-                <button class="rail-icon" type="button" title="Rust Lab">RL</button>
-                <button class="rail-icon" type="button" title="Self-Hosters">SH</button>
+                <a class="rail-icon active" href="#top" aria-label="Vekko home"><img src="assets/vekko-logo.svg" width="30" height="30" alt=""></a>
+                <a class="rail-icon" href="#routing" aria-label="How calls work">VC</a>
+                <a class="rail-icon" href="#self-host" aria-label="Set up a server">+</a>
               </aside>
 
               <aside class="mock-channels" aria-label="Channels">
@@ -170,14 +126,14 @@
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                   </svg>
-                  <span>Lounge SFU</span>
+                  <span>Lounge</span>
                 </button>
 
                 <div class="mock-dock">
                   <div class="dock-avatar">JP</div>
                   <div class="dock-meta">
                     <span class="dock-name">JustyPixels</span>
-                    <span class="dock-status">Online · Keyring OK</span>
+                    <span class="dock-status">Online</span>
                   </div>
                   <button class="dock-mute" id="mock-mute-btn" type="button" title="Toggle mute">
                     Mic
@@ -188,10 +144,7 @@
               <section class="mock-main" aria-live="polite">
                 <header class="mock-ch-header">
                   <span id="mock-ch-title"># general</span>
-                  <span class="mock-shortcut">
-                    <kbd>Ctrl</kbd>
-                    <kbd>K</kbd>
-                  </span>
+                  <span class="preview-note">Local demo</span>
                 </header>
 
                 <div class="mock-messages" id="mock-messages"></div>
@@ -343,16 +296,16 @@
 
       <section id="download" class="section container">
         <div class="section-head">
-          <p class="kicker">Stable · v0.4.5</p>
+          <p class="kicker">Stable · v0.4.6</p>
           <h2>Download Vekko Chat or deploy your own server</h2>
-          <p>These stable downloads use the previous voice stack. For embedded str0m, <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.2">get the experimental client and server together</a>.</p>
+          <p>Install the matching 0.4.6 client and server together. <a class="host-link" href="https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.6">Server release notes →</a></p>
         </div>
 
         <div class="download-grid">
           <div class="dl-card featured">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Installer</span>
-              <span class="dl-ver">v0.4.5</span>
+              <span class="dl-ver">v0.4.6</span>
             </div>
             <h3>Vekko Chat Setup (NSIS)</h3>
             <p>
@@ -361,7 +314,7 @@
             </p>
             <a
               class="btn btn-primary"
-              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-setup.exe"
+              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-setup.exe"
             >
               Download installer
             </a>
@@ -370,7 +323,7 @@
           <div class="dl-card">
             <div class="dl-head">
               <span class="dl-os">Windows x64 · Portable</span>
-              <span class="dl-ver">v0.4.5</span>
+              <span class="dl-ver">v0.4.6</span>
             </div>
             <h3>Vekko Chat Portable ZIP</h3>
             <p>
@@ -378,7 +331,7 @@
             </p>
             <a
               class="btn btn-secondary"
-              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-portable.zip"
+              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-portable.zip"
             >
               Download portable ZIP
             </a>
@@ -387,7 +340,7 @@
           <div class="dl-card">
             <div class="dl-head">
               <span class="dl-os">Linux VPS · Docker</span>
-              <span class="dl-ver">v0.4.5</span>
+              <span class="dl-ver">v0.4.6</span>
             </div>
             <h3>Vekko Server Bundle</h3>
             <p>
@@ -395,7 +348,7 @@
             </p>
             <a
               class="btn btn-secondary"
-              href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/vekko-server-selfhost-v0.4.5.zip"
+              href="https://github.com/JustyPixels/Vekko-Server/releases/download/v0.4.6/vekko-server-selfhost-v0.4.6.zip"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -405,10 +358,9 @@
         </div>
 
         <p class="checksum-note">
-          Verify every download against
-          <a href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/SHA256SUMS.txt">
-            SHA256SUMS.txt
-          </a>
+          Check the SHA-256 hashes for
+          <a href="https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/SHA256SUMS.txt">
+            Vekko Chat</a> or <a href="https://github.com/JustyPixels/Vekko-Server/releases/download/v0.4.6/SHA256SUMS.txt">Vekko Server</a>
           before running.
         </p>
       </section>

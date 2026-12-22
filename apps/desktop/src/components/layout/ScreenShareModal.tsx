@@ -6,11 +6,11 @@ import { parseResolutionAndFps } from "../../lib/nativeScreenShare";
 import { Button, Modal, SlidingTabs, Switch } from "../ui";
 
 export interface ScreenShareSelection {
-  sourceId: string;
+  sourceId: string | null;
   resolution: string;
   shareAudio: boolean;
   label: string;
-  kind: "screen" | "window";
+  kind: "screen" | "window" | "system";
   sourceWidth?: number;
   sourceHeight?: number;
 }
@@ -187,20 +187,24 @@ export function ScreenShareModal({
     }
   };
 
-  const handleConfirm = async () => {
-    if (!selected || starting || loading) return;
+  const handleConfirm = async (system = false) => {
+    if (starting || (system ? effective.audioOnly : !selected || loading)) return;
     setStarting(true);
     setError(null);
     try {
-      await onConfirm({
-        sourceId: selected.id,
-        resolution,
-        shareAudio: qualityTier === "audio_only" ? true : shareAudio,
-        label: selected.title,
-        kind: selected.kind === "screen" ? "screen" : "window",
-        sourceWidth: selected.width,
-        sourceHeight: selected.height,
-      });
+      await onConfirm(
+        !selected || system
+          ? { sourceId: null, resolution, shareAudio, label: "System picker", kind: "system" }
+          : {
+              sourceId: selected.id,
+              resolution,
+              shareAudio: qualityTier === "audio_only" ? true : shareAudio,
+              label: selected.title,
+              kind: selected.kind === "screen" ? "screen" : "window",
+              sourceWidth: selected.width,
+              sourceHeight: selected.height,
+            },
+      );
       onOpenChange(false);
     } catch (err) {
       setError(formatError(err, "Failed to start screen share."));
@@ -346,7 +350,7 @@ export function ScreenShareModal({
                   ? "Audio only. No video frames are captured."
                   : isCappedToSource
                     ? `Effective: ${effective.width}×${effective.height} @ ${effective.fps} FPS (capped to source)`
-                    : `Streaming ${effective.width}×${effective.height} @ ${effective.fps} FPS`}
+                    : `Target: ${effective.width}×${effective.height} @ ${effective.fps} FPS`}
               </p>
               {tab === "window" && (shareAudio || effective.audioOnly) && (
                 <p className="text-[11px] text-[var(--vekko-text-secondary)]">
@@ -364,6 +368,20 @@ export function ScreenShareModal({
           </div>
         </div>
 
+        {!effective.audioOnly && typeof navigator.mediaDevices?.getDisplayMedia === "function" && (
+          <div className="flex items-center gap-3 rounded-xl bg-[var(--vekko-bg-elevated)] p-3">
+            <div className="flex-1 text-xs text-[var(--vekko-text-secondary)]">
+              <strong className="block text-sm text-[var(--vekko-text-primary)]">
+                Direct capture · best for 60 FPS
+              </strong>
+              Choose a source in the system picker. Audio depends on the selected source. Use the
+              app list above for isolated game audio.
+            </div>
+            <Button disabled={starting} onClick={() => void handleConfirm(true)}>
+              Open system picker
+            </Button>
+          </div>
+        )}
         <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-surface)] py-3">
           <p
             role="status"

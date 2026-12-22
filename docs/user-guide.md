@@ -45,11 +45,16 @@ When you first open Vekko Chat, a 7-step resumable wizard guides you through set
 
 ## 4. Voice Calls, Video & Screen Sharing
 
-Vekko Chat uses a **call-level hybrid media architecture**:
+Direct calls can use WebRTC between participants. Community channels and upgraded group calls use the embedded str0m SFU. Use matching Vekko Chat and Vekko Server versions.
 
-- **1:1 & 2–3 Person Calls (P2P):** Powered by the Native Rust Media Engine (`cpal` + WebRTC + Opus + Coturn ICE/TURN).
-- **4+ Calls, Community Voice Channels, `Prefer SFU`, or 3-Party Screen Share:** Automatically routed through your server's **LiveKit SFU**.
-- **Camera & Screen Sharing:** Use the Voice Dock controls to toggle your microphone, deafen, camera, or screen/window share (with optional system audio). When sharing your screen, a prominent `"You are sharing your screen"` banner with a **Stop Sharing** button appears.
+### Sharing games and screens
+
+1. Join a call and click **Share screen**. Choose a resolution and frame rate. Start with 1080p at 60 FPS for games. Try 4K at 60 FPS on a 4K source if both computers and the link can sustain it.
+2. For motion, choose **Open system picker** when available. Pick a window, display or tab in that picker. It makes its own selection, independently of any thumbnail highlighted in Vekko. This sends the display track directly to WebRTC. Audio availability depends on the picker and source.
+3. For isolated Windows audio, select the game in **Applications**, enable **Share Application Audio** and click **Start sharing**. Audio can include other windows of that process and its children. A full display with system audio can include unrelated apps.
+4. Expand **Video statistics** in the call to check actual send and receive dimensions, frame rate and bitrate. The targets are upper limits. At 60 FPS each frame has about 16.7 ms. If encoding consistently takes longer, try 1440p or 1080p. If detail matters more than motion, try 30 FPS.
+5. Stop sharing from the call controls before switching windows.
+
 - **Voice & Video Settings (`Settings -> Voice & Video`):**
   - Choose `Automatic`, `Prefer P2P (≤3)`, or `Prefer SFU (Hide IP)`.
   - Enable **Hide IP in P2P Calls** to force Coturn TURN relay-only mode.

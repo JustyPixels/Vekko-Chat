@@ -5,7 +5,7 @@
 ## Core Facts
 - Desktop client: Windows x64 (Tauri v2 + WebView2 + native Rust P2P `webrtc-rs` & `cpal` audio + Windows Graphics Capture screen sharing)
 - Self-hosted server: `JustyPixels/Vekko-Server` (Axum + PostgreSQL 17 + Caddy TLS + embedded str0m + Coturn Docker Compose stack)
-- Latest release: `v0.4.5`
+- Latest release: `v0.4.6`
 - Zero telemetry, zero central directory, OS keyring secret storage (`keyring` crate)
 - Call-level hybrid media routing: Direct P2P for 1:1 / <=3 voice calls, automatic upgrade to embedded str0m SFU for 4+ calls, community voice channels, or screen sharing
 
@@ -13,7 +13,7 @@
 - Website: https://justypixels.github.io/Vekko-Chat/
 - Desktop Repository: https://github.com/JustyPixels/Vekko-Chat
 - Server Repository: https://github.com/JustyPixels/Vekko-Server
-- Windows Installer (v0.4.5): https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-setup.exe
-- Windows Portable ZIP (v0.4.5): https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.5/Vekko-Chat_0.4.5_x64-portable.zip
+- Windows Installer (v0.4.6): https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-setup.exe
+- Windows Portable ZIP (v0.4.6): https://github.com/JustyPixels/Vekko-Chat/releases/download/v0.4.6/Vekko-Chat_0.4.6_x64-portable.zip
 - Security Policy: https://github.com/JustyPixels/Vekko-Chat/blob/main/SECURITY.md
 - User Guide: https://github.com/JustyPixels/Vekko-Chat/blob/main/docs/user-guide.md

@@ -140,7 +140,7 @@ interface VoiceState {
   toggleCamera: () => Promise<void>;
   toggleScreenShare: () => Promise<void>;
   startNativeScreenShareWithSelection: (selection: {
-    sourceId: string;
+    sourceId: string | null;
     resolution: string;
     shareAudio: boolean;
     sourceWidth?: number;
@@ -643,56 +643,15 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       return;
     }
 
-    if (sfuSession && !sfuSession.canShareScreen) {
-      set({ error: "Missing SHARE_SCREEN permission in this voice channel." });
-      return;
-    }
-
-    const screenOpts = {
-      resolution: settings.screen_resolution,
-      audio: settings.screen_share_audio,
-      simulcast: settings.simulcast_enabled,
-      onEnded: () => {
-        void get().stopScreenShare();
-      },
-    };
-
-    // Call getDisplayMedia synchronously inside user click gesture so picker opens reliably
-    let stream: MediaStream;
     try {
-      stream = await captureScreenStream(screenOpts);
+      await get().startNativeScreenShareWithSelection({
+        sourceId: null,
+        resolution: settings.screen_resolution,
+        shareAudio: settings.screen_share_audio,
+      });
     } catch (err) {
-      if (isUserCancelledCapture(err)) {
-        return;
-      }
-      set({ error: formatError(err, "Failed to start screen share.") });
-      return;
-    }
-
-    try {
-      if (sfuSession) {
-        await vekkoSfuClient.publishScreenStream(stream, screenOpts);
-        if (sfuSession.mode === "channel" && sfuSession.channelId) {
-          await voiceSetChannelMediaState(
-            sfuSession.channelId,
-            muted,
-            deafened,
-            false,
-            cameraOn,
-            true,
-          ).catch(() => {});
-        }
-      } else if (activeCall) {
-        p2pClient.setScreenStream(stream, screenOpts.onEnded);
-      }
-      if (activeCall) {
-        await callSetVideoState(activeCall.call_id, cameraOn, true).catch(() => {});
-      }
-      set({ screenSharing: true, error: null });
-      playScreenShareStartSound();
-    } catch (err) {
-      stream.getTracks().forEach((t) => t.stop());
-      set({ error: formatError(err, "Failed to publish screen share.") });
+      if (!isUserCancelledCapture(err))
+        set({ error: formatError(err, "Failed to start screen share.") });
     }
   },
 
@@ -701,29 +660,35 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     set({ error: null });
 
     if (sfuSession && !sfuSession.canShareScreen) {
-      set({ error: "Missing SHARE_SCREEN permission in this voice channel." });
-      return;
+      throw new Error("Missing SHARE_SCREEN permission in this voice channel.");
     }
 
     if (!sfuSession && !activeCall) throw new Error("Join a call before sharing.");
-    const stream = await startNativeScreenShare({
-      onEnded: (reason) => {
-        void get()
-          .stopScreenShare()
-          .then(() => set({ error: reason }));
-      },
-      sourceId: selection.sourceId,
-      resolution: selection.resolution,
-      shareAudio: selection.shareAudio,
-      sourceWidth: selection.sourceWidth,
-      sourceHeight: selection.sourceHeight,
-    });
+    const stream =
+      selection.sourceId === null
+        ? await captureScreenStream({
+            resolution: selection.resolution,
+            audio: selection.shareAudio,
+          })
+        : await startNativeScreenShare({
+            onEnded: (reason) => {
+              void get()
+                .stopScreenShare()
+                .then(() => set({ error: reason }));
+            },
+            sourceId: selection.sourceId,
+            resolution: selection.resolution,
+            shareAudio: selection.shareAudio,
+            sourceWidth: selection.sourceWidth,
+            sourceHeight: selection.sourceHeight,
+          });
     if (
       sfuSession
         ? get().sfuSession?.roomName !== sfuSession.roomName
         : get().activeCall?.call_id !== activeCall?.call_id
     ) {
-      await stopNativeScreenShare();
+      stream.getTracks().forEach((track) => track.stop());
+      if (selection.sourceId !== null) await stopNativeScreenShare();
       throw new Error("Call changed while starting capture.");
     }
 
@@ -771,7 +736,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     } catch (err) {
       stream.getTracks().forEach((t) => t.stop());
       void stopNativeScreenShare();
-      set({ error: formatError(err, "Failed to publish native screen share.") });
+      set({ error: formatError(err, "Failed to publish screen share.") });
       throw err;
     }
   },

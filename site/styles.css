@@ -1,13 +1,13 @@
 :root {
-  --bg: #0b0c12;
-  --bg-elevated: #11131d;
-  --bg-panel: #161926;
-  --bg-control: #1e2233;
+  --bg: #10121b;
+  --bg-elevated: #161926;
+  --bg-panel: #1a1e2d;
+  --bg-control: #22283c;
   --border: rgba(241, 245, 249, 0.08);
   --border-strong: rgba(241, 245, 249, 0.16);
   --text: #f3f5fa;
-  --text-secondary: #9aa3b8;
-  --text-muted: #7b849b;
+  --text-secondary: #bac4da;
+  --text-muted: #9aa5bf;
   --accent: #494cd1;
   --accent-bright: #585be8;
   --accent-subtle: rgba(88, 91, 232, 0.16);
@@ -189,38 +189,40 @@ section[id] {
 }
 
 /* Hero Wordmark Band */
-.hero-wordmark-band {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 40px 0 8px;
-}
-
-.hero-wordmark-logo {
-  width: clamp(52px, 6.5vw, 76px);
-  height: clamp(52px, 6.5vw, 76px);
-  flex-shrink: 0;
-}
-
-.hero-big-vekko {
-  font-family: var(--font-display);
-  font-size: clamp(3.75rem, 10vw, 7.5rem);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 0.92;
-  color: var(--text);
-  user-select: none;
-}
-
-/* Hero */
 .hero {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 40px;
-  align-items: center;
-  padding: 24px 0 56px;
+  padding: clamp(40px,5vw,76px) 0;
+  text-align:center;
 }
-
+.hero-copy { max-width: 900px; margin:auto; }
+.hero .lead { max-width: 590px; margin: 18px auto 26px; text-wrap:balance; }
+.hero h1 { font-size:clamp(42px,6.4vw,86px);letter-spacing:-.055em;line-height:1.04;text-wrap:balance; }
+.hero h1 span, .host-link { color:#a6adff; }
+.hero .kicker { border:1px solid var(--border-strong);border-radius:99px;padding:6px 14px;margin-bottom:22px; }
+.hero .status-dot {background:#4ade80;}
+.hero .hero-cta {justify-content:center;margin-bottom:0;} .hero .btn-primary,.topbar .btn-primary{background:var(--accent);color:white;} .hero .btn-primary:hover,.topbar .btn-primary:hover{background:var(--accent-bright);} .hero-stage .mock-messages {justify-content:safe flex-end;}
+.host-link {display:inline-block;margin-top:14px;font-weight:500;font-size:14px;}
+.host-link:hover {text-decoration:underline;}
+.hero-stage {text-align:left; max-width:940px;margin:38px auto 0;position:relative;}
+.hero-stage::before {content:"";position:absolute;inset:-34px 0;background:radial-gradient(ellipse,#585be838,transparent 72%);z-index:-1;}
+.hero-stage .app-mock {border:1px solid var(--border-strong);box-shadow:0 22px 64px #06081073,0 0 0 7px #bac4da09;}
+.preview-note {font-size:12px;color:var(--text-muted);font-weight:500;}
+.mock-msg {position:relative;padding-left:46px;overflow-wrap:anywhere;}
+.preview-avatar {position:absolute;left:0;top:2px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#443b85;color:#e5e3ff;font-weight:600;}
+.mock-msg:nth-child(even) .preview-avatar {background:#174f48;color:#92f4dc;}
+.mock-msg:nth-child(even) strong {color:#83e8cf;}
+.hero-stage .mock-messages {gap:20px;padding:20px;}
+.mock-main {min-width:0;}
+.hero-stage .mock-body {grid-template-columns:62px 208px minmax(0,1fr);}
+@media(max-width:760px){
+.hero-stage .mock-body {grid-template-columns:minmax(0,1fr);}
+.hero-stage .mock-rail,.hero-stage .mock-dock,.hero-stage .channel-group,.hero-stage .mock-server-name{display:none;}
+.hero-stage .mock-channels{display:flex;flex-direction:row;gap:3px;padding:7px;overflow:auto;}
+.hero-stage .ch-btn {white-space:nowrap;width:auto;flex:1;justify-content:center;padding:4px;font-size:12px;}
+.hero-stage .mock-badge {display:none;}
+.hero-stage .mock-messages{padding:14px;}
+.hero-stage .mock-composer input{min-width:0;}
+.hero-stage .mock-titlebar{height:34px;}
+}
 .kicker {
   display: inline-flex;
   align-items: center;
@@ -262,28 +264,6 @@ h1 {
   margin-bottom: 32px;
 }
 
-.hero-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-
-.hero-metrics strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.hero-metrics span {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-/* App Preview */
 .app-mock {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
@@ -987,7 +967,6 @@ html { scrollbar-color: #9199f6 #171a28; scroll-padding-top: 84px; }
   .page-index a[aria-current] { border-color: #9ba4ff; color: white; background: #242744; }
 }
 @media (max-width: 560px) {
-  .hero-big-vekko { font-size: 12vw; letter-spacing: .06em; }
   .topbar-inner .version-pill, .topbar-inner .nav-text-link { display: none; }
   .topbar-inner .btn { white-space: nowrap; font-size: 13px; padding: 8px 10px; }
  .brand { white-space: nowrap; font-size: 16px; gap: 7px; }
@@ -1054,9 +1033,7 @@ html { scrollbar-color: #9199f6 #171a28; scroll-padding-top: 84px; }
     margin-inline: auto;
   }
 
-  .hero-metrics {
-    grid-template-columns: 1fr;
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

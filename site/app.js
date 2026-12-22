@@ -1,30 +1,30 @@
 const CHANNELS = {
   general: {
     title: "# general",
-    badge: "P2P · WebRTC",
+    badge: "Vekko HQ · #general",
     messages: [
-      { author: "Alice", time: "22:14", text: "Server is up on PostgreSQL 17 and Caddy TLS." },
-      { author: "JustyPixels", time: "22:15", text: "The direct call connected. Can you hear me?" },
+      { author: "Alice", time: "22:14", text: "Anyone up for a game tonight?" },
+      { author: "JustyPixels", time: "22:15", text: "I’m in the Lounge. Jump in and I’ll share my screen." },
     ],
   },
   releases: {
     title: "# releases",
-    badge: "v0.4.5 · SHA-256 checksums",
+    badge: "v0.4.6 · SHA-256 checksums",
     messages: [
       {
         author: "Vekko Chat Bot",
         time: "22:00",
-        text: "The Rebranding update brings Vekko Chat to Windows. Your profile and server settings stay in place.",
+        text: "Vekko 0.4.6 is here. Try direct capture for fast games, or pick an app for isolated audio.",
       },
-      { author: "Bob", time: "22:03", text: "Verified SHA-256 and switched routing to Prefer SFU." },
+      { author: "Bob", time: "22:03", text: "Just updated our server too." },
     ],
   },
   lounge: {
-    title: "Lounge SFU",
+    title: "Lounge",
     badge: "Embedded str0m SFU",
     messages: [
-      { author: "Carol", time: "22:18", text: "Sharing 1080p60 screen with system audio." },
-      { author: "Alice", time: "22:19", text: "Active speaker ring and per-user volume sliders work cleanly." },
+      { author: "Carol", time: "22:18", text: "Can you hear the game?" },
+      { author: "Alice", time: "22:19", text: "Yep! Turn it up a little." },
     ],
   },
 };
@@ -58,8 +58,7 @@ chmod +x setup.sh && ./setup.sh
   winps: `git clone https://github.com/JustyPixels/Vekko-Server.git
 cd Vekko-Server\\infrastructure\\docker
 .\\setup.ps1
-# Or non-interactive local test with Mailpit inbox:
-.\\setup.ps1 -Mode 5`,
+# For local testing, choose mode 5 with Mailpit.`,
   wincmd: `git clone https://github.com/JustyPixels/Vekko-Server.git
 cd Vekko-Server\\infrastructure\\docker
 setup.cmd`,
@@ -67,11 +66,11 @@ setup.cmd`,
 80, 443/tcp        # Mode 1: Caddy ACME TLS + HTTPS API + WSS (/ws/v1)
 8443/tcp           # Mode 2: Custom HTTPS port + DNS-01 (when ISP blocks 80/443)
 3478/tcp+udp       # Coturn STUN / TURN
-7884/udp           # embedded str0m WebRTC SFU media
+7884/udp           # str0m default. Reuse a forwarded UDP port with --sfu-port or -SfuPort.
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vekko-Chat_0.4.5_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vekko-Chat_0.4.5_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vekko-Chat_0.4.6_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vekko-Chat_0.4.6_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
@@ -101,7 +100,11 @@ function renderChannel(key) {
     head.append(author, time);
     const body = document.createElement("p");
     body.textContent = m.text;
-    item.append(head, body);
+    const avatar = document.createElement("span");
+    avatar.className = "preview-avatar";
+    avatar.textContent = m.author.slice(0, 1);
+    avatar.setAttribute("aria-hidden","true");
+    item.append(avatar,head, body);
     msgContainer.appendChild(item);
   }
   msgContainer.scrollTop = msgContainer.scrollHeight;
@@ -133,6 +136,7 @@ if (composer && input) {
 if (muteBtn) {
   muteBtn.addEventListener("click", () => {
     const muted = muteBtn.classList.toggle("muted");
+    muteBtn.setAttribute("aria-pressed",String(muted));
     muteBtn.textContent = muted ? "Muted" : "Mic";
   });
 }

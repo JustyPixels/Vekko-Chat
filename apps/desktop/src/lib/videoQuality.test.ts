@@ -5,7 +5,7 @@ it("uses adaptive screen ceilings and favors motion at game frame rates", () => 
   const track = {
     getSettings: () => ({ width: 1920, height: 1080, frameRate: 60 }),
   } as MediaStreamTrack;
-  expect(videoEncoding(track, true)).toEqual({ maxBitrate: 12000000, maxFramerate: 60 });
+  expect(videoEncoding(track, true)).toEqual({ maxBitrate: 20000000, maxFramerate: 60 });
   expect(track.contentHint).toBe("motion");
 });
 it("sets start bitrate once and preserves audio, RTX and sendonly sections", () => {
@@ -20,11 +20,12 @@ it("sets start bitrate once and preserves audio, RTX and sendonly sections", () 
   expect(videoStartBitrate(out)).toBe(out);
 });
 
-it("allows 30 Mbps on a 4K60 screen", () => {
+it("allows 60 Mbps on a 4K60 screen", () => {
   const t = {
     getSettings: () => ({ width: 3840, height: 2160, frameRate: 60 }),
   } as MediaStreamTrack;
-  expect(videoEncoding(t, true)).toEqual({ maxBitrate: 30000000, maxFramerate: 60 });
+  expect(videoEncoding(t, true)).toEqual({ maxBitrate: 60000000, maxFramerate: 60 });
+  expect(t.contentHint).toBe("detail");
 });
 it("reports interval rates and queue delay without carrying stale samples", () => {
   const sample = videoStats();
@@ -83,6 +84,40 @@ it("backs off a sustained overloaded 4K screen without penalizing static content
       ],
     ]);
     sample(stats as unknown as RTCStatsReport, sender);
-    expect(scale).toBe(i < 7 ? 1 : 2);
+    expect(scale).toBe(i < 7 ? 1 : 1.5);
+  }
+});
+
+it("recovers resolution only with sustained headroom and preserves the requested bitrate", () => {
+  const sample = videoStats();
+  const encoding = { maxBitrate: 60000000, maxFramerate: 60, scaleResolutionDownBy: 1.5 };
+  const sender = {
+    track: { id: "screen" },
+    getParameters: () => ({ encodings: [encoding] }),
+    setParameters: async () => {},
+  } as unknown as RTCRtpSender;
+  for (let i = 0; i <= 20; i++) {
+    const report = new Map<string, unknown>([
+      ["source", { trackIdentifier: "screen" }],
+      [
+        "out",
+        {
+          id: "out",
+          kind: "video",
+          type: "outbound-rtp",
+          mediaSourceId: "source",
+          frameWidth: 2560,
+          frameHeight: 1440,
+          timestamp: i * 1000,
+          framesEncoded: Math.max(0, i - 10) * 60,
+          bytesSent: i * 20000,
+          totalEncodeTime: Math.max(0, i - 10) * 0.3,
+          qualityLimitationReason: i > 10 && i <= 12 ? "bandwidth" : "none",
+        },
+      ],
+    ]);
+    sample(report as unknown as RTCStatsReport, sender);
+    expect(encoding.scaleResolutionDownBy).toBe(i < 20 ? 1.5 : 1.125);
+    expect(encoding.maxBitrate).toBe(60000000);
   }
 });

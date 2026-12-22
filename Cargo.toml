@@ -44,3 +44,7 @@ tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
 uuid = { version = "1.16", features = ["v7", "serde"] }
 webrtc = "0.12"
+
+# Keep native screen capture responsive during Windows development.
+[profile.dev.package.jpeg-encoder]
+opt-level = 3

@@ -1,7 +1,7 @@
 // WebRTC still adapts to congestion. These values are ceilings in bits per second.
 export function videoEncoding(track: MediaStreamTrack, screen: boolean): RTCRtpEncodingParameters {
   const { width = 1920, height = 1080, frameRate = 30 } = track.getSettings?.() ?? {};
-  if (screen) track.contentHint = frameRate >= 30 ? "motion" : "detail";
+  if (screen) track.contentHint = frameRate >= 30 && height <= 1440 ? "motion" : "detail";
   const pixels = width * height;
   const mbps = screen
     ? pixels <= 640 * 360
@@ -16,8 +16,9 @@ export function videoEncoding(track: MediaStreamTrack, screen: boolean): RTCRtpE
     : pixels <= 1280 * 720
       ? 2.5
       : 4;
+  const highFpsScale = !screen ? 1.5 : pixels > 2560 * 1440 ? 3 : 2.5;
   return {
-    maxBitrate: Math.round(mbps * 1_000_000 * (frameRate > 30 ? 1.5 : 1)),
+    maxBitrate: Math.round(mbps * 1_000_000 * (frameRate > 30 ? highFpsScale : 1)),
     maxFramerate: Math.min(60, Math.max(1, Math.round(frameRate))),
   };
 }

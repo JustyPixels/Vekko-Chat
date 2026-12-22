@@ -88,26 +88,12 @@ export async function captureScreenStream(opts?: ScreenCaptureOptions): Promise<
   }
   const preset = parseResolutionAndFps(opts?.resolution ?? "1080p30");
   const videoConstraints: MediaTrackConstraints = {
-    width: { ideal: preset.width },
-    height: { ideal: preset.height },
+    width: { ideal: preset.width, max: preset.width },
+    height: { ideal: preset.height, max: preset.height },
     frameRate: { ideal: preset.fps, max: preset.fps },
   };
 
-  try {
-    return await md.getDisplayMedia({
-      video: videoConstraints,
-      audio: opts?.audio ?? true,
-    });
-  } catch (err) {
-    const name = err instanceof DOMException ? err.name : "";
-    if (name === "AbortError" || name === "NotAllowedError") {
-      throw err;
-    }
-    if (opts?.audio ?? true) {
-      return await md.getDisplayMedia({ video: videoConstraints, audio: false });
-    }
-    throw err;
-  }
+  return md.getDisplayMedia({ video: videoConstraints, audio: opts?.audio ?? true });
 }
 
 export function isUserCancelledCapture(err: unknown): boolean {

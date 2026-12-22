@@ -1,5 +1,20 @@
 # Vekko Chat · str0m readiness review
 
+## Main release follow-up · 0.4.6
+
+Direct capture passes a system-selected display track to WebRTC. It avoids the JPEG encode, IPC, decode and canvas copy of the native process-audio path. Screen bitrate ceilings at 60 FPS are 20 Mbps for 1080p and 60 Mbps for 2160p. The browser still adapts to congestion. The client now steps down through 1440p on sustained overload and can recover after eight consecutive healthy samples.
+
+A 30-second test per preset used two Chromium clients on one Windows computer, the main application media modules, a synthetic moving tab with an encoded clock and the remote str0m server. Both sessions connected. WebRTC reported software libvpx and zero lost video packets in the sampled intervals.
+
+| Requested | Receiver samples | Clock observations |
+| --- | --- | --- |
+| 1080p60 | 1920 × 1080 throughout, 51–60 decoded fps, 1,678 decoded frames | 707 presented-frame callbacks, median 98 ms, p95 112 ms |
+| 4K60 | 3840 × 2160 at 11 fps initially, 1440p at 37 fps, then 1080p at 55–60 fps | 46 callbacks across all resolutions, median 134 ms, p95 360 ms |
+
+The clock measures age when the receiving video callback runs. Callback sampling was sparse, especially at 4K. Decoded FPS does not establish display FPS. This test did not measure audio sync, physical display latency, a remote WAN peer, native app audio or a sustained 4K60 game session. The Windows WebView2 API was detected separately. The next performance check is hardware encoding on separate PCs with the installed build. The earlier review below records the pre-release state.
+
+## Pre-release review
+
 Reviewed 22 December 2026 for 0.4.6-experimental.2. This review covers Vekko-Chat and Vekko-Server.
 
 **Decision** — Promote the source to main with the project owner's approval. Keep the stable deployment and v0.4.5 downloads unchanged. The field checklist remains open for a stable release. Use the matching experimental pair for testing.

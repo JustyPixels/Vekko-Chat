@@ -2,10 +2,11 @@ type Sample = Omit<RTCInboundRtpStreamStats, "type"> & Omit<RTCOutboundRtpStream
 export function videoStats() {
   let previous = new Map<string, Sample>();
   let overload = 0;
+  let headroom = 0;
   let lastTrack: MediaStreamTrack | null = null;
   return (report: RTCStatsReport, screen?: RTCRtpSender | null) => {
     if (lastTrack !== screen?.track) {
-      overload = 0;
+      overload = headroom = 0;
       lastTrack = screen?.track ?? null;
     }
     const next = new Map<string, Sample>();
@@ -73,14 +74,23 @@ export function videoStats() {
           fps < target * 0.65 &&
           (cost > 1000 / target || s.qualityLimitationReason === "cpu");
         overload = slow ? overload + 1 : 0;
-        if (overload >= 3 && encoding) {
-          overload = 0;
+        const scale = encoding?.scaleResolutionDownBy ?? 1;
+        // Recover slowly after a transient spike. Idle frames are not evidence of headroom.
+        const fast =
+          scale > 1 &&
+          fps >= target * 0.9 &&
+          cost > 0 &&
+          cost < 550 / target &&
+          s.qualityLimitationReason === "none";
+        headroom = fast ? headroom + 1 : 0;
+        if (encoding && (overload >= 3 || headroom >= 8)) {
+          const nextHeight = s.frameHeight > 1440 ? 1440 : 1080;
           encoding.scaleResolutionDownBy =
-            ((encoding.scaleResolutionDownBy ?? 1) * s.frameHeight) / 1080;
-          encoding.maxBitrate = target > 30 ? 12000000 : 8000000;
+            overload >= 3 ? (scale * s.frameHeight) / nextHeight : Math.max(1, scale * 0.75);
+          overload = headroom = 0;
           void screen
             .setParameters(params)
-            .catch(() => console.warn("Screen encoder could not switch to 1080p"));
+            .catch(() => console.warn("Screen encoder could not adjust resolution"));
         }
       }
       lines.push(parts.join(" · "));
