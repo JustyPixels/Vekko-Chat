@@ -67,11 +67,17 @@ export function videoStats() {
           count > 0 && old.totalEncodeTime != null && s.totalEncodeTime != null
             ? ((s.totalEncodeTime - old.totalEncodeTime) * 1000) / count
             : 0;
+        const codec = report.get(s.codecId)?.mimeType?.split("/")[1];
+        if (codec) parts.push(codec);
+        if (s.encoderImplementation) parts.push(s.encoderImplementation);
+        if (typeof s.powerEfficientEncoder === "boolean")
+          parts.push(s.powerEfficientEncoder ? "hardware encoder" : "software encoder");
         if (cost > 0) parts.push("encode " + cost.toFixed(1) + " ms");
         // Idle desktops also emit few frames. Require sustained encoder load before scaling.
         const slow =
           s.frameHeight > 1080 &&
-          fps < target * 0.65 &&
+          // Keep text sharp when the encoder can still deliver smooth 4K.
+          fps < Math.min(24, target * 0.65) &&
           (cost > 1000 / target || s.qualityLimitationReason === "cpu");
         overload = slow ? overload + 1 : 0;
         const scale = encoding?.scaleResolutionDownBy ?? 1;

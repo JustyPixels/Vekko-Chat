@@ -44,6 +44,7 @@ describe("messageStore", () => {
     expect(read).not.toHaveBeenCalled();
     await store.loadMessages("ch-1");
     expect(list).toHaveBeenCalledTimes(2);
+    expect(useMessageStore.getState().historyFailure).toEqual({ channelId: "ch-1", denied: true });
     expect(useMessageStore.getState().messagesByChannel["ch-1"]).toEqual([]);
     expect(useMessageStore.getState().offlineChannel).toBeNull();
     vi.restoreAllMocks();
@@ -152,4 +153,36 @@ describe("messageStore", () => {
     store.setGatewayStatus({ status: "connected", resync_required: false, detail: null });
     expect(useMessageStore.getState().gatewayStatus).toBe("connected");
   });
+});
+
+it("keeps a gateway message received during a history refresh", async () => {
+  const store = useMessageStore.getState();
+  store.reset();
+  vi.spyOn(ipc, "messagesList").mockResolvedValueOnce({ items: [], has_more: false });
+  vi.spyOn(ipc, "outboxList").mockResolvedValue([]);
+  try {
+    const load = store.loadMessages("ch-1");
+    store.applyGatewayEvent({ t: "MESSAGE_CREATE", d: sampleMessage() }, "user-1");
+    await load;
+    expect(useMessageStore.getState().messagesByChannel["ch-1"]).toHaveLength(1);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+it("does not restore history from a previous account after reset", async () => {
+  const store = useMessageStore.getState();
+  store.reset();
+  vi.spyOn(ipc, "messagesList").mockResolvedValueOnce({
+    items: [sampleMessage()],
+    has_more: false,
+  });
+  vi.spyOn(ipc, "outboxList").mockResolvedValue([]);
+  try {
+    const load = store.loadMessages("ch-1");
+    store.reset();
+    await load;
+    expect(useMessageStore.getState().messagesByChannel).toEqual({});
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

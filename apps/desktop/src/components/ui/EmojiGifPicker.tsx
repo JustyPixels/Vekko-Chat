@@ -295,7 +295,7 @@ export function EmojiGifPicker({
                 <p className="mb-1 text-[11px] font-medium text-[var(--vekko-text-muted)]">
                   Recently Used
                 </p>
-                <div className="grid grid-cols-8 gap-1">
+                <div className="grid grid-cols-8 gap-1 [content-visibility:auto] [contain-intrinsic-size:auto_360px]">
                   {recentEmojis.map((em) => (
                     <button
                       key={`recent-${em}`}
@@ -447,6 +447,7 @@ export function EmojiGifPicker({
                       className="overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] hover:border-[var(--vekko-accent)] cursor-pointer"
                     >
                       <img
+                        referrerPolicy="no-referrer"
                         src={gif.preview_url}
                         alt={gif.title}
                         loading="lazy"
@@ -484,7 +485,13 @@ export function EmojiGifPicker({
                       }}
                       className="overflow-hidden rounded-[var(--vekko-radius-sm)] border border-[var(--vekko-border-subtle)] bg-[var(--vekko-bg-canvas)] hover:border-[var(--vekko-accent)] cursor-pointer"
                     >
-                      <img src={gifUrl} alt="Saved GIF" className="h-20 w-full object-cover" />
+                      <img
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        src={gifUrl}
+                        alt="Saved GIF"
+                        className="h-20 w-full object-cover"
+                      />
                     </button>
                   ))}
                 </div>

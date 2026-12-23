@@ -58,6 +58,7 @@ interface MessageState {
   gatewayDetail: string | null;
   resyncRequired: boolean;
   loadingChannelId: string | null;
+  historyFailure: { channelId: string; denied: boolean } | null;
   error: string | null;
 
   loadMessages: (channelId: string) => Promise<void>;
@@ -132,7 +133,9 @@ function upsertMessage(list: MessageDto[], incoming: MessageDto): MessageDto[] {
   return [...list, incoming].sort((a, b) => a.id.localeCompare(b.id));
 }
 
+const latestLoad = new Map<string, symbol>();
 export const useMessageStore = create<MessageState>((set, get) => ({
+  historyFailure: null,
   messagesByChannel: {},
   hasMoreByChannel: {},
   outboxByChannel: {},
@@ -158,16 +161,26 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   error: null,
 
   loadMessages: async (channelId) => {
-    set({ loadingChannelId: channelId, error: null });
+    const request = Symbol();
+    latestLoad.set(channelId, request);
+    const initial = new Set(get().messagesByChannel[channelId]?.map((m) => m.id));
+    set({ loadingChannelId: channelId, historyFailure: null, error: null });
     try {
       const [page, outbox] = await Promise.all([
         messagesList(channelId, { limit: 50 }),
         outboxList(channelId).catch(() => [] as OutboxMessageDto[]),
       ]);
+      if (latestLoad.get(channelId) !== request) return;
+      const pending = (get().messagesByChannel[channelId] ?? []).filter(
+        (m) => !initial.has(m.id) && m.id > (page.items.at(-1)?.id ?? ""),
+      );
       set((s) => ({
-        loadingChannelId: null,
+        loadingChannelId: s.loadingChannelId === channelId ? null : s.loadingChannelId,
         offlineChannel: page.offline ? channelId : null,
-        messagesByChannel: { ...s.messagesByChannel, [channelId]: page.items },
+        messagesByChannel: {
+          ...s.messagesByChannel,
+          [channelId]: pending.reduce(upsertMessage, page.items),
+        },
         hasMoreByChannel: { ...s.hasMoreByChannel, [channelId]: page.has_more },
         outboxByChannel: { ...s.outboxByChannel, [channelId]: outbox },
       }));
@@ -178,8 +191,13 @@ export const useMessageStore = create<MessageState>((set, get) => ({
           .catch(() => {});
       }
     } catch (e) {
+      if (latestLoad.get(channelId) !== request) return;
       set((s) => ({
-        loadingChannelId: null,
+        loadingChannelId: s.loadingChannelId === channelId ? null : s.loadingChannelId,
+        historyFailure: {
+          channelId,
+          denied: /forbidden|permission|403|access denied/i.test(String(e)),
+        },
         error: String(e),
         offlineChannel: null,
         messagesByChannel: { ...s.messagesByChannel, [channelId]: [] },
@@ -187,6 +205,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
         activeThreadRootId: null,
         searchResults: [],
       }));
+    } finally {
+      if (latestLoad.get(channelId) === request) latestLoad.delete(channelId);
     }
   },
 
@@ -677,6 +697,8 @@ export const useMessageStore = create<MessageState>((set, get) => ({
   pruneExpiredTyping: () => {
     const now = Date.now();
     set((s) => {
+      if (!Object.values(s.typingByChannel).some((list) => list.some((t) => t.expires_at <= now)))
+        return s;
       const next: Record<string, TypingUser[]> = {};
       for (const [channelId, list] of Object.entries(s.typingByChannel)) {
         const active = list.filter((t) => t.expires_at > now);
@@ -713,7 +735,9 @@ export const useMessageStore = create<MessageState>((set, get) => ({
     }),
 
   reset: () => {
+    latestLoad.clear();
     set({
+      historyFailure: null,
       messagesByChannel: {},
       hasMoreByChannel: {},
       outboxByChannel: {},

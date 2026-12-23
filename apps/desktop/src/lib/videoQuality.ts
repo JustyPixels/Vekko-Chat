@@ -25,17 +25,37 @@ export function videoEncoding(track: MediaStreamTrack, screen: boolean): RTCRtpE
 
 // Chromium can start a detailed screen track at voice-call bitrates. Give it
 // an initial estimate without a minimum that would prevent backing off.
-export function videoStartBitrate(sdp: string): string {
+export function videoStartBitrate(sdp: string, localOffer?: string): string {
+  const offered = localOffer?.split(/(?=^m=)/m);
   return sdp
     .split(/(?=^m=)/m)
-    .map((section) => {
+    .map((section, index) => {
       if (
         !section.startsWith("m=video ") ||
         section.startsWith("m=video 0 ") ||
         /^a=(sendonly|inactive)\r?$/m.test(section)
       )
         return section;
-      const start = "x-google-start-bitrate=4000";
+      // str0m returns VP8 first even for a Windows H.264-first screen offer.
+      // Preserve only an accepted first choice, without dropping fallback codecs.
+      const offer = offered?.[index];
+      const first = offer?.match(/^m=video [^ ]+ [^ ]+ (\d+)/)?.[1];
+      const preferH264 =
+        first &&
+        offer?.includes("a=rtpmap:" + first + " H264/90000") &&
+        section.includes("a=rtpmap:" + first + " H264/90000");
+      if (first && preferH264) {
+        section = section.replace(
+          /^(m=video [^ ]+ [^ ]+ )([\d ]+)/,
+          (line, prefix, formats: string) => {
+            const pts = formats.split(" ");
+            return pts.includes(first)
+              ? prefix + [first, ...pts.filter((pt) => pt !== first)].join(" ")
+              : line;
+          },
+        );
+      }
+      const start = preferH264 ? "x-google-start-bitrate=12000" : "x-google-start-bitrate=4000";
       const newline = section.includes("\r\n") ? "\r\n" : "\n";
       return section
         .replace(/^a=rtpmap:(\d+) (?:VP8|VP9|H264|AV1)\/90000(?=\r?$)/gim, (line, pt) => {
@@ -53,4 +73,43 @@ export function videoStartBitrate(sdp: string): string {
         });
     })
     .join("");
+}
+
+// WebView2 can expose NVENC via H.264 even when MediaCapabilities reports software.
+export function addScreenVideo(
+  pc: RTCPeerConnection,
+  track: MediaStreamTrack,
+  stream: MediaStream,
+  direction: RTCRtpTransceiverDirection,
+) {
+  const encoding = videoEncoding(track, true);
+  const transceiver = pc.addTransceiver(track, {
+    direction,
+    streams: [stream],
+    sendEncodings: [encoding],
+  });
+  if (
+    transceiver.setCodecPreferences &&
+    typeof RTCRtpSender !== "undefined" &&
+    /Windows/i.test(navigator.userAgent)
+  ) {
+    const codecs = RTCRtpSender.getCapabilities?.("video")?.codecs ?? [];
+    const preferred = codecs.filter(
+      (c) =>
+        c.mimeType.toLowerCase() === "video/h264" &&
+        c.sdpFmtpLine?.includes("packetization-mode=1"),
+    );
+    if (preferred.length) {
+      try {
+        transceiver.setCodecPreferences([
+          ...preferred,
+          ...codecs.filter((c) => !preferred.includes(c)),
+        ]);
+        track.contentHint = "detail";
+      } catch {
+        console.warn("Screen codec preference unavailable. Using default negotiation.");
+      }
+    }
+  }
+  return transceiver.sender;
 }

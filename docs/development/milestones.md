@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## 0.4.7 · Desktop reliability
+
+Reopen a channel after sending and check permission failures and Retry. Check GIF playback with embeds enabled. Confirm shared volume leaves voice unchanged. Two same-host Windows WebView2 test clients using moving canvas video over a remote str0m server received 3840 × 2160 at 28–49 fps across ten samples with zero reported packet loss and an active NVIDIA encoder. This does not establish sustained 60 fps, lossless quality or native game capture performance. Repeat with two PCs, an actual game and a detailed desktop before claiming those targets.
+
 ## 0.4.6 · Main release
 
 Use main for desktop and server. Verify direct screen capture, isolated native audio, a matching UDP mapping, and both release checksums. See [deployment guidance](../deployment/str0m-upgrade.md). Test 1080p60 and 4K60 on the intended hardware before promising sustained frame rates.

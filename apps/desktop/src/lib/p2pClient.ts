@@ -1,5 +1,5 @@
 import { videoStats } from "./videoStats";
-import { videoEncoding, videoStartBitrate } from "./videoQuality";
+import { addScreenVideo, videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
   callSendAnswer,
@@ -211,11 +211,7 @@ class P2pWebRtcClient {
     if (this.screenStream) {
       const scrVideo = this.screenStream.getVideoTracks()[0];
       if (scrVideo) {
-        slot.screenVideoSender = pc.addTransceiver(scrVideo, {
-          direction: "sendrecv",
-          streams: [this.screenStream],
-          sendEncodings: [videoEncoding(scrVideo, true)],
-        }).sender;
+        slot.screenVideoSender = addScreenVideo(pc, scrVideo, this.screenStream, "sendrecv");
       }
       const scrAudio = this.screenStream.getAudioTracks()[0];
       if (scrAudio) {
@@ -387,7 +383,10 @@ class P2pWebRtcClient {
     if (!slot) return;
 
     try {
-      await slot.pc.setRemoteDescription({ type: "answer", sdp: videoStartBitrate(sdp) });
+      await slot.pc.setRemoteDescription({
+        type: "answer",
+        sdp: videoStartBitrate(sdp, slot.pc.localDescription?.sdp),
+      });
       await this.flushPendingIce(slot);
     } catch (err) {
       this.callbacks?.onError?.(err instanceof Error ? err.message : "P2P answer handling failed.");
@@ -550,11 +549,7 @@ class P2pWebRtcClient {
       if (stream) {
         const scrVideo = stream.getVideoTracks()[0];
         if (scrVideo) {
-          slot.screenVideoSender = slot.pc.addTransceiver(scrVideo, {
-            direction: "sendrecv",
-            streams: [stream],
-            sendEncodings: [videoEncoding(scrVideo, true)],
-          }).sender;
+          slot.screenVideoSender = addScreenVideo(slot.pc, scrVideo, stream, "sendrecv");
         }
         const scrAudio = stream.getAudioTracks()[0];
         if (scrAudio) {

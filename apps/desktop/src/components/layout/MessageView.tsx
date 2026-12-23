@@ -70,6 +70,7 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
     offlineChannel,
     gatewayDetail,
     loadingChannelId,
+    historyFailure,
     loadMessages,
     loadOlderMessages,
     loadPins,
@@ -461,6 +462,19 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
             )
           )}
 
+          {isLive && historyFailure?.channelId === channelId && (
+            <div
+              role="alert"
+              className="rounded-lg bg-[var(--vekko-bg-elevated)] px-3 py-2 text-sm"
+            >
+              {historyFailure.denied
+                ? "Your role needs Read Message History to see earlier messages. Ask a community admin for access."
+                : "Could not load message history."}
+              <Button variant="ghost" size="sm" onClick={() => void loadMessages(channelId)}>
+                Retry
+              </Button>
+            </div>
+          )}
           {isLive && offlineChannel === channelId && (
             <p role="status">Offline · Showing cached messages</p>
           )}
@@ -482,11 +496,13 @@ export function MessageView({ channelId, channelLabel }: MessageViewProps) {
             </div>
           ) : isLive ? (
             liveMessages.length === 0 && outboxItems.length === 0 ? (
-              <EmptyState
-                icon={<Hash className="h-6 w-6" />}
-                title={`Welcome to ${channelLabel}`}
-                description="This is the start of the channel. Send the first message below."
-              />
+              historyFailure?.channelId === channelId ? null : (
+                <EmptyState
+                  icon={<Hash className="h-6 w-6" />}
+                  title={`Welcome to ${channelLabel}`}
+                  description="This is the start of the channel. Send the first message below."
+                />
+              )
             ) : (
               <div className="space-y-0.5">
                 {useVirtualizedList ? (

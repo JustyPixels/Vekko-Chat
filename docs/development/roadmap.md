@@ -1,5 +1,9 @@
 # Vekko Chat Development Roadmap
 
+## 0.4.7 · Desktop reliability
+
+Windows screen shares prefer compatible H.264 codecs and retain fallback codecs. The local preview starts hidden. Use Show preview to check framing. For audio-only shares, Volume changes shared sound independently of speech. Stop listening silences it locally while keeping the call and transport connected. Listen again restores volume. Unsupported Windows emoji use the bundled monochrome Noto Emoji font.
+
 ## 0.4.6 · Main release
 
 Use main for desktop and server. Verify direct screen capture, isolated native audio, a matching UDP mapping, and both release checksums. See [deployment guidance](../deployment/str0m-upgrade.md). Test 1080p60 and 4K60 on the intended hardware before promising sustained frame rates.

@@ -13,6 +13,29 @@ import { ImageLightbox } from "./ImageLightbox";
 const previewCache = new Map<string, LinkEmbedDto | null>();
 const imageCache = new Map<string, string>();
 
+function ProviderGif({ url }: { url: string }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <button
+      type="button"
+      className="mt-2 rounded-lg bg-[var(--vekko-bg-elevated)] px-3 py-2 text-sm"
+      onClick={() => setPlaying(!playing)}
+      aria-label={playing ? "Stop GIF" : "Play GIF"}
+    >
+      {playing ? (
+        <img
+          src={url}
+          alt="Animated GIF"
+          referrerPolicy="no-referrer"
+          className="max-h-64 max-w-full rounded-lg"
+        />
+      ) : (
+        "▶ Play GIF"
+      )}
+    </button>
+  );
+}
+
 function SingleEmbedCard({ url }: { url: string }) {
   const [embed, setEmbed] = useState<LinkEmbedDto | null>(() => previewCache.get(url) ?? null);
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
@@ -117,9 +140,15 @@ export function LinkEmbedList({ content }: { content: string }) {
   if (!isTauriRuntime() || urls.length === 0) return null;
   return (
     <div>
-      {urls.map((url) => (
-        <SingleEmbedCard key={url} url={url} />
-      ))}
+      {urls.map((url) =>
+        /^https:\/\/(?:media\d*\.giphy\.com|[a-z0-9-]+\.klipy\.(?:com|co))\/[^?#]+\.gif(?:[?#]|$)/i.test(
+          url,
+        ) ? (
+          <ProviderGif key={url} url={url} />
+        ) : (
+          <SingleEmbedCard key={url} url={url} />
+        ),
+      )}
     </div>
   );
 }

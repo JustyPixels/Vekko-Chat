@@ -75,7 +75,8 @@ it("backs off a sustained overloaded 4K screen without penalizing static content
           kind: "video",
           type: "outbound-rtp",
           timestamp: 1000 * i,
-          framesEncoded: i * 10,
+          framesEncoded: i <= 4 ? i * 32 : 128 + (i - 4) * 10,
+          qualityLimitationReason: "cpu",
           bytesSent: i * 1000,
           totalEncodeTime: Math.max(0, i - 4) * 0.8,
           frameWidth: 3840,
@@ -120,4 +121,14 @@ it("recovers resolution only with sustained headroom and preserves the requested
     expect(encoding.scaleResolutionDownBy).toBe(i < 20 ? 1.5 : 1.125);
     expect(encoding.maxBitrate).toBe(60000000);
   }
+});
+
+it("honors a negotiated H264-first offer without inventing unsupported codecs", () => {
+  const offer =
+    "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 102 96\r\na=rtpmap:102 H264/90000\r\na=rtpmap:96 VP8/90000\r\n";
+  const answer = offer.replace("102 96", "96 102");
+  expect(videoStartBitrate(answer, offer)).toContain("SAVPF 102 96");
+  expect(videoStartBitrate(answer, offer)).toContain("x-google-start-bitrate=12000");
+  const vp8 = answer.replace("96 102", "96").replace("a=rtpmap:102 H264/90000\r\n", "");
+  expect(videoStartBitrate(vp8, offer)).not.toContain("102");
 });

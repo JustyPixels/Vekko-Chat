@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "@fontsource/noto-emoji/400.css";
 
 @layer base {
   html,
@@ -12,6 +13,8 @@
     font-family:
       "Inter",
       "Segoe UI Variable",
+      "Segoe UI Emoji",
+      "Noto Emoji",
       system-ui,
       -apple-system,
       sans-serif;

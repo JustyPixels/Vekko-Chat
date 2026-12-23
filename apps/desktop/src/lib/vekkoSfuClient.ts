@@ -1,5 +1,5 @@
 import { videoStats } from "./videoStats";
-import { videoEncoding, videoStartBitrate } from "./videoQuality";
+import { addScreenVideo, videoEncoding, videoStartBitrate } from "./videoQuality";
 import { captureMicrophone } from "./microphone";
 import {
   type SfuSignalMessage,
@@ -394,7 +394,10 @@ export class VekkoSfuClient {
     switch (signal.action) {
       case "answer": {
         if (pc.signalingState !== "have-local-offer") return;
-        await pc.setRemoteDescription({ type: "answer", sdp: videoStartBitrate(signal.sdp) });
+        await pc.setRemoteDescription({
+          type: "answer",
+          sdp: videoStartBitrate(signal.sdp, pc.localDescription?.sdp),
+        });
         await this.flushPendingCandidates(pc);
         if (this.pc !== pc) return;
         if (this.pc === pc && this.renegotiateQueued) {
@@ -632,11 +635,7 @@ export class VekkoSfuClient {
     const videoTrack = stream.getVideoTracks()[0];
     const audioTrack = stream.getAudioTracks()[0];
     if (videoTrack && this.pc) {
-      this.screenVideoSender = this.pc.addTransceiver(videoTrack, {
-        sendEncodings: [videoEncoding(videoTrack, true)],
-        direction: "sendonly",
-        streams: [stream],
-      }).sender;
+      this.screenVideoSender = addScreenVideo(this.pc, videoTrack, stream, "sendonly");
       const onEnded = () => {
         opts?.onEnded?.();
       };

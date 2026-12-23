@@ -92,6 +92,7 @@ function togglePictureInPicture(videoEl: HTMLVideoElement | null) {
 }
 
 interface StageParticipant {
+  screen_sharing?: boolean;
   user_id: string;
   display_name: string;
   muted: boolean;
@@ -275,7 +276,16 @@ function ScreenTile({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { isFullscreen, toggleFullscreen } = useFullscreenToggle(tileRef);
   const pipSupported = typeof document !== "undefined" && Boolean(document.pictureInPictureEnabled);
-
+  const [preview, setPreview] = useState(!info.isLocal);
+  if (!preview && info.isLocal)
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[var(--vekko-bg-elevated)] px-4 py-3 text-sm">
+        <Monitor className="h-4 w-4 text-emerald-400" /> Sharing your screen
+        <Button size="sm" variant="secondary" onClick={() => setPreview(true)}>
+          Show preview
+        </Button>
+      </div>
+    );
   return (
     <div
       ref={tileRef}
@@ -291,6 +301,15 @@ function ScreenTile({
       }`}
     >
       <TrackVideo info={info} contain videoRefExternal={videoRef} />
+      {info.isLocal && !isFullscreen && (
+        <button
+          type="button"
+          className="absolute top-2 left-2 rounded-lg bg-black/75 px-2 py-1 text-xs text-white"
+          onClick={() => setPreview(false)}
+        >
+          Hide preview
+        </button>
+      )}
       <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         {pipSupported && (
           <button
@@ -413,6 +432,7 @@ export function VoiceStageView({
     }
   };
 
+  const previousShareVolumes = useRef(new Map<string, number>());
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
   const [spotlightKey, setSpotlightKey] = useState<string | null>(null);
 
@@ -469,6 +489,51 @@ export function VoiceStageView({
             </div>
           </details>
         )}
+        {participants
+          .filter(
+            (p) =>
+              p.screen_sharing &&
+              p.user_id !== user?.id &&
+              !screenTracks.some((t) => t.participantIdentity === p.user_id),
+          )
+          .map((p) => (
+            <div
+              key={p.user_id}
+              className="flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[var(--vekko-bg-elevated)] px-3 py-2 text-sm"
+            >
+              <Volume2 className="h-4 w-4" />
+              <span>{p.display_name} · Shared audio</span>
+              <details>
+                <summary className="cursor-pointer">
+                  Volume · {Math.round((screenAudioVolumes[p.user_id] ?? 1) * 100)}%
+                </summary>
+                <input
+                  aria-label={`Shared audio volume for ${p.display_name}`}
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={screenAudioVolumes[p.user_id] ?? 1}
+                  onChange={(e) => setScreenAudioVolume(p.user_id, Number(e.target.value))}
+                />
+              </details>
+              <Button
+                size="sm"
+                variant="secondary"
+                title="Only affects shared audio on this device"
+                onClick={() => {
+                  const current = screenAudioVolumes[p.user_id] ?? 1;
+                  if (current > 0) previousShareVolumes.current.set(p.user_id, current);
+                  setScreenAudioVolume(
+                    p.user_id,
+                    current === 0 ? (previousShareVolumes.current.get(p.user_id) ?? 1) : 0,
+                  );
+                }}
+              >
+                {screenAudioVolumes[p.user_id] === 0 ? "Listen again" : "Stop listening"}
+              </Button>
+            </div>
+          ))}
         {/* Centered Unified Stage */}
         <div className="my-auto flex flex-col items-center justify-center gap-4 w-full max-w-6xl mx-auto py-4">
           {spotlightedScreen && (

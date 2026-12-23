@@ -1,3 +1,7 @@
+import { VekkoTooltipProvider } from "./components/ui";
+import { VoiceStageView } from "./components/layout/VoiceStageView";
+import { LinkEmbedList } from "./components/ui/LinkEmbedCard";
+import { useVoiceStore } from "./stores/voiceStore";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -237,4 +241,62 @@ describe("App (Phase 2 UI Foundation)", () => {
     });
     expect(screen.getByText("v0.1.0 (v1)")).toBeInTheDocument();
   });
+});
+
+it("controls remote audio-only shares without muting the participant or leaving voice", () => {
+  const state = useVoiceStore.getState();
+  useVoiceStore.setState({
+    activeCall: {
+      call_id: "test",
+      channel_id: "ch",
+      initiator_id: "other",
+      topology: "p2p",
+      max_p2p_participants: 3,
+      created_at: "",
+      participants: [
+        {
+          user_id: "other",
+          username: "other",
+          display_name: "Other",
+          muted: false,
+          deafened: false,
+          speaking: false,
+          screen_sharing: true,
+        },
+      ],
+    },
+  });
+  try {
+    render(
+      <VekkoTooltipProvider>
+        <VoiceStageView channelName="Test" />
+      </VekkoTooltipProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("Shared audio volume for Other"), {
+      target: { value: "0.35" },
+    });
+    expect(useVoiceStore.getState().screenAudioVolumes.other).toBe(0.35);
+    fireEvent.click(screen.getByRole("button", { name: "Stop listening" }));
+    expect(useVoiceStore.getState().screenAudioVolumes.other).toBe(0);
+    expect(useVoiceStore.getState().activeCall?.call_id).toBe("test");
+    expect(useVoiceStore.getState().participantVolumes.other).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Listen again" }));
+    expect(useVoiceStore.getState().screenAudioVolumes.other).toBe(0.35);
+  } finally {
+    useVoiceStore.setState(state);
+  }
+});
+it("loads provider GIFs only after explicit playback and unloads on stop", () => {
+  const runtime = vi.spyOn(ipc, "isTauriRuntime").mockReturnValue(true);
+  try {
+    const url = "https://media0.giphy.com/media/test/giphy.gif?x=1";
+    render(<LinkEmbedList content={url} />);
+    expect(screen.queryByAltText("Animated GIF")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Play GIF" }));
+    expect(screen.getByAltText("Animated GIF")).toHaveAttribute("src", url);
+    fireEvent.click(screen.getByRole("button", { name: "Stop GIF" }));
+    expect(screen.queryByAltText("Animated GIF")).toBeNull();
+  } finally {
+    runtime.mockRestore();
+  }
 });
