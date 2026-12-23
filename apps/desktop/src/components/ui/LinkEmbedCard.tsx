@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 
 import {
@@ -7,32 +7,102 @@ import {
   isTauriRuntime,
   type LinkEmbedDto,
 } from "../../lib/ipc";
-import { extractSafeUrls } from "../../lib/safeText";
+import { gifSource } from "../../lib/safeText";
 import { ImageLightbox } from "./ImageLightbox";
 
 const previewCache = new Map<string, LinkEmbedDto | null>();
 const imageCache = new Map<string, string>();
 
-function ProviderGif({ url }: { url: string }) {
+export function GifPreview({ url, alt = "Animated GIF" }: { url: string; alt?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const direct =
+    url.startsWith("blob:") ||
+    /^https:\/\/(?:media\d*\.giphy\.com|[a-z0-9-]+\.klipy\.(?:com|co))\//i.test(url);
+  const [src, setSrc] = useState(direct ? url : null);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (direct) return;
+    let cancelled = false;
+    void embedsFetchImage(url)
+      .then((data) => {
+        if (cancelled) return;
+        if (data.mime_type !== "image/gif") {
+          setFailed(true);
+          return;
+        }
+        setSrc("data:image/gif;base64," + data.base64_data);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [direct, url]);
+  if (failed)
+    return url.startsWith("blob:") ? (
+      <span>{alt}</span>
+    ) : (
+      <a className="underline" href={url} target="_blank" rel="noopener noreferrer">
+        Open GIF
+      </a>
+    );
   return (
-    <button
-      type="button"
-      className="mt-2 rounded-lg bg-[var(--vekko-bg-elevated)] px-3 py-2 text-sm"
-      onClick={() => setPlaying(!playing)}
-      aria-label={playing ? "Stop GIF" : "Play GIF"}
+    <span
+      role="img"
+      aria-label={alt}
+      tabIndex={url.startsWith("blob:") ? undefined : 0}
+      className="relative inline-block max-w-full overflow-hidden rounded-xl align-middle bg-[var(--vekko-bg-elevated)] focus-visible:ring-2 focus-visible:ring-[var(--vekko-accent)]"
+      onMouseEnter={() => setPlaying(true)}
+      onMouseLeave={() => setPlaying(false)}
+      onFocus={(e) => {
+        if (e.currentTarget.matches(":focus-visible")) setPlaying(true);
+      }}
+      onBlur={() => setPlaying(false)}
     >
-      {playing ? (
+      <canvas
+        ref={canvas}
+        width={160}
+        height={100}
+        className={"block h-auto max-w-full " + (playing && ready ? "invisible" : "")}
+      />
+      {src && (!ready || playing) && (
         <img
-          src={url}
-          alt="Animated GIF"
+          alt=""
           referrerPolicy="no-referrer"
-          className="max-h-64 max-w-full rounded-lg"
+          src={src}
+          loading="lazy"
+          className={"absolute inset-0 h-full w-full " + (playing && ready ? "" : "opacity-0")}
+          onError={() => setFailed(true)}
+          onLoad={(e) => {
+            if (ready) return;
+            const image = e.currentTarget;
+            const target = canvas.current;
+            const ctx = target?.getContext("2d");
+            if (!target || !ctx || !image.naturalWidth || !image.naturalHeight) {
+              setFailed(true);
+              return;
+            }
+            // Canvas draws the first frame of animated images. Drop the live image while idle.
+            const scale = Math.min(1, 448 / image.naturalWidth, 256 / image.naturalHeight);
+            target.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            target.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            ctx.drawImage(image, 0, 0, target.width, target.height);
+            setReady(true);
+          }}
         />
-      ) : (
-        "▶ Play GIF"
       )}
-    </button>
+      {!playing && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold leading-4 tracking-wider text-white"
+        >
+          GIF
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -135,20 +205,14 @@ function SingleEmbedCard({ url }: { url: string }) {
   );
 }
 
-export function LinkEmbedList({ content }: { content: string }) {
-  const urls = extractSafeUrls(content, 2);
-  if (!isTauriRuntime() || urls.length === 0) return null;
+export function LinkEmbedList({ urls }: { urls: string[] }) {
+  const links = urls.filter((url) => !gifSource(url));
+  if (!links.length) return null;
   return (
     <div>
-      {urls.map((url) =>
-        /^https:\/\/(?:media\d*\.giphy\.com|[a-z0-9-]+\.klipy\.(?:com|co))\/[^?#]+\.gif(?:[?#]|$)/i.test(
-          url,
-        ) ? (
-          <ProviderGif key={url} url={url} />
-        ) : (
-          <SingleEmbedCard key={url} url={url} />
-        ),
-      )}
+      {links.map((url) => (
+        <SingleEmbedCard key={url} url={url} />
+      ))}
     </div>
   );
 }

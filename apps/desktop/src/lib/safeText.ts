@@ -590,3 +590,12 @@ export function extractSafeUrls(content: string, maxUrls = 2): string[] {
   }
   return urls;
 }
+
+export function gifSource(url: string): string | null {
+  const page =
+    /^https:\/\/(?:www\.)?giphy\.com\/(?:gifs|stickers)\/(?:[\w-]+-)?([a-zA-Z0-9]{6,64})\/?(?:[?#]|$)/i.exec(
+      url,
+    );
+  if (page) return "https://media.giphy.com/media/" + page[1] + "/giphy.gif";
+  return /^https:\/\/[^?#]+\.gif(?:[?#]|$)/i.test(url) ? url : null;
+}

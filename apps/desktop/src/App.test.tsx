@@ -1,6 +1,6 @@
 import { VekkoTooltipProvider } from "./components/ui";
 import { VoiceStageView } from "./components/layout/VoiceStageView";
-import { LinkEmbedList } from "./components/ui/LinkEmbedCard";
+import { RichMessageContent } from "./components/ui/RichMessageContent";
 import { useVoiceStore } from "./stores/voiceStore";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -286,17 +286,37 @@ it("controls remote audio-only shares without muting the participant or leaving 
     useVoiceStore.setState(state);
   }
 });
-it("loads provider GIFs only after explicit playback and unloads on stop", () => {
+it("replaces an allowed GIF URL with frame one, animates on hover and restores the badge", () => {
   const runtime = vi.spyOn(ipc, "isTauriRuntime").mockReturnValue(true);
+  const drawImage = vi.fn();
+  const ctx = vi
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
   try {
     const url = "https://media0.giphy.com/media/test/giphy.gif?x=1";
-    render(<LinkEmbedList content={url} />);
-    expect(screen.queryByAltText("Animated GIF")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Play GIF" }));
-    expect(screen.getByAltText("Animated GIF")).toHaveAttribute("src", url);
-    fireEvent.click(screen.getByRole("button", { name: "Stop GIF" }));
-    expect(screen.queryByAltText("Animated GIF")).toBeNull();
+    const { container, rerender } = render(
+      <RichMessageContent content={"Nice " + url} embedsAllowed />,
+    );
+    expect(screen.getByText("Nice")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    const gif = screen.getByRole("img", { name: "Animated GIF" });
+    const img = container.querySelector("img")!;
+    Object.defineProperties(img, { naturalWidth: { value: 320 }, naturalHeight: { value: 200 } });
+    fireEvent.load(img);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("GIF")).toBeInTheDocument();
+    fireEvent.mouseEnter(gif);
+    expect(screen.queryByText("GIF")).toBeNull();
+    expect(container.querySelector("img")).toHaveAttribute("src", url);
+    fireEvent.mouseLeave(gif);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("GIF")).toBeInTheDocument();
+    rerender(<RichMessageContent content={url} embedsAllowed={false} />);
+    expect(screen.getByRole("link")).toHaveAttribute("href", url);
+    expect(container.querySelector("canvas")).toBeNull();
   } finally {
     runtime.mockRestore();
+    ctx.mockRestore();
   }
 });

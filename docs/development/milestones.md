@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## 0.4.8 · Inline GIFs
+
+Show the first frame with a GIF badge. Check hover and keyboard playback, reset on exit, and ordinary links when embeds are disabled.
+
 ## 0.4.7 · Desktop reliability
 
 Reopen a channel after sending and check permission failures and Retry. Check GIF playback with embeds enabled. Confirm shared volume leaves voice unchanged. Two same-host Windows WebView2 test clients using moving canvas video over a remote str0m server received 3840 × 2160 at 28–49 fps across ten samples with zero reported packet loss and an active NVIDIA encoder. This does not establish sustained 60 fps, lossless quality or native game capture performance. Repeat with two PCs, an actual game and a detailed desktop before claiming those targets.

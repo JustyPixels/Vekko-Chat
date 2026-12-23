@@ -1,8 +1,12 @@
 import { Fragment, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
+import { GifPreview, LinkEmbedList } from "./LinkEmbedCard";
+import { isTauriRuntime } from "../../lib/ipc";
 import { cn } from "../../lib/cn";
 import {
+  extractSafeUrls,
+  gifSource,
   highlightCode,
   type InlineRichNode,
   parseRichMessage,
@@ -57,6 +61,7 @@ function renderInlineNodes(
   nodes: InlineRichNode[],
   communityId?: string | null,
   prefix = "n",
+  urls: string[] = [],
 ): React.ReactNode {
   return nodes.map((node, idx) => {
     const key = `${prefix}-${idx}`;
@@ -73,6 +78,10 @@ function renderInlineNodes(
           </code>
         );
       case "link":
+        if (node.label === node.href && urls.includes(node.href)) {
+          const src = gifSource(node.href);
+          if (src) return <GifPreview key={key + src} url={src} />;
+        }
         return (
           <a
             key={key}
@@ -179,6 +188,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
 function renderBlock(
   block: RichBlockNode,
   idx: number,
+  urls: string[],
   communityId?: string | null,
 ): React.ReactNode {
   switch (block.type) {
@@ -223,7 +233,7 @@ function renderBlock(
     case "paragraph":
       return (
         <p key={idx} className="whitespace-pre-wrap break-words leading-relaxed">
-          {renderInlineNodes(block.children, communityId, `p-${idx}`)}
+          {renderInlineNodes(block.children, communityId, `p-${idx}`, urls)}
         </p>
       );
   }
@@ -232,17 +242,21 @@ function renderBlock(
 export function RichMessageContent({
   content,
   edited = false,
+  embedsAllowed = false,
   communityId,
 }: {
   content: string;
   edited?: boolean;
+  embedsAllowed?: boolean;
   communityId?: string | null;
 }) {
   const blocks = parseRichMessage(content);
+  const urls = embedsAllowed && isTauriRuntime() ? extractSafeUrls(content, 2) : [];
 
   return (
     <div className="mt-0.5 text-[0.9375rem] max-w-[82ch] [overflow-wrap:anywhere] text-[var(--vekko-text-primary)]">
-      {blocks.map((block, idx) => renderBlock(block, idx, communityId))}
+      {blocks.map((block, idx) => renderBlock(block, idx, urls, communityId))}
+      <LinkEmbedList urls={urls} />
       {edited && (
         <span className="ml-1 inline-block text-[10px] text-[var(--vekko-text-muted)]">
           (edited)

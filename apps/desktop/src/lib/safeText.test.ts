@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractSafeUrls,
+  gifSource,
   highlightCode,
   parseInlineRichNodes,
   parseRichMessage,
@@ -92,4 +93,12 @@ describe("Phase 15 rich Markdown, spoilers, code highlight, and custom emojis", 
     const underline = parseInlineRichNodes("__underlined__");
     expect(underline[0]).toMatchObject({ type: "underline" });
   });
+});
+
+it("resolves GIPHY share pages and rejects lookalike hosts and query-only GIFs", () => {
+  expect(gifSource("https://giphy.com/gifs/cat-dancing-Abc123xyz?share=1")).toBe(
+    "https://media.giphy.com/media/Abc123xyz/giphy.gif",
+  );
+  expect(gifSource("https://giphy.com.example.org/gifs/Abc123xyz")).toBeNull();
+  expect(gifSource("https://example.org/?file=x.gif")).toBeNull();
 });

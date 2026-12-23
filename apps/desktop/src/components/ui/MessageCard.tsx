@@ -27,7 +27,7 @@ import { Button } from "./Button";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "./ContextMenu";
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { ImageLightbox } from "./ImageLightbox";
-import { LinkEmbedList } from "./LinkEmbedCard";
+import { GifPreview } from "./LinkEmbedCard";
 import { VekkoAudioPlayer, VekkoVideoPlayer } from "./MediaPlayers";
 import { RichMessageContent } from "./RichMessageContent";
 
@@ -114,11 +114,15 @@ function AttachmentItem({ att }: { att: AttachmentDto }) {
             onClick={() => setLightboxOpen(true)}
             className="mb-2 block overflow-hidden rounded-[var(--vekko-radius-sm)] cursor-zoom-in"
           >
-            <img
-              src={mediaUrl}
-              alt={att.original_name}
-              className="max-h-64 w-auto rounded-[var(--vekko-radius-sm)] object-contain"
-            />
+            {att.mime_type === "image/gif" ? (
+              <GifPreview key={mediaUrl} url={mediaUrl} alt={att.original_name} />
+            ) : (
+              <img
+                src={mediaUrl}
+                alt={att.original_name}
+                className="max-h-64 w-auto rounded-[var(--vekko-radius-sm)] object-contain"
+              />
+            )}
           </button>
           <ImageLightbox
             open={lightboxOpen}
@@ -350,8 +354,12 @@ export function MessageCard({
           </div>
         ) : (
           <>
-            <RichMessageContent content={content} edited={edited} communityId={communityId} />
-            {embedsAllowed && <LinkEmbedList content={content} />}
+            <RichMessageContent
+              embedsAllowed={embedsAllowed}
+              content={content}
+              edited={edited}
+              communityId={communityId}
+            />
           </>
         )}
 

@@ -9,12 +9,12 @@ const CHANNELS = {
   },
   releases: {
     title: "# releases",
-    badge: "v0.4.7 · SHA-256 checksums",
+    badge: "v0.4.8 · SHA-256 checksums",
     messages: [
       {
         author: "Vekko Chat Bot",
         time: "22:00",
-        text: "Vekko 0.4.7 is here. Try direct capture for fast games, or pick an app for isolated audio.",
+        text: "Vekko 0.4.8 is here. Try direct capture for fast games, or pick an app for isolated audio.",
       },
       { author: "Bob", time: "22:03", text: "Just updated our server too." },
     ],
@@ -69,8 +69,8 @@ setup.cmd`,
 7884/udp           # str0m default. Reuse a forwarded UDP port with --sfu-port or -SfuPort.
 50000-52000/udp    # Coturn dynamic relay ports`,
   verify: `# PowerShell (Windows) - Verify SHA-256 against SHA256SUMS.txt
-Get-FileHash .\\Vekko-Chat_0.4.7_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\\Vekko-Chat_0.4.7_x64-portable.zip -Algorithm SHA256`,
+Get-FileHash .\\Vekko-Chat_0.4.8_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\\Vekko-Chat_0.4.8_x64-portable.zip -Algorithm SHA256`,
 };
 
 let activeChannel = "general";
